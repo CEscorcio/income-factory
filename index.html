@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-30.6';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-30.7';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -4919,17 +4919,26 @@ const DonutChart=memo(function DonutChart({pos,cfg,compact=false,half=false}){
 
 
 // Dashboard watchlist: every active position with current price, average price and the
-// difference between them, in the position's currency. Sorted by position value.
+// difference between them, in the position's currency. Sorted worst to best (Δ vs average).
 function PriceWatchlist({pos,cfg}){
   const fx=cfg?.fxEurUsd||1.08;
   const rows=(pos||[]).filter(p=>p.n>0&&p.t).map(p=>{
     const av=getAv(p);
     return{p,av,cv:p.cv,diff:av>0&&p.cv>0?p.cv/av-1:null,valEur:(p.n*(p.cv||0))/(p.cat==='USD'?fx:1)};
-  }).sort((a,b)=>b.valEur-a.valEur);
+  }).sort((a,b)=>(a.diff??Infinity)-(b.diff??Infinity));
   if(!rows.length)return null;
+  // Last price update: when prices were last applied (Config), else the newest price date.
+  const lastIso=cfg?.quotesImportedAt||null;
+  const newest=(pos||[]).filter(p=>p.n>0&&p.cvAsOf).map(p=>p.cvAsOf).sort().pop()||null;
+  const pad=n=>String(n).padStart(2,'0');
+  const updated=lastIso&&!isNaN(new Date(lastIso))
+    ?(d=>`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`)(new Date(lastIso))
+    :newest?newest.split('-').reverse().join('/'):null;
   const num={fontFamily:'var(--mono)',textAlign:'right',whiteSpace:'nowrap'};
   return h('div',{className:'card'},
     h(Shdr,{title:'Cotações da carteira',hint:rows.length+' posições'}),
+    h('div',{style:{fontSize:12,color:'var(--muted)',margin:'-6px 0 12px'}},
+      updated?'Última actualização dos preços: '+updated:'Preços ainda não actualizados online'),
     h('div',{style:{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto auto auto',columnGap:16,rowGap:0,fontSize:13}},
       ['Ticker','Preço','P.Médio','Δ'].map((x,i)=>h('div',{key:x,style:{fontSize:11,fontWeight:700,letterSpacing:'.06em',textTransform:'uppercase',
         color:'var(--muted)',padding:'0 0 8px',borderBottom:'1px solid var(--border)',textAlign:i?'right':'left'}},x)),
