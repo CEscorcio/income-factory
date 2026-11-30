@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-28.53';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-30.5';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -342,7 +342,11 @@ a{color:var(--blue);text-decoration:none;}
 .nw-kpis{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));}
 @media(max-width:639px){.nw-kpis>:last-child{grid-column:1/-1;}}
 @media(min-width:640px){.nw-kpis{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr);}}
-/* Navigation centred on the page: logo left, tabs centre, save button right. */
+/* Dashboard rows: Performance with PADI under it; then Alocação, Net Worth and Cotações 4 each. */
+.dash-row1,.dash-row2{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr);}
+@media(min-width:768px){.dash-row2{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(min-width:1100px){.dash-row2{grid-template-columns:repeat(3,minmax(0,1fr));}}
+/* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
   .bar .tabs{flex:none;justify-content:center;}
@@ -4172,12 +4176,12 @@ function App(){
     return attachIncomeTickerLookup(out);
   },[pos,sold]);
   // Split auto-save into per-state effects — only writes the store that actually changed
-  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!pos)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fp',pos).catch(e=>console.error('autosave positions failed',e));},800);return()=>clearTimeout(t);},[pos]);
-  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!qual)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fq',qual).catch(e=>console.error('autosave metrics failed',e));},800);return()=>clearTimeout(t);},[qual]);
-  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!cfg)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fc',cfg).catch(e=>console.error('autosave config failed',e));},800);return()=>clearTimeout(t);},[cfg]);
-  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fs',sold||[]).catch(e=>console.error('autosave sold positions failed',e));},800);return()=>clearTimeout(t);},[sold]);
-  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!wealth)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fw',wealth).catch(e=>console.error('autosave wealth failed',e));},800);return()=>clearTimeout(t);},[wealth]);
-  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!teses)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('ft',teses).catch(e=>console.error('autosave theses failed',e));},800);return()=>clearTimeout(t);},[teses]);
+  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!pos)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fp',pos).then(()=>setDirty(false)).catch(e=>console.error('autosave positions failed',e));},800);return()=>clearTimeout(t);},[pos]);
+  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!qual)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fq',qual).then(()=>setDirty(false)).catch(e=>console.error('autosave metrics failed',e));},800);return()=>clearTimeout(t);},[qual]);
+  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!cfg)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fc',cfg).then(()=>setDirty(false)).catch(e=>console.error('autosave config failed',e));},800);return()=>clearTimeout(t);},[cfg]);
+  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fs',sold||[]).then(()=>setDirty(false)).catch(e=>console.error('autosave sold positions failed',e));},800);return()=>clearTimeout(t);},[sold]);
+  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!wealth)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fw',wealth).then(()=>setDirty(false)).catch(e=>console.error('autosave wealth failed',e));},800);return()=>clearTimeout(t);},[wealth]);
+  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!teses)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('ft',teses).then(()=>setDirty(false)).catch(e=>console.error('autosave theses failed',e));},800);return()=>clearTimeout(t);},[teses]);
 
   // Warn user if they try to close/refresh the tab with unsaved changes
   useEffect(()=>{
@@ -4219,27 +4223,6 @@ function App(){
     notify('Dados apagados — importa o teu income-factory.json para continuar');
   },[]);
 
-  const save=useCallback(async()=>{
-    try{
-      _autoSaveRevision.current++;
-      _autoSaveSuspended.current=true;
-      const entries=[];
-      if(pos)entries.push(['if_fp',JSON.stringify(pos)]);
-      if(qual)entries.push(['if_fq',JSON.stringify(qual)]);
-      if(cfg)entries.push(['if_fc',JSON.stringify(cfg)]);
-      if(sold)entries.push(['if_fs',JSON.stringify(sold)]);
-      if(wealth)entries.push(['if_fw',JSON.stringify(wealth)]);
-      if(teses)entries.push(['if_ft',JSON.stringify(teses)]);
-      writeStorageBatch(entries);
-      _autoSaveSuspended.current=false;
-      setDirty(false);
-      notify('Guardado — exporta o income-factory.json em Config para ter uma cópia fora do browser');
-    }catch(e){
-      _autoSaveSuspended.current=false;
-      console.error('manual save failed',e);
-      notify('Não foi possível guardar todos os dados. Exporta o income-factory.json em Config para criar uma cópia de segurança.');
-    }
-  },[pos,qual,cfg,sold,wealth,teses]);
 
   // ── Data file import / export (income-factory.json) ──────────────────────
   const readValuations=()=>{
@@ -4736,14 +4719,23 @@ function App(){
     )
   );
   const TABS=[['dashboard','Dashboard'],['portfolio','Holdings'],['dividendos','Dividends'],['transactions','Transactions'],['analytics','Analytics'],['teses','Teses'],['patrimonio','Net Worth'],['taxcalc','Tax'],['config','Config']];
+  const pricesStale=(pos||[]).some(p=>p.n>0&&p.t&&!priceFreshness(p).live);
+  // Opens Config and asks the price panel to start fetching (it may not be mounted yet).
+  const requestPriceUpdate=()=>{
+    window.__priceRunRequested=true;
+    setTab('config');setMenuOpen(false);
+    setTimeout(()=>window.dispatchEvent(new Event('price-run-request')),0);
+  };
   return h(TickerCtx.Provider,{value:setSelectedTicker},
    h('div',null,
     h('div',{className:'bar'},
       h('div',{className:'logo cursor-pointer',onClick:()=>{setTab('dashboard');setMenuOpen(false);}},'◈ income factory'),
       h('div',{className:'tabs flex gap-1 overflow-x-auto scrollbar-hide'},TABS.map(([k,l])=>h('button',{key:k,className:'tab'+(tab===k?' tab-on':''),onClick:()=>setTab(k)},l))),
-      h('button',{className:'btn-primary relative',onClick:save,title:'Grava no storage'},
-        'Guardar',
-        dirty&&h('span',{style:{position:'absolute',top:-3,right:-3,width:8,height:8,borderRadius:'50%',background:'var(--tier-warn)',border:'2px solid var(--surface)'}})
+      // Data saves itself; the top button fetches prices instead (results are reviewed in Config before applying).
+      h('button',{className:'btn-primary relative',onClick:requestPriceUpdate,
+        title:pricesStale?'Há preços desactualizados: pedir cotações online (revês e aplicas em Config)':'Pedir cotações online (revês e aplicas em Config)'},
+        '↻ Cotações',
+        pricesStale&&h('span',{style:{position:'absolute',top:-3,right:-3,width:8,height:8,borderRadius:'50%',background:'var(--tier-warn)',border:'2px solid var(--surface)'}})
       ),
       h('button',{className:'hamburger'+(menuOpen?' open':''),onClick:()=>setMenuOpen(o=>!o),'aria-label':'Menu'},
         h('span'),h('span'),h('span')
@@ -4842,11 +4834,11 @@ const DonutChart=memo(function DonutChart({pos,cfg,compact=false,half=false}){
   const RI_A=compact?52:(half?69:RI);
 
   return h('div',{className:half?'donut-half':undefined,style:half
-    ?{display:'grid',gridTemplateColumns:'1fr 1fr',gap:24,alignItems:'center'}
+    ?{display:'flex',justifyContent:'center',alignItems:'center'}
     :compact
     ?{display:'flex',gap:32,alignItems:'center',flexWrap:'wrap',flex:1}
     :{display:'flex',flexDirection:'column',alignItems:'center',gap:20}},
-    h(half?'div':React.Fragment,half?{style:{display:'flex',justifyContent:'center'}}:null,
+    h(half?'div':React.Fragment,half?{style:{display:'flex',justifyContent:'center',width:'100%'}}:null,
     h('svg',{
       viewBox:`0 0 ${SIZE_ACTUAL} ${SIZE_ACTUAL}`,
       overflow:'visible', // slice labels may sit past the edge of the box
@@ -4902,8 +4894,9 @@ const DonutChart=memo(function DonutChart({pos,cfg,compact=false,half=false}){
         (hovSlice.cat==='USD'?'$':'€')+fn(hovSlice.val)
       ),
     )),
-    // legend — compact: 3 cols to the right; half: 3 cols to the right (wider column); normal: 4 cols below
-    h('div',{style:compact
+    // legend — compact: columns to the right; half (Dashboard): no legend, the donut labels are enough;
+    // normal: 4 cols below
+    !half&&h('div',{style:compact
       ?{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(140px,1fr))',gap:'12px 20px',flex:'1 1 260px',minWidth:0,alignContent:'center'}
       :half
       ?{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:'6px 18px',alignContent:'start'}
@@ -4924,6 +4917,36 @@ const DonutChart=memo(function DonutChart({pos,cfg,compact=false,half=false}){
 });
 
 
+// Dashboard watchlist: every active position with current price, average price and the
+// difference between them, in the position's currency. Sorted by position value.
+function PriceWatchlist({pos,cfg}){
+  const fx=cfg?.fxEurUsd||1.08;
+  const rows=(pos||[]).filter(p=>p.n>0&&p.t).map(p=>{
+    const av=getAv(p);
+    return{p,av,cv:p.cv,diff:av>0&&p.cv>0?p.cv/av-1:null,valEur:(p.n*(p.cv||0))/(p.cat==='USD'?fx:1)};
+  }).sort((a,b)=>b.valEur-a.valEur);
+  if(!rows.length)return null;
+  const num={fontFamily:'var(--mono)',textAlign:'right',whiteSpace:'nowrap'};
+  return h('div',{className:'card'},
+    h(Shdr,{title:'Cotações da carteira',hint:rows.length+' posições'}),
+    h('div',{style:{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto auto auto',columnGap:16,rowGap:0,fontSize:13}},
+      ['Ticker','Preço','P.Médio','Δ'].map((x,i)=>h('div',{key:x,style:{fontSize:11,fontWeight:700,letterSpacing:'.06em',textTransform:'uppercase',
+        color:'var(--muted)',padding:'0 0 8px',borderBottom:'1px solid var(--border)',textAlign:i?'right':'left'}},x)),
+      ...rows.flatMap(({p,av,cv,diff})=>{
+        const s=p.cat==='USD'?'$':'€';
+        const col=diff==null?'var(--muted)':diff>=0?'var(--green)':'var(--red)';
+        const cell={padding:'7px 0',borderBottom:'1px solid var(--s2)'};
+        return[
+          h('div',{key:p.t+'t',style:{...cell,display:'flex',alignItems:'center',gap:6,minWidth:0}},
+            h(TickerLink,{t:p.t,style:{fontWeight:700}}),h(StaleDot,{p})),
+          h('div',{key:p.t+'c',style:{...cell,...num,fontWeight:700,color:'var(--text)'}},cv>0?s+fn(cv):'—'),
+          h('div',{key:p.t+'a',style:{...cell,...num,color:'var(--muted)'}},av>0?s+fn(av):'—'),
+          h('div',{key:p.t+'d',style:{...cell,...num,color:col,fontWeight:600}},diff==null?'—':(diff>=0?'+':'')+(diff*100).toFixed(2)+'%')
+        ];
+      })
+    )
+  );
+}
 function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
   /* ── Valuation snapshot history ──────────────────────────────────────────
      Blocker documented in the Performance Metrics tooltip: a true chain-linked
@@ -5150,9 +5173,8 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
           sub:'P&L: '+(clPL>=0?'+':'-')+'€'+fn(Math.abs(clPL))+' ('+fp(clPlp)+')'});
       })(),
     ),
-    h('div',{className:'grid gap-4 items-start mb-4 grid-cols-1 md:grid-cols-[2fr_1fr]'},
-      h('div',{className:'flex flex-col gap-4'},
-
+    // Row 1: Performance Metrics with PADI under it (full width).
+    h('div',{className:'dash-row1 mb-4'},
         /* ── Performance Metrics ── */
         (()=>{
           const pm=perfMetrics;
@@ -5191,16 +5213,7 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
             ),
           );
         })(),
-
-        h('div',{className:'card'},
-          h(Shdr,{title:'Alocação por Posição'}),
-          h(DonutChart,{pos,cfg,half:true})
-        ),
-
-
-      ),
-      h('div',{className:'flex flex-col gap-3'},
-h('div',{className:'card-sm'},
+      h('div',{className:'card-sm'},
           (()=>{
             const FX_EUR_USD = cfg?.fxEurUsd||1.08;
             // The "goal" for projected annual income IS covering monthly expenses —
@@ -5294,8 +5307,14 @@ h('div',{className:'card-sm'},
               ),
             );
           })()
+        )
+    ),
+    // Row 2: Alocação por Posição, Net Worth and Cotações da carteira, 4/12 each.
+    h('div',{className:'dash-row2 mb-4'},
+        h('div',{className:'card'},
+          h(Shdr,{title:'Alocação por Posição'}),
+          h(DonutChart,{pos,cfg,half:true})
         ),
-
         /* ── Net Worth Overview ── */
         (()=>{
           // PPR: latest non-null valorInvestido per product
@@ -5352,8 +5371,7 @@ h('div',{className:'card-sm'},
             )
           );
         })(),
-
-      )
+        h(PriceWatchlist,{pos,cfg})
     ),
 
   );
@@ -5947,6 +5965,20 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
   const readAllKeys=()=>Object.fromEntries(Object.keys(PRICE_PROVIDERS).map(id=>[id,readPriceKey(id)]));
   // 1. Leaving Config stops a running test (it would keep spending the daily quota).
   useEffect(()=>()=>{cancel.current=true;},[]);
+  // 2. "↻ Cotações" in the top bar: start a run (on mount if it opened Config, or by event).
+  const panelRef=useRef(null);
+  const runRef=useRef(null);
+  useEffect(()=>{
+    const go=()=>{
+      if(!window.__priceRunRequested)return;
+      window.__priceRunRequested=false;
+      if(panelRef.current)panelRef.current.scrollIntoView({behavior:'smooth',block:'start'});
+      if(runRef.current)runRef.current();
+    };
+    go();
+    window.addEventListener('price-run-request',go);
+    return()=>window.removeEventListener('price-run-request',go);
+  },[]);
   // 3. Keys restored by an import while Config is open.
   useEffect(()=>{
     const refresh=()=>setKeys(readAllKeys());
@@ -6025,6 +6057,7 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
     setMessage(cancel.current?'Cancelado.':`${ok} de ${next.length} tickers com cotação. Revê e aplica.`+note);
     setRunning(false);
   };
+  runRef.current=()=>{if(!running)run();};
   const toApply=rows.filter(r=>r.status==='ok'&&r.apply);
   const apply=()=>{
     const byTicker=new Map(toApply.filter(r=>!r.ref).map(r=>[r.t,r]));
@@ -6055,7 +6088,7 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
     id&&h('div',{style:{fontSize:11,color:'var(--muted)',marginTop:3,lineHeight:1.5}},PRICE_PROVIDERS[id].note+' Chave gratuita em '+PRICE_PROVIDERS[id].site+'.')
   );
   const opts=exclude=>Object.entries(PRICE_PROVIDERS).filter(([id])=>id!==exclude).map(([id,p])=>h('option',{key:id,value:id},p.name));
-  return h('div',{className:'input-row'},
+  return h('div',{className:'input-row',ref:panelRef,style:{scrollMarginTop:64}},
     MicroLabel('Cotações online — API',{size:9,mb:8}),
     h('div',{style:{fontSize:12,color:'var(--muted)',marginBottom:8,lineHeight:1.5}},
       'Pede as cotações das posições activas, converte para a moeda de cada posição com as taxas do BCE e mostra tudo antes de aplicar. As chaves ficam guardadas neste browser.'),
