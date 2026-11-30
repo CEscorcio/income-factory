@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-30.4';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-30.5';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -346,7 +346,7 @@ a{color:var(--blue);text-decoration:none;}
 .dash-row1,.dash-row2{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr);}
 @media(min-width:768px){.dash-row2{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(min-width:1100px){.dash-row2{grid-template-columns:repeat(3,minmax(0,1fr));}}
-/* Navigation centred on the page: logo left, tabs centre, save button right. */
+/* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
   .bar .tabs{flex:none;justify-content:center;}
@@ -4176,12 +4176,12 @@ function App(){
     return attachIncomeTickerLookup(out);
   },[pos,sold]);
   // Split auto-save into per-state effects — only writes the store that actually changed
-  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!pos)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fp',pos).catch(e=>console.error('autosave positions failed',e));},800);return()=>clearTimeout(t);},[pos]);
-  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!qual)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fq',qual).catch(e=>console.error('autosave metrics failed',e));},800);return()=>clearTimeout(t);},[qual]);
-  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!cfg)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fc',cfg).catch(e=>console.error('autosave config failed',e));},800);return()=>clearTimeout(t);},[cfg]);
-  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fs',sold||[]).catch(e=>console.error('autosave sold positions failed',e));},800);return()=>clearTimeout(t);},[sold]);
-  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!wealth)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fw',wealth).catch(e=>console.error('autosave wealth failed',e));},800);return()=>clearTimeout(t);},[wealth]);
-  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!teses)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('ft',teses).catch(e=>console.error('autosave theses failed',e));},800);return()=>clearTimeout(t);},[teses]);
+  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!pos)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fp',pos).then(()=>setDirty(false)).catch(e=>console.error('autosave positions failed',e));},800);return()=>clearTimeout(t);},[pos]);
+  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!qual)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fq',qual).then(()=>setDirty(false)).catch(e=>console.error('autosave metrics failed',e));},800);return()=>clearTimeout(t);},[qual]);
+  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!cfg)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fc',cfg).then(()=>setDirty(false)).catch(e=>console.error('autosave config failed',e));},800);return()=>clearTimeout(t);},[cfg]);
+  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fs',sold||[]).then(()=>setDirty(false)).catch(e=>console.error('autosave sold positions failed',e));},800);return()=>clearTimeout(t);},[sold]);
+  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!wealth)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('fw',wealth).then(()=>setDirty(false)).catch(e=>console.error('autosave wealth failed',e));},800);return()=>clearTimeout(t);},[wealth]);
+  useEffect(()=>{if(!_loaded.current||_autoSaveSuspended.current||!teses)return;setDirty(true);const revision=_autoSaveRevision.current;const t=setTimeout(()=>{if(!_autoSaveSuspended.current&&revision===_autoSaveRevision.current)dbs('ft',teses).then(()=>setDirty(false)).catch(e=>console.error('autosave theses failed',e));},800);return()=>clearTimeout(t);},[teses]);
 
   // Warn user if they try to close/refresh the tab with unsaved changes
   useEffect(()=>{
@@ -4223,27 +4223,6 @@ function App(){
     notify('Dados apagados — importa o teu income-factory.json para continuar');
   },[]);
 
-  const save=useCallback(async()=>{
-    try{
-      _autoSaveRevision.current++;
-      _autoSaveSuspended.current=true;
-      const entries=[];
-      if(pos)entries.push(['if_fp',JSON.stringify(pos)]);
-      if(qual)entries.push(['if_fq',JSON.stringify(qual)]);
-      if(cfg)entries.push(['if_fc',JSON.stringify(cfg)]);
-      if(sold)entries.push(['if_fs',JSON.stringify(sold)]);
-      if(wealth)entries.push(['if_fw',JSON.stringify(wealth)]);
-      if(teses)entries.push(['if_ft',JSON.stringify(teses)]);
-      writeStorageBatch(entries);
-      _autoSaveSuspended.current=false;
-      setDirty(false);
-      notify('Guardado — exporta o income-factory.json em Config para ter uma cópia fora do browser');
-    }catch(e){
-      _autoSaveSuspended.current=false;
-      console.error('manual save failed',e);
-      notify('Não foi possível guardar todos os dados. Exporta o income-factory.json em Config para criar uma cópia de segurança.');
-    }
-  },[pos,qual,cfg,sold,wealth,teses]);
 
   // ── Data file import / export (income-factory.json) ──────────────────────
   const readValuations=()=>{
@@ -4740,14 +4719,23 @@ function App(){
     )
   );
   const TABS=[['dashboard','Dashboard'],['portfolio','Holdings'],['dividendos','Dividends'],['transactions','Transactions'],['analytics','Analytics'],['teses','Teses'],['patrimonio','Net Worth'],['taxcalc','Tax'],['config','Config']];
+  const pricesStale=(pos||[]).some(p=>p.n>0&&p.t&&!priceFreshness(p).live);
+  // Opens Config and asks the price panel to start fetching (it may not be mounted yet).
+  const requestPriceUpdate=()=>{
+    window.__priceRunRequested=true;
+    setTab('config');setMenuOpen(false);
+    setTimeout(()=>window.dispatchEvent(new Event('price-run-request')),0);
+  };
   return h(TickerCtx.Provider,{value:setSelectedTicker},
    h('div',null,
     h('div',{className:'bar'},
       h('div',{className:'logo cursor-pointer',onClick:()=>{setTab('dashboard');setMenuOpen(false);}},'◈ income factory'),
       h('div',{className:'tabs flex gap-1 overflow-x-auto scrollbar-hide'},TABS.map(([k,l])=>h('button',{key:k,className:'tab'+(tab===k?' tab-on':''),onClick:()=>setTab(k)},l))),
-      h('button',{className:'btn-primary relative',onClick:save,title:'Grava no storage'},
-        'Guardar',
-        dirty&&h('span',{style:{position:'absolute',top:-3,right:-3,width:8,height:8,borderRadius:'50%',background:'var(--tier-warn)',border:'2px solid var(--surface)'}})
+      // Data saves itself; the top button fetches prices instead (results are reviewed in Config before applying).
+      h('button',{className:'btn-primary relative',onClick:requestPriceUpdate,
+        title:pricesStale?'Há preços desactualizados: pedir cotações online (revês e aplicas em Config)':'Pedir cotações online (revês e aplicas em Config)'},
+        '↻ Cotações',
+        pricesStale&&h('span',{style:{position:'absolute',top:-3,right:-3,width:8,height:8,borderRadius:'50%',background:'var(--tier-warn)',border:'2px solid var(--surface)'}})
       ),
       h('button',{className:'hamburger'+(menuOpen?' open':''),onClick:()=>setMenuOpen(o=>!o),'aria-label':'Menu'},
         h('span'),h('span'),h('span')
@@ -5977,6 +5965,20 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
   const readAllKeys=()=>Object.fromEntries(Object.keys(PRICE_PROVIDERS).map(id=>[id,readPriceKey(id)]));
   // 1. Leaving Config stops a running test (it would keep spending the daily quota).
   useEffect(()=>()=>{cancel.current=true;},[]);
+  // 2. "↻ Cotações" in the top bar: start a run (on mount if it opened Config, or by event).
+  const panelRef=useRef(null);
+  const runRef=useRef(null);
+  useEffect(()=>{
+    const go=()=>{
+      if(!window.__priceRunRequested)return;
+      window.__priceRunRequested=false;
+      if(panelRef.current)panelRef.current.scrollIntoView({behavior:'smooth',block:'start'});
+      if(runRef.current)runRef.current();
+    };
+    go();
+    window.addEventListener('price-run-request',go);
+    return()=>window.removeEventListener('price-run-request',go);
+  },[]);
   // 3. Keys restored by an import while Config is open.
   useEffect(()=>{
     const refresh=()=>setKeys(readAllKeys());
@@ -6055,6 +6057,7 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
     setMessage(cancel.current?'Cancelado.':`${ok} de ${next.length} tickers com cotação. Revê e aplica.`+note);
     setRunning(false);
   };
+  runRef.current=()=>{if(!running)run();};
   const toApply=rows.filter(r=>r.status==='ok'&&r.apply);
   const apply=()=>{
     const byTicker=new Map(toApply.filter(r=>!r.ref).map(r=>[r.t,r]));
@@ -6085,7 +6088,7 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
     id&&h('div',{style:{fontSize:11,color:'var(--muted)',marginTop:3,lineHeight:1.5}},PRICE_PROVIDERS[id].note+' Chave gratuita em '+PRICE_PROVIDERS[id].site+'.')
   );
   const opts=exclude=>Object.entries(PRICE_PROVIDERS).filter(([id])=>id!==exclude).map(([id,p])=>h('option',{key:id,value:id},p.name));
-  return h('div',{className:'input-row'},
+  return h('div',{className:'input-row',ref:panelRef,style:{scrollMarginTop:64}},
     MicroLabel('Cotações online — API',{size:9,mb:8}),
     h('div',{style:{fontSize:12,color:'var(--muted)',marginBottom:8,lineHeight:1.5}},
       'Pede as cotações das posições activas, converte para a moeda de cada posição com as taxas do BCE e mostra tudo antes de aplicar. As chaves ficam guardadas neste browser.'),
