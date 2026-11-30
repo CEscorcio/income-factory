@@ -14,9 +14,8 @@ The page renders, in order:
 1. Tese
 2. Moat
 3. Bull Case (`bullCase`, list: what goes better than expected; shown side by side with the Bear Case)
-4. Bear Case
-5. O Que Destruiria a Tese
-6. Decisão Final
+4. Bear Case (`bearCase`, list: what goes worse than expected, ending with what would break the thesis)
+5. Decisão Final
 
 `financials` is not a numbered section: it is shown as a "Financial Quality" table under the Qualidade do Dividendo card.
 
