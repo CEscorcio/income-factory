@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-28.53';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-30';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -4924,6 +4924,36 @@ const DonutChart=memo(function DonutChart({pos,cfg,compact=false,half=false}){
 });
 
 
+// Dashboard watchlist: every active position with current price, average price and the
+// difference between them, in the position's currency. Sorted by position value.
+function PriceWatchlist({pos,cfg}){
+  const fx=cfg?.fxEurUsd||1.08;
+  const rows=(pos||[]).filter(p=>p.n>0&&p.t).map(p=>{
+    const av=getAv(p);
+    return{p,av,cv:p.cv,diff:av>0&&p.cv>0?p.cv/av-1:null,valEur:(p.n*(p.cv||0))/(p.cat==='USD'?fx:1)};
+  }).sort((a,b)=>b.valEur-a.valEur);
+  if(!rows.length)return null;
+  const num={fontFamily:'var(--mono)',textAlign:'right',whiteSpace:'nowrap'};
+  return h('div',{className:'card'},
+    h(Shdr,{title:'Cotações da carteira',hint:rows.length+' posições'}),
+    h('div',{style:{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto auto auto',columnGap:16,rowGap:0,fontSize:13}},
+      ['Ticker','Preço','P.Médio','Δ'].map((x,i)=>h('div',{key:x,style:{fontSize:11,fontWeight:700,letterSpacing:'.06em',textTransform:'uppercase',
+        color:'var(--muted)',padding:'0 0 8px',borderBottom:'1px solid var(--border)',textAlign:i?'right':'left'}},x)),
+      ...rows.flatMap(({p,av,cv,diff})=>{
+        const s=p.cat==='USD'?'$':'€';
+        const col=diff==null?'var(--muted)':diff>=0?'var(--green)':'var(--red)';
+        const cell={padding:'7px 0',borderBottom:'1px solid var(--s2)'};
+        return[
+          h('div',{key:p.t+'t',style:{...cell,display:'flex',alignItems:'center',gap:6,minWidth:0}},
+            h(TickerLink,{t:p.t,style:{fontWeight:700}}),h(StaleDot,{p})),
+          h('div',{key:p.t+'c',style:{...cell,...num,fontWeight:700,color:'var(--text)'}},cv>0?s+fn(cv):'—'),
+          h('div',{key:p.t+'a',style:{...cell,...num,color:'var(--muted)'}},av>0?s+fn(av):'—'),
+          h('div',{key:p.t+'d',style:{...cell,...num,color:col,fontWeight:600}},diff==null?'—':(diff>=0?'+':'')+(diff*100).toFixed(2)+'%')
+        ];
+      })
+    )
+  );
+}
 function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
   /* ── Valuation snapshot history ──────────────────────────────────────────
      Blocker documented in the Performance Metrics tooltip: a true chain-linked
@@ -5352,6 +5382,9 @@ h('div',{className:'card-sm'},
             )
           );
         })(),
+
+        /* ── Cotações da carteira (under Net Worth) ── */
+        h(PriceWatchlist,{pos,cfg}),
 
       )
     ),
