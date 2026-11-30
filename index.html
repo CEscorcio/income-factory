@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-30.11';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-30.12';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -332,9 +332,9 @@ a{color:var(--blue);text-decoration:none;}
    and let long labels break inside the button. */
 .page .flex:has(> .btn-primary.flex-1),.page .flex:has(> .btn-secondary.flex-1){flex-wrap:wrap;}
 .page .flex > .btn-primary.flex-1,.page .flex > .btn-secondary.flex-1{flex:1 1 140px;min-width:0;white-space:normal;line-height:1.25;}
-/* Config: Dados and Sistema de Pontuação 6/12 each. */
+/* Config: Dados 4/12, Sistema de Pontuação 8/12. */
 .conf-split{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);}
-@media(min-width:768px){.conf-split{grid-template-columns:minmax(0,6fr) minmax(0,6fr);}}
+@media(min-width:768px){.conf-split{grid-template-columns:minmax(0,4fr) minmax(0,8fr);}}
 /* Donut cards (Analytics): body fills the card so donut and legend sit centred, not top-left. */
 .donut-card{display:flex;flex-direction:column;}
 /* Dashboard donut: stacked above its legend on phones so it can use the full width. */
@@ -351,6 +351,9 @@ a{color:var(--blue);text-decoration:none;}
 @media(min-width:900px){.prov-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .pref-grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);}
 @media(min-width:900px){.pref-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.pref-grid>:last-child:nth-child(odd){grid-column:1/-1;}}
+/* Sistema de Pontuação: categories two per row inside each section. */
+.score-cats{display:grid;gap:14px 24px;grid-template-columns:minmax(0,1fr);}
+@media(min-width:900px){.score-cats{grid-template-columns:repeat(2,minmax(0,1fr));}}
 /* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
@@ -6095,9 +6098,9 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
   const short={twelvedata:'TD',alphavantage:'AV',finnhub:'FH'};
   const providerRow=(label,id,onChange,options)=>h('div',{style:{marginBottom:6}},
     h('div',{style:{fontSize:11,color:'var(--muted)',marginBottom:3}},label),
-    h('div',{className:'flex gap-1.5'},
-      h('select',{className:'ed',style:{flex:1,fontSize:12,textAlign:'left',fontFamily:'inherit',color:'var(--text)'},value:id,disabled:running,onChange:e=>onChange(e.target.value)},options),
-      id&&h('input',{className:'ed',type:'password',autoComplete:'off',placeholder:'Chave API '+PRICE_PROVIDERS[id].name,style:{flex:2,fontSize:12},value:keys[id]||'',disabled:running,
+    h('div',{style:{display:'flex',gap:6,flexWrap:'wrap'}},
+      h('select',{className:'ed',style:{flex:'1 1 130px',minWidth:0,fontSize:12,textAlign:'left',fontFamily:'inherit',color:'var(--text)'},value:id,disabled:running,onChange:e=>onChange(e.target.value)},options),
+      id&&h('input',{className:'ed',type:'password',autoComplete:'off',placeholder:'Chave API '+PRICE_PROVIDERS[id].name,style:{flex:'2 1 160px',minWidth:0,fontSize:12},value:keys[id]||'',disabled:running,
         onChange:e=>setKey(id,e.target.value)})
     ),
     id&&h('div',{style:{fontSize:11,color:'var(--muted)',marginTop:3,lineHeight:1.5}},PRICE_PROVIDERS[id].note+' Chave gratuita em '+PRICE_PROVIDERS[id].site+'.')
@@ -6424,7 +6427,7 @@ function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onR
               /* ── 💰 Dividend / Shareholder Return ── */
               h('div',{className:'card-sm'},
                 h(Shdr,{title:'Dividend / Shareholder Return',hint:'24 pts'}),
-                h('div',{className:'flex flex-col gap-3'},
+                h('div',{className:'score-cats'},
                   ST('Payout %',[
                     ['> 92%',   0,'#1a0a0a','var(--red)'],['75-92%',3,'#3a1c08','var(--tier-warn)'],
                     ['60-75%',  6,'#3a2810','var(--tier-ok)'],['50-60%',8,'#0f3320','var(--green)'],
@@ -6446,7 +6449,7 @@ function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onR
               /* ── 📈 Growth ── */
               h('div',{className:'card-sm'},
                 h(Shdr,{title:'Growth',hint:'41 pts'}),
-                h('div',{className:'flex flex-col gap-3'},
+                h('div',{className:'score-cats'},
                   ST('DivGr 3A',[
                     ['< 0%',0,'#1a0a0a','var(--red)'],['0-2%',2,'#2a1010','var(--red)'],
                     ['2-5%',4,'#3a1c08','var(--tier-warn)'],['5-8%',6,'#3a2810','var(--tier-ok)'],
@@ -6477,7 +6480,7 @@ function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onR
               /* ── 🔬 Quality ── */
               h('div',{className:'card-sm'},
                 h(Shdr,{title:'Quality',hint:'38 pts'}),
-                h('div',{className:'flex flex-col gap-3'},
+                h('div',{className:'score-cats'},
                   ST('ROIC',[
                     ['< 2%',   1,'#1a0a0a','var(--red)'],['2-6%',  3,'#2a1010','var(--red)'],
                     ['6-9%',   5,'#3a1c08','var(--tier-warn)'],['9-12%', 7,'#3a2810','var(--tier-ok)'],
