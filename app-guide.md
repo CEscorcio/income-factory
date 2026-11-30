@@ -134,5 +134,6 @@ real(y)   = nominal(y) / (1+inflation)^y
 - **Brokers**: configured per transaction via the optional `broker` field; the Analytics "Corretora" pie shows shares per broker.
 - **Currency**: position `cat` is `USD`, `EUR` or `ETF`. USD amounts are converted with `cfg.fxEurUsd`.
 - **Teses currency**: the symbol follows the position currency unless `meta.currency` is set (e.g. `£`).
-- **Saving**: changes are saved automatically to localStorage (the Guardar button forces it; a dot shows unsaved changes). Export `income-factory.json` regularly as backup, keep it out of the repository, and tick "Incluir as chaves…" only if you want the API keys inside it.
+- **↻ Cotações** (top bar): opens Config and starts Cotações online; review the results and click Aplicar. An amber dot on the button means some active position has a price that isn't live (older than 4 days or not from an online provider).
+- **Saving**: changes are saved automatically to localStorage (less than a second after each change). Export `income-factory.json` regularly as backup, keep it out of the repository, and tick "Incluir as chaves…" only if you want the API keys inside it.
 - **Release**: the start screen shows "Última release: DD/MM/AAAA · #N" from `window.APP_RELEASE`, so you can tell which version is installed.
