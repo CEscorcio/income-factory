@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-30.3';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-30.4';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -4846,11 +4846,11 @@ const DonutChart=memo(function DonutChart({pos,cfg,compact=false,half=false}){
   const RI_A=compact?52:(half?69:RI);
 
   return h('div',{className:half?'donut-half':undefined,style:half
-    ?{display:'grid',gridTemplateColumns:'1fr 1fr',gap:24,alignItems:'center'}
+    ?{display:'flex',justifyContent:'center',alignItems:'center'}
     :compact
     ?{display:'flex',gap:32,alignItems:'center',flexWrap:'wrap',flex:1}
     :{display:'flex',flexDirection:'column',alignItems:'center',gap:20}},
-    h(half?'div':React.Fragment,half?{style:{display:'flex',justifyContent:'center'}}:null,
+    h(half?'div':React.Fragment,half?{style:{display:'flex',justifyContent:'center',width:'100%'}}:null,
     h('svg',{
       viewBox:`0 0 ${SIZE_ACTUAL} ${SIZE_ACTUAL}`,
       overflow:'visible', // slice labels may sit past the edge of the box
@@ -4906,8 +4906,9 @@ const DonutChart=memo(function DonutChart({pos,cfg,compact=false,half=false}){
         (hovSlice.cat==='USD'?'$':'€')+fn(hovSlice.val)
       ),
     )),
-    // legend — compact: 3 cols to the right; half: 3 cols to the right (wider column); normal: 4 cols below
-    h('div',{style:compact
+    // legend — compact: columns to the right; half (Dashboard): no legend, the donut labels are enough;
+    // normal: 4 cols below
+    !half&&h('div',{style:compact
       ?{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(140px,1fr))',gap:'12px 20px',flex:'1 1 260px',minWidth:0,alignContent:'center'}
       :half
       ?{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:'6px 18px',alignContent:'start'}
