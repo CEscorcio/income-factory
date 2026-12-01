@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.13';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.14';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -354,8 +354,15 @@ a{color:var(--blue);text-decoration:none;}
 /* Sistema de Pontuação: categories two per row inside each section. */
 .score-cats{display:grid;gap:14px 24px;grid-template-columns:minmax(0,1fr);}
 @media(min-width:900px){.score-cats{grid-template-columns:repeat(2,minmax(0,1fr));}}
+/* DRIP columns follow the card width, not the screen width. */
+.drip-body{container-type:inline-size;}
 .drip-grid{grid-template-columns:minmax(70px,1fr) 88px 78px minmax(120px,1.6fr);column-gap:16px;}
-@media(max-width:640px){.drip-grid{grid-template-columns:minmax(52px,1fr) 70px 58px minmax(84px,1.2fr);column-gap:10px;}}
+@container (max-width:440px){.drip-grid{grid-template-columns:minmax(48px,1fr) 64px 52px minmax(80px,1.2fr);column-gap:8px;}}
+.div-row3{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr);}
+@media(min-width:900px){.div-row3{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(min-width:1280px){.div-row3{grid-template-columns:repeat(3,minmax(0,1fr));}}
+.div-row3>*{min-width:0;}
+.div-row3 .shdr-title~span{white-space:normal;min-width:0;text-align:right;}
 /* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
@@ -5822,14 +5829,12 @@ function Port({pos,setPos,income,qual,setQual,cfg,sold,setSold}){
         )
       ),
 
-      h('div',{className:'grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4'},
-        /* Holdings Performance */
+      // Holdings Performance (Income Recovery moved to the Dividends page).
+      h('div',{className:'mt-4'},
         h('div',{className:'card-sm'},
           h(Shdr,{title:'Holdings Performance'}),
           h(HoldingsPerf,{pos,income})
-        ),
-        /* Income Recovery */
-        h(IncomeRecovery,{pos,income,qual,cfg})
+        )
       )
     ),
 
@@ -8954,7 +8959,7 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
         dripRows.length===0
           ?h('div',{style:{padding:32,textAlign:'center',color:'var(--muted)',fontSize:13}},'Sem dados de yield disponíveis')
           // Same look as Desaceleração: no table box, airy rows with a faint divider.
-          :h('div',null,
+          :h('div',{className:'drip-body'},
               h('div',{className:'drip-grid',style:{display:'grid',alignItems:'center',
                 fontSize:11,fontWeight:700,letterSpacing:'.06em',textTransform:'uppercase',color:'var(--muted)',paddingBottom:6}},
                 h('span',null,'Ticker'),h('span',{style:{textAlign:'right'}},'Div./ano'),h('span',{style:{textAlign:'right'}},'Unid. DRIP'),
@@ -8981,10 +8986,11 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
     })(),
     ), /* end calendar + DRIP */
 
-    /* ── Chowder Rule (8/12 colunas) + Desaceleração (4/12 colunas) ── */
-    h('div',{className:'split-8-4 mt-4'},
-      h('div',{className:'split-8'},h(ChowderRuleCard,{pos,qualMap,income})),
-      h('div',{className:'split-4'},h(DecelerationCard,{pos,qualMap}))
+    /* ── Chowder Rule, Desaceleração and Income Recovery, 4/12 each ── */
+    h('div',{className:'div-row3 mt-4'},
+      h(ChowderRuleCard,{pos,qualMap,income}),
+      h(DecelerationCard,{pos,qualMap}),
+      h(IncomeRecovery,{pos,income,qual,cfg})
     )
   );
 }
