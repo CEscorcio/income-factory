@@ -248,6 +248,19 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
 }
 ```
 
+**ETF theses.** A distributing ETF (`cat: "ETF"`) appears on the Teses page only when it has a thesis, and its page shows just one card: the amount paid per year, the yield and the growth versus the previous year (plus the 3- and 5-year average growth). Only `name`, `meta.date` and `dividends` are used:
+
+```jsonc
+"TDIV.MI": {
+  "name": "VanEck Morningstar Developed Markets Dividend Leaders UCITS ETF",
+  "meta": { "date": "1 dezembro 2026" },
+  "dividends": { "currency": "EUR", "source": "justETF · …",
+    "history": [ { "year": 2025, "dps": 1.72, "yield": 0.0428 }, { "year": 2026, "dps": 1.42, "yield": null, "partial": true } ] }
+}
+```
+
+`partial: true` marks an incomplete year (first year held, or the current year before its last payment); growth is not computed for or against it.
+
 Section order on the Teses page: 1 Tese · 2 Moat · 3 Bull Case and 4 Bear Case (side by side; the bear case also lists what would break the thesis) · 5 Decisão Final. `financials` (with `financialsYears`) is shown as a **Financial Quality** table under the Qualidade do Dividendo card. The `scorecard` (with `scorecardTotal`) is shown inside the **Fundamentais & Scorecard** card near the top, each score coloured by its share of the maximum (≥80% green, ≥60% blue, ≥40% yellow, ≥20% orange, below red). The Factores, Sinais, Qualidade do Dividendo and Fundamentais blocks above them come from `quality`, not from the thesis.
 
 Conventions used so far:
