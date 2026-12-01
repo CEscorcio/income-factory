@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.15';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.17';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -367,6 +367,9 @@ a{color:var(--blue);text-decoration:none;}
 .hold-perf{grid-column:span 12;min-width:0;}
 @media(min-width:768px){.hold-perf{grid-column:span 6;}}
 @media(min-width:1280px){.hold-perf{grid-column:span 3;}}
+.cfg-pair{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));}
+.cfg-pair-cell{display:flex;flex-direction:column;margin:0;}
+.cfg-pair-cell>button,.cfg-pair-cell>div:last-child{margin-top:auto;}
 /* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
@@ -5856,7 +5859,7 @@ function ResetButton({onReset}){
     onClick:()=>setConfirm(true),
     style:{padding:'6px 12px',borderRadius:6,border:'1px solid var(--red)',background:'transparent',color:'var(--red)',fontSize:13,cursor:'pointer',width:'100%'}
   },'Limpar todos os dados');
-  return h('div',{className:'flex gap-1.5'},
+  return h('div',{className:'flex gap-1.5',style:{flexWrap:'wrap'}},
     h('button',{
       onClick:async()=>{setConfirm(false);await onReset();},
       style:{flex:1,padding:'6px 12px',borderRadius:6,border:'1px solid var(--red)',background:'var(--red)',color:'#fff',fontSize:13,cursor:'pointer',fontWeight:700}
@@ -6141,21 +6144,24 @@ function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onR
 
       h(PricePanel,{cfg,setCfg,pos,setPos,wealth}),
 
-      /* Full CSV Export */
-      h('div',{className:'input-row'},
-        MicroLabel('Export CSV Completo',{size:9,mb:4}),
-        h('div',{style:{fontSize:12,color:'var(--muted)',marginBottom:8,lineHeight:1.5}},
-          'Exporta todos os dados da aplicação para um ficheiro.'
+      /* Full CSV export and reset, side by side (one column on narrow screens) */
+      h('div',{className:'cfg-pair'},
+        h('div',{className:'input-row cfg-pair-cell'},
+          MicroLabel('Export CSV Completo',{size:9,mb:4}),
+          h('div',{style:{fontSize:12,color:'var(--muted)',marginBottom:8,lineHeight:1.5}},
+            'Exporta todos os dados da aplicação para um ficheiro.'
+          ),
+          h('button',{className:'btn-tertiary ml-0 w-full',onClick:exportCSV},
+            'Exportar CSV')
         ),
-        h('button',{className:'btn-tertiary ml-0 w-full',onClick:exportCSV},
-          'Exportar CSV')
+        h('div',{className:'input-row cfg-pair-cell'},
+          h('div',{style:{fontSize:9,fontWeight:700,color:'var(--red)',textTransform:'uppercase',letterSpacing:'.06em',marginBottom:4}},'Reset'),
+          h('div',{style:{fontSize:12,color:'var(--muted)',marginBottom:8,lineHeight:1.5}},
+            'Apaga todos os dados guardados neste dispositivo.'
+          ),
+          h(ResetButton,{onReset})
+        )
       ),
-
-      /* Reset */
-      h('div',{style:{paddingTop:10,marginTop:4}},
-        h('div',{style:{fontSize:11,fontWeight:700,color:'var(--red)',textTransform:'uppercase',letterSpacing:'.06em',marginBottom:6}},'Reset'),
-        h(ResetButton,{onReset})
-      ), /* close reset section */
 
     ), /* close cc (data card) */
 
@@ -8604,6 +8610,15 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
       const totCost2=divStocks2.reduce((s,p)=>s+getAv(p)*p.n,0);
       const avgYld2=totVal2>0?totDiv2/totVal2:0;
       const avgYoc2=totCost2>0?totDiv2/totCost2:0;
+      /* After tax (PT): foreign withholding is credited against the PT rate (cfg.taxRate),
+         so each position loses max(WHT, PT rate) of its dividend. Same WHT source as Fiscalidade. */
+      const ptRate=cfg?.taxRate??0.28;
+      const posCountry=cfg?.posCountry||{};
+      const effRate=p=>Math.max(ptRate,whtRateForCountry(cfg,p.country||posCountry[p.t]||posCountry[normTicker(p.t)]||'🌐'));
+      const totDivNet2=divStocks2.reduce((s,p)=>s+((getQual(qualMap,p.t)?.dy||0)*p.cv*p.n)*(1-effRate(p)),0);
+      const avgYldNet2=totVal2>0?totDivNet2/totVal2:0;
+      const avgYocNet2=totCost2>0?totDivNet2/totCost2:0;
+      const taxEff2=totDiv2>0?1-totDivNet2/totDiv2:0;
       /* CAGR calculations using yearly income totals */
       const sBy2=buildSoldByYear(sold||[]);
       const tU2=mkTotals(stocksUSD_div,income);const tE2=mkTotals(stocksEUR_div,income);
@@ -8643,7 +8658,12 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
           ),
         ),
         /* Avg Yield */
-        h(Kpi,{label:'Avg Yield',value:fp(avgYld2),accent:'bl',sub:'Yield on Cost: '+fp(avgYoc2)}),
+        h(Kpi,{label:'Avg Yield',value:fp(avgYld2),accent:'bl',sub:[
+          h('div',{key:'yoc'},'Yield on Cost: '+fp(avgYoc2)),
+          h('div',{key:'net',title:'Depois da retenção na fonte e do IRS em Portugal ('+(ptRate*100).toFixed(0)+'%, com crédito da retenção)'},
+            'Yield After Tax: '+fp(avgYldNet2)+' · YoC: '+fp(avgYocNet2)),
+          h('div',{key:'rate'},'Imposto efectivo: '+(taxEff2*100).toFixed(1)+'%')
+        ]}),
         /* Dividend CAGR, 1Y · 3Y · 5Y (fp already adds the sign) */
         ...[['1Y',cagr1,prev1Y],['3Y',cagr3,prev3Yr],['5Y',cagr5,prev5Yr]].map(([k,v,base])=>
           h(Kpi,{key:k,label:k+' Div CAGR',value:v!=null?fp(v):'—',accent:'bl',
