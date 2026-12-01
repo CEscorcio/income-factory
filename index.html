@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.5';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.6';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -8931,9 +8931,6 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
         })
         .filter(r=>r.div>0)
         .sort((a,b)=>b.units-a.units);
-      const totalDivUSD=dripRows.filter(r=>r.cat==='USD').reduce((s,r)=>s+r.div,0);
-      const totalDivEUR=dripRows.filter(r=>r.cat!=='USD').reduce((s,r)=>s+r.div,0);
-      const totalUnits=dripRows.reduce((s,r)=>s+r.units,0);
 
       return h('div',{className:'card split-4'},
         h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14,flexWrap:'wrap',gap:8}},
@@ -8973,17 +8970,6 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
                       )
                     );
                   })
-                ),
-                h('tfoot',null,
-                  h('tr',{style:{fontWeight:700,background:'var(--s2)'}},
-                    h('td',null,'Total'),
-                    h('td',{className:'text-right'},
-                      [totalDivUSD>0?'$'+fn(totalDivUSD):null,totalDivEUR>0?'€'+fn(totalDivEUR):null]
-                        .filter(Boolean).join(' + ')||'—'
-                    ),
-                    h('td',{className:'text-right text-[var(--gold)]'},totalUnits.toFixed(2)+' un.'),
-                    h('td')
-                  )
                 )
               )
             ),
