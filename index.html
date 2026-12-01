@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.6';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.7';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -354,6 +354,8 @@ a{color:var(--blue);text-decoration:none;}
 /* Sistema de Pontuação: categories two per row inside each section. */
 .score-cats{display:grid;gap:14px 24px;grid-template-columns:minmax(0,1fr);}
 @media(min-width:900px){.score-cats{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.drip-grid{grid-template-columns:minmax(70px,1fr) 88px 78px minmax(120px,1.6fr);column-gap:16px;}
+@media(max-width:640px){.drip-grid{grid-template-columns:minmax(52px,1fr) 70px 58px minmax(84px,1.2fr);column-gap:10px;}}
 /* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
@@ -8938,40 +8940,29 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
         ),
         dripRows.length===0
           ?h('div',{style:{padding:32,textAlign:'center',color:'var(--muted)',fontSize:13}},'Sem dados de yield disponíveis')
-          :h('div',{className:'card-table overflow-x-auto'},
-              h('table',{style:{width:'100%',borderCollapse:'collapse',fontSize:13}},
-                h('thead',null,h('tr',null,
-                  h('th',{className:'text-left'},'Ticker'),
-                  h('th',{className:'text-right'},'Div./ano'),
-                  h('th',{className:'text-right'},'Unid. DRIP'),
-                  h('th',{title:'Progresso para a próxima unidade'},'Próx. unidade'),
-                )),
-                h('tbody',null,
-                  dripRows.map(r=>{
-                    const sym=currencySymbol(r.cat);
-                    return h('tr',{key:r.t,className:'border-b border-[var(--border)]'},
-                      h('td',{className:'font-semibold'},h(TickerLink,{t:r.t})),
-                      h('td',{className:'text-right text-[var(--green)]'},sym+fn(r.div)),
-                      h('td',{style:{textAlign:'right',fontWeight:700,color:'var(--gold)',fontFamily:'var(--mono)'}},
-                        r.units.toFixed(3)
-                      ),
-                      h('td',{style:{padding:'5px 12px',minWidth:110}},
-                        h('div',{style:{display:'flex',alignItems:'center',gap:8}},
-                          h('div',{style:{flex:1,height:6,background:'var(--s2)',borderRadius:6,overflow:'hidden'}},
-                            // Progress to the next whole share, coloured like the Scorecard scale
-                            // (red → orange → yellow → teal → green as it gets closer).
-                            h('div',{style:{height:'100%',width:(r.frac*100)+'%',
-                              background:`linear-gradient(90deg,color-mix(in srgb,${scoreTone(r.frac)} 45%,transparent),${scoreTone(r.frac)})`,
-                              borderRadius:6}})
-                          ),
-                          h('span',{style:{fontSize:12,color:scoreTone(r.frac),fontWeight:700,fontFamily:'var(--mono)',minWidth:32,textAlign:'right'}},
-                            (r.frac*100).toFixed(0)+'%')
-                        )
-                      )
-                    );
-                  })
-                )
-              )
+          // Same look as Desaceleração: no table box, airy rows with a faint divider.
+          :h('div',null,
+              h('div',{className:'drip-grid',style:{display:'grid',alignItems:'center',
+                fontSize:11,fontWeight:700,letterSpacing:'.06em',textTransform:'uppercase',color:'var(--muted)',paddingBottom:6}},
+                h('span',null,'Ticker'),h('span',{style:{textAlign:'right'}},'Div./ano'),h('span',{style:{textAlign:'right'}},'Unid. DRIP'),
+                h('span',{title:'Progresso para a próxima unidade'},'Próx. unidade')),
+              dripRows.map(r=>{
+                const sym=currencySymbol(r.cat);
+                const tone=scoreTone(r.frac);
+                return h('div',{key:r.t,className:'drip-grid',style:{display:'grid',
+                  alignItems:'center',padding:'10px 0',borderBottom:'1px solid var(--s2)',fontSize:13}},
+                  h(TickerLink,{t:r.t,style:{fontSize:12,fontWeight:700}}),
+                  h('span',{style:{textAlign:'right',color:'var(--green)'}},sym+fn(r.div)),
+                  h('span',{style:{textAlign:'right',fontWeight:700,color:'var(--gold)',fontFamily:'var(--mono)'}},r.units.toFixed(3)),
+                  // Progress to the next whole share, coloured like the Scorecard scale
+                  // (red → orange → yellow → teal → green as it gets closer).
+                  h('div',{style:{display:'flex',alignItems:'center',gap:8}},
+                    h('div',{style:{flex:1,height:7,background:'var(--s2)',borderRadius:4,overflow:'hidden'}},
+                      h('div',{style:{height:'100%',width:(r.frac*100)+'%',
+                        background:`linear-gradient(90deg,color-mix(in srgb,${tone} 45%,transparent),${tone})`,borderRadius:4}})),
+                    h('span',{style:{fontSize:12,color:tone,fontWeight:700,fontFamily:'var(--mono)',minWidth:32,textAlign:'right'}},(r.frac*100).toFixed(0)+'%'))
+                );
+              })
             ),
       );
     })(),
