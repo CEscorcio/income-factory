@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.2';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -2073,6 +2073,27 @@ function yearlyReturns(series,startYear){
     out[y===CUR_YEAR?y+' YTD':String(y)]=Math.round((cur.adj/prev.adj-1)*10000)/10000;
   }
   return{byYear:out,asOf:last.date};
+}
+// Fetches both benchmarks (2 Alpha Vantage requests, 13 s apart) and returns the new
+// cfg.benchmarkCache. onStep(text) reports progress.
+async function fetchBenchmarkCache(cache,key,onStep){
+  const startYear=Math.min(2023,...Object.keys(cache?.sp500?.byYear||{}).map(k=>parseInt(k)).filter(Number.isFinite));
+  const next={...(cache||{})};
+  let asOf=null;
+  for(let i=0;i<BENCHMARKS.length;i++){
+    const b=BENCHMARKS[i];
+    if(i>0)await new Promise(r=>setTimeout(r,13000));
+    if(onStep)onStep(`A obter ${b.label} (${b.symbol})…`);
+    const r=yearlyReturns(await fetchMonthlyAdjusted(b.symbol,key),startYear);
+    next[b.key]={byYear:r.byYear,source:b.symbol+' · Alpha Vantage, fecho mensal ajustado (dividendos reinvestidos)'};
+    asOf=asOf&&asOf<r.asOf?asOf:r.asOf;
+  }
+  next.asOf=asOf;
+  return next;
+}
+// Monthly data: refresh once the data no longer reaches the current month (a month has closed since).
+function benchmarksStale(cache,today){
+  return!cache?.asOf||cache.asOf.slice(0,7)<today.slice(0,7);
 }
 // The API key is kept only in this browser: never in the data file, the config or the code.
 const PRICE_KEY_PREFIX='if_pricekey_';
@@ -4201,6 +4222,22 @@ function App(){
     return ()=>window.removeEventListener('beforeunload',handler);
   },[dirty]);
 
+  // Benchmarks (S&P 500 / MSCI World) refresh themselves in the background once a month has
+  // closed since the last data, at most one attempt per day, when an Alpha Vantage key exists.
+  const benchTried=useRef(false);
+  useEffect(()=>{
+    if(!rdy||!cfg||benchTried.current)return;
+    const today=new Date().toISOString().slice(0,10);
+    const key=readPriceKey('alphavantage');
+    if(!key||!benchmarksStale(cfg.benchmarkCache,today)||cfg.benchmarkCheckedAt===today)return;
+    benchTried.current=true;
+    setCfg(c=>({...c,benchmarkCheckedAt:today}));
+    fetchBenchmarkCache(cfg.benchmarkCache,key).then(next=>{
+      setCfg(c=>({...c,benchmarkCache:next}));
+      notify('Benchmarks S&P 500 e MSCI World actualizados (dados até '+next.asOf+').');
+    }).catch(e=>console.error('automatic benchmark refresh failed',e));
+  },[rdy,cfg,notify]);
+
   // Notify user when browser storage rejects any app write.
   useEffect(()=>{
     const handler=e=>{
@@ -6188,21 +6225,10 @@ function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onR
     const key=readPriceKey('alphavantage');
     if(!key){setBenchStatus({error:true,text:'Falta a chave do Alpha Vantage (Config → Cotações online).'});return;}
     try{
-      const startYear=Math.min(2023,...Object.keys(cfg?.benchmarkCache?.sp500?.byYear||{}).map(k=>parseInt(k)).filter(Number.isFinite));
-      const next={...(cfg?.benchmarkCache||{})};
-      let asOf=null;
-      for(let i=0;i<BENCHMARKS.length;i++){
-        const b=BENCHMARKS[i];
-        if(i>0)await new Promise(r=>setTimeout(r,13000));
-        setBenchStatus({loading:true,text:`A obter ${b.label} (${b.symbol})…`});
-        const r=yearlyReturns(await fetchMonthlyAdjusted(b.symbol,key),startYear);
-        next[b.key]={byYear:r.byYear,source:b.symbol+' · Alpha Vantage, fecho mensal ajustado (dividendos reinvestidos)'};
-        asOf=asOf&&asOf<r.asOf?asOf:r.asOf;
-      }
-      next.asOf=asOf;
+      const next=await fetchBenchmarkCache(cfg?.benchmarkCache,key,text=>setBenchStatus({loading:true,text}));
       // The loop takes ~13 s per benchmark: apply to the latest config, not the one captured at click time.
-      setCfg(c=>({...c,benchmarkCache:next}));
-      setBenchStatus({text:'Actualizado com dados até '+asOf+'.'});
+      setCfg(c=>({...c,benchmarkCache:next,benchmarkCheckedAt:new Date().toISOString().slice(0,10)}));
+      setBenchStatus({text:'Actualizado com dados até '+next.asOf+'.'});
     }catch(error){setBenchStatus({error:true,text:error.message});}
   };
   const tabBtn=(id,label)=>h('button',{key:id,className:'fb'+(confTab===id?' on':''),onClick:()=>setConfTab(id)},label);
