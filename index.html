@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.12';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.13';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -8378,7 +8378,7 @@ function ChowderRuleCard({pos,qualMap,income}){
       const yieldRate=q?.dy??null;
       const dividendGrowth5y=q?.g5??null;
       const chowder=yieldRate!=null&&dividendGrowth5y!=null?yieldRate+dividendGrowth5y:null;
-      return{t:p.t,name:p.name||p.t,type:p.cat==='ETF'?'ETF':'Stock',yieldRate,dividendGrowth5y,chowder};
+      return{t:p.t,name:p.name||p.t,yieldRate,dividendGrowth5y,chowder};
     })
     .sort((a,b)=>{
       if(a.chowder==null)return b.chowder==null?a.t.localeCompare(b.t):1;
@@ -8407,7 +8407,6 @@ function ChowderRuleCard({pos,qualMap,income}){
           h('table',{style:{width:'100%',borderCollapse:'collapse',fontSize:13}},
             h('thead',null,h('tr',null,
               h('th',{className:'text-left'},'Ticker'),
-              h('th',{className:'text-left'},'Tipo'),
               h('th',{className:'text-right'},'Dividend Yield'),
               h('th',{className:'text-right'},'Dividend Growth 5Y'),
               h('th',{className:'text-right'},'Chowder Rule'),
@@ -8420,7 +8419,6 @@ function ChowderRuleCard({pos,qualMap,income}){
               const background=r.chowder==null?'transparent':meetsRule?'rgba(16,185,129,.06)':nearRule?'rgba(234,179,8,.07)':'rgba(239,68,68,.05)';
               return h('tr',{key:r.t,style:{borderBottom:'1px solid var(--s2)',background}},
                 h('td',{style:{padding:'8px 10px',fontWeight:700}},h(TickerLink,{t:r.t})),
-                h('td',{style:{padding:'8px 10px',color:'var(--muted)'}},r.type),
                 h('td',{style:{padding:'8px 10px',textAlign:'right',color:r.yieldRate!=null?'var(--blue)':'var(--muted)'}},r.yieldRate!=null?(r.yieldRate*100).toFixed(2)+'%':'—'),
                 h('td',{style:{padding:'8px 10px',textAlign:'right',color:r.dividendGrowth5y!=null?'var(--text)':'var(--muted)'}},r.dividendGrowth5y!=null?(r.dividendGrowth5y*100).toFixed(1)+'%':'—'),
                 h('td',{style:{padding:'8px 10px',textAlign:'right',fontWeight:800,color}},r.chowder!=null?(r.chowder*100).toFixed(1)+'%':'—'),
