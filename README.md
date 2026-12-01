@@ -18,7 +18,7 @@ It tracks positions and transactions, dividends, taxes (Portuguese rules), quali
 | Teses | Written investment thesis per position |
 | Net Worth | PPR, Certificados de Aforro, deposits, interest, by owner |
 | Tax | Capital gains (FIFO, holding-period rates), dividend tax, tax harvesting |
-| Config | Settings, EUR/USD from the ECB, online prices, broker CSV, import/export |
+| Config | Settings, EUR/USD from the ECB, online prices, import/export |
 
 How each number is calculated: [`app-guide.md`](app-guide.md).
 
@@ -37,7 +37,6 @@ How each number is calculated: [`app-guide.md`](app-guide.md).
 | Twelve Data (free plan) | US exchanges | free, 800 requests/day |
 | Alpha Vantage (free plan), used as fallback for European listings only | London, Xetra, Frankfurt, Amsterdam, Lisbon | free, 25 requests/day |
 | Finnhub (free plan), last fallback | US exchanges | free, 60 requests/minute |
-| Broker CSV | anything | — |
 
 Config → **Cotações online** tests every active ticker, converts to the position's currency and shows the result before applying. Prices that are not live (typed by hand, from CSV, or older than 4 days) are marked with an amber ●.
 

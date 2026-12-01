@@ -58,7 +58,7 @@ One list with every position. Closed positions carry `"status": "sold"`; anythin
 | `divMonths` | integer[] (1–12) | – | Payment months, used by the dividend calendar. |
 | `av` | number ≥ 0 | – | Legacy average cost. Ignored when transactions exist. |
 | `cvAsOf` | date | – | Date of the price in `cv`. |
-| `cvSource` | string | – | Where `cv` came from: a provider name (`Twelve Data`, `Alpha Vantage`, …), `csv` (broker CSV) or `manual` (typed in the app). A price is shown as **live** only when it came from a provider and `cvAsOf` is at most 4 days old; otherwise the app marks it with an amber ●. |
+| `cvSource` | string | – | Where `cv` came from: a provider name (`Twelve Data`, `Alpha Vantage`, …), `csv` (broker CSV, older files only) or `manual` (typed in the app). A price is shown as **live** only when it came from a provider and `cvAsOf` is at most 4 days old; otherwise the app marks it with an amber ●. |
 
 ### Transaction
 | Field | Type | Req. | Notes |
@@ -139,6 +139,7 @@ Keys written by the price and exchange-rate updates:
 | `refPrices` | `{ "<ticker>": { "cv": number, "asOf": date, "source": string } }`: prices for tickers held outside the portfolio (e.g. an ETF in a `wealth.<owner>Investimentos` section), in EUR. Used when no active position has that ticker; updated by Cotações online. |
 | `fxHistory` | `{ unit, source, asOf, rates: { "YYYY-MM-DD": USD per 1 EUR } }`. Filled by the **BCE** button with ECB reference rates from the first transaction to today. The Tax page converts each sale at its date and each lot's cost at its purchase date; dividends at the year's average rate. |
 | `benchmarkCache` | `{ sp500:{byYear,source}, msciWorld:{byYear,source}, asOf }`. Yearly total returns (`"2026 YTD"` for the current year). **Actualizar (SPY, URTH)** computes them from Alpha Vantage monthly adjusted closes. |
+| `benchmarkCheckedAt` | Date (`YYYY-MM-DD`) of the last automatic benchmark refresh attempt. The app refreshes `benchmarkCache` by itself when its data no longer reaches the current month, at most once a day and only with an Alpha Vantage key. |
 | `dividendEvents` | `{ "<ticker>": { fetchedAt, events:[ { ex, pay, amount } ] } }`: real dividend dates and amount per share (US listings, Alpha Vantage). Used by the dividend calendar; refreshed with **Actualizar datas** in the Calendário de Dividendos card (Dividends page). |
 
 API keys are **not** part of `config`. They live in the browser and go into the file only in the optional `secrets` section below.
@@ -246,6 +247,19 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
   }
 }
 ```
+
+**ETF theses.** A distributing ETF (`cat: "ETF"`) appears on the Teses page only when it has a thesis, and its page shows just one card: the amount paid per year, the yield and the growth versus the previous year (plus the 3- and 5-year average growth). Only `name`, `meta.date` and `dividends` are used:
+
+```jsonc
+"TDIV.MI": {
+  "name": "VanEck Morningstar Developed Markets Dividend Leaders UCITS ETF",
+  "meta": { "date": "1 dezembro 2026" },
+  "dividends": { "currency": "EUR", "source": "justETF · …",
+    "history": [ { "year": 2025, "dps": 1.72, "yield": 0.0428 }, { "year": 2026, "dps": 1.42, "yield": null, "partial": true } ] }
+}
+```
+
+`partial: true` marks an incomplete year (first year held, or the current year before its last payment); growth is not computed for or against it.
 
 Section order on the Teses page: 1 Tese · 2 Moat · 3 Bull Case and 4 Bear Case (side by side; the bear case also lists what would break the thesis) · 5 Decisão Final. `financials` (with `financialsYears`) is shown as a **Financial Quality** table under the Qualidade do Dividendo card. The `scorecard` (with `scorecardTotal`) is shown inside the **Fundamentais & Scorecard** card near the top, each score coloured by its share of the maximum (≥80% green, ≥60% blue, ≥40% yellow, ≥20% orange, below red). The Factores, Sinais, Qualidade do Dividendo and Fundamentais blocks above them come from `quality`, not from the thesis.
 

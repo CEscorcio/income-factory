@@ -25,6 +25,8 @@ The `scorecard` is not a numbered section: it is shown inside the "Fundamentais 
 
 A missing section simply doesn't render, so leave out what you can't support rather than padding it. Write only the fields of the template: the app ignores any other field, so extras are dead weight in the user's file.
 
+For a distributing ETF, write only `name`, `meta.date` and `dividends` (yearly totals, yield when known, `partial: true` for incomplete years): the ETF page shows nothing else. See "ETF theses" in `data-schema.md`.
+
 ## Conventions
 
 - **Language:** text in European Portuguese, matching the existing theses (`acções`, `actual`).
