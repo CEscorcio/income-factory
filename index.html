@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.8';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.9';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -3757,6 +3757,21 @@ function StockModal({ticker,pos,sold,income,qual,cfg,onClose}){
   const estCgTax=Math.max(0,(isSold?realizedPL:0))*cgRate;
   const estDivTaxPT=cumDiv*(1-whtRate)*taxRate;
   const tierLabel=holdingYears==null?'—':holdingYears<2?'< 2 anos (28%)':holdingYears<5?'2–5 anos (25.2%)':holdingYears<8?'5–8 anos (22.4%)':'> 8 anos (19.6%)';
+  // Open position: shares still held per holding-period tier (FIFO lots), each with its own
+  // capital-gains rate. A single tier from the first purchase would be misleading when lots
+  // were bought at different times.
+  const sharesByTier=(()=>{
+    if(isSold)return[];
+    const today=new Date(todayStr+'T00:00:00');
+    const out={};
+    (fifoEngine(p.transactions||[]).lots||[]).filter(l=>l.remaining>1e-9&&l.date).forEach(l=>{
+      const yrs=(today-new Date(l.date+'T00:00:00'))/(365.25*86400000);
+      const k=holdingTierLabel(yrs);
+      out[k]=out[k]||{label:k,n:0,rate:cgRateForHoldingBase(yrs,taxRate)};
+      out[k].n+=l.remaining;
+    });
+    return['< 2 anos','2–5 anos','5–8 anos','> 8 anos'].filter(k=>out[k]).map(k=>out[k]);
+  })();
 
   // ── Section 8: Signals ──
 
@@ -3828,8 +3843,9 @@ function StockModal({ticker,pos,sold,income,qual,cfg,onClose}){
         h('div',null,...(cols=>isSold?pruneEmptySections(cols):cols)([
           SectionHead('Fiscalidade (IRS)'),
           SMRow('WHT tratado ('+country+')',fp(whtRate)),
-          SMRow('Escalão de detenção',tierLabel),
-          SMRow('Taxa Mais-Valias PT',fp(cgRate)),
+          isSold&&SMRow('Escalão de detenção',tierLabel),
+          isSold&&SMRow('Taxa Mais-Valias PT',fp(cgRate)),
+          ...sharesByTier.map(t=>SMRow('Acções '+t.label+' · mais-valias '+fp(t.rate),fn(t.n,4))),
           isSold&&SMRow('P&L realizado total',sym+fn(realizedPL),pnlColor(realizedPL)),
           isSold&&SMRow('Imposto Mais-Valias (est.)',estCgTax>0?'-'+sym+fn(estCgTax):'—',estCgTax>0?'var(--red)':undefined),
           SMRow('WHT retido (acumulado)',whtRate>0?'-'+sym+fn(cumDiv*whtRate):'—',cumDiv*whtRate>0?'var(--red)':undefined),
