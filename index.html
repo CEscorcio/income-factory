@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-11-30.12';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -5307,9 +5307,9 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
                 )
               ),
 
-              /* Y+1 / Y+3 / Y+5 / Y+10 mini projections */
+              /* Y+1 / Y+3 / Y+5 / Y+10 / Y+15 mini projections */
               h('div',{style:{display:'flex',gap:8,flexWrap:'wrap'}},
-                [1,3,5,10].map(y=>{
+                [1,3,5,10,15].map(y=>{
                   const fv=incomeAt(y); // already EUR-equivalent total (USD converted @ cfg.fxEurUsd)
                   const col=fv>=GOAL?'var(--green)':fv>=(GOAL*0.7)?'var(--gold)':'var(--blue)';
                   return h('div',{key:y,style:{flex:1,minWidth:70,background:'var(--s2)',borderRadius:6,
