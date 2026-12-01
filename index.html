@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.3';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.4';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -9152,11 +9152,45 @@ function TesesDividends({data}){
     )
   );
 }
+// Teses for a distributing ETF: amount paid per year, yield and growth versus the previous year.
+// Data: theses.<TICKER>.dividends = {currency, source, history:[{year,dps,yield,partial?}]}.
+function TesesEtf({t,ticker}){
+  const d=t.dividends||{};
+  const cur=d.currency==='USD'?'$':d.currency==='GBp'?'p':'€';
+  const hist=[...(d.history||[])].filter(r=>Number.isFinite(r.dps)).sort((a,b)=>a.year-b.year);
+  const rows=hist.map((r,i)=>{
+    const prev=hist[i-1];
+    const g=prev&&!prev.partial&&!r.partial&&prev.dps>0?r.dps/prev.dps-1:null;
+    return{...r,g};
+  }).reverse();
+  const full=hist.filter(r=>!r.partial);
+  const cagr=(n)=>{if(full.length<n+1)return null;const a=full[full.length-1-n],b=full[full.length-1];return a.dps>0?Math.pow(b.dps/a.dps,1/n)-1:null;};
+  const pct=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%';
+  const col=v=>v==null?'var(--muted)':v>=0?'var(--green)':'var(--red)';
+  const th={fontSize:11,fontWeight:700,letterSpacing:'.06em',textTransform:'uppercase',color:'var(--muted)',padding:'0 0 8px',borderBottom:'1px solid var(--border)'};
+  const td={padding:'8px 0',borderBottom:'1px solid var(--s2)',fontFamily:'var(--mono)',fontSize:13};
+  return h('div',{className:'card'},
+    h(Shdr,{title:(t.name?t.name+' — ':'')+ticker,hint:d.source||null}),
+    !rows.length?h('div',{style:{color:'var(--muted)',fontSize:13}},'Sem distribuições registadas.'):h('div',null,
+      h('div',{style:{display:'flex',gap:24,flexWrap:'wrap',margin:'4px 0 14px',fontSize:13,color:'var(--muted)'}},
+        [[3,'3 anos'],[5,'5 anos']].map(([n,l])=>h('span',{key:n},'Crescimento médio '+l+': ',h('b',{style:{color:col(cagr(n))}},pct(cagr(n)))))),
+      h('div',{style:{display:'grid',gridTemplateColumns:'auto 1fr 1fr 1fr',columnGap:24,maxWidth:640}},
+        h('div',{style:th},'Ano'),h('div',{style:{...th,textAlign:'right'}},'Valor pago'),h('div',{style:{...th,textAlign:'right'}},'Yield'),h('div',{style:{...th,textAlign:'right'}},'Crescimento'),
+        ...rows.flatMap(r=>[
+          h('div',{key:r.year+'y',style:{...td,fontFamily:'inherit',fontWeight:700}},r.year,r.partial&&h('span',{style:{fontWeight:400,color:'var(--muted)',marginLeft:6,fontSize:12}},'(parcial)')),
+          h('div',{key:r.year+'d',style:{...td,textAlign:'right',color:'var(--text)'}},cur+r.dps.toFixed(2)),
+          h('div',{key:r.year+'r',style:{...td,textAlign:'right',color:'var(--muted)'}},Number.isFinite(r.yield)?(r.yield*100).toFixed(2)+'%':'—'),
+          h('div',{key:r.year+'g',style:{...td,textAlign:'right',fontWeight:700,color:col(r.g)}},pct(r.g))
+        ])
+      )
+    )
+  );
+}
 function TesesPage({pos,teses,qual}){
   const allTickers=useMemo(()=>{
-    // Theses are for individual stocks: ETFs are left out of the list.
-    return[...new Set((pos||[]).filter(p=>p.n>0&&p.cat!=='ETF').map(p=>p.t))].sort();
-  },[pos]);
+    // Stocks always; ETFs only when they have a thesis (their distributions by year).
+    return[...new Set((pos||[]).filter(p=>p.n>0&&(p.cat!=='ETF'||(teses||{})[p.t])).map(p=>p.t))].sort();
+  },[pos,teses]);
   const[ticker,setTicker]=useState(allTickers[0]||'');
   useEffect(()=>{
     if(!allTickers.includes(ticker))setTicker(allTickers[0]||'');
@@ -9179,14 +9213,17 @@ function TesesPage({pos,teses,qual}){
     return'var(--gold)';
   };
 
-  return h('div',{style:{padding:'0 0 40px'}},
-    h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12,marginBottom:20}},
+  const topBar=h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12,marginBottom:20}},
       h(Shdr,{title:'Teses de Investimento'}),
       h('select',{value:ticker,onChange:e=>setTicker(e.target.value),
         style:{background:'var(--s2)',border:'1px solid var(--border)',borderRadius:8,color:'var(--text)',padding:'8px 14px',fontSize:14,fontWeight:600,cursor:'pointer'}},
         allTickers.length?allTickers.map(tk=>h('option',{key:tk,value:tk},tk)):h('option',{value:''},'Sem posições')
       )
-    ),
+    );
+  // ETFs: only their distributions per year and the growth between years.
+  if(ticker&&isEtfT)return h('div',{style:{padding:'0 0 40px'}},topBar,h(TesesEtf,{t,ticker}));
+  return h('div',{style:{padding:'0 0 40px'}},
+    topBar,
 
     !ticker&&h('div',{style:{textAlign:'center',padding:60,color:'var(--muted)'}},'Sem posições activas na carteira.'),
 
