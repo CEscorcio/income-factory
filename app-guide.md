@@ -14,7 +14,7 @@ Single-file React app (`index.html`), installable as a PWA. Data lives in the br
 | **Teses** | Written investment thesis per active position, plus Factores / Sinais / Qualidade do Dividendo / Fundamentais blocks. |
 | **Net Worth** (`patrimonio`) | PPR, Certificados de Aforro, term deposits, interest and the investments held outside the portfolio (`<owner>Investimentos` sections), by owner. |
 | **Tax** | Capital Gains (FIFO), Dividend Tax, Juros, Tax Harvesting, double-taxation refund, holding-period reduction, withholding by country, tax paid per year. |
-| **Config** | Tax rate, monthly capital, target yield, expenses, WHT-by-country table, EUR/USD (with the **BCE** button), **Cotações online**, broker CSV, import/export of `income-factory.json`. |
+| **Config** | Tax rate, monthly capital, target yield, expenses, WHT-by-country table, EUR/USD (with the **BCE** button), **Cotações online**, import/export of `income-factory.json`. |
 
 ## 2. Core calculations
 
@@ -125,7 +125,6 @@ real(y)   = nominal(y) / (1+inflation)^y
 ## 3. Practical notes
 - **Quote refresh**: three ways to update prices (`cv`):
   - **Cotações online** (Config): Twelve Data for US listings, Alpha Vantage as fallback for London, Xetra, Frankfurt, Amsterdam and Lisbon only (never for US listings, to save its 25 requests/day), and Finnhub (US listings) as the last fallback for anything still missing. Prices are converted to the position currency with ECB rates and reviewed before applying.
-  - **Broker CSV** (Config): template download + import.
   - **Importing an older file never rolls prices back:** for each ticker, if the price already in the app has a newer date (`cvAsOf`) than the file's, the app keeps its own price, date and source (same for `config.refPrices` and the EUR/USD rate). The import message says how many prices were kept.
   - **By hand** in the Transactions page.
 - **Investments outside the portfolio** (`<owner>Investimentos` sections): their current price comes from an active position with the same ticker, otherwise from `cfg.refPrices`. Cotações online also fetches these tickers (marked "(ref.)") and stores the price there.

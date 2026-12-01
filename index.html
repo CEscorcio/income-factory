@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.2';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.3';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -685,10 +685,6 @@ function csvEscapeCell(value){
   if(typeof value==='string'&&/^[\s\uFEFF]*[=+\-@]/.test(text))text="'"+text;
   return(/[;,"\r\n]/.test(text))?'"'+text.replace(/"/g,'""')+'"':text;
 }
-function openFilePicker(accept,cb){
-  const inp=document.createElement('input');inp.type='file';inp.accept=accept;
-  inp.onchange=e=>{const f=e.target.files[0];if(f)cb(f);};inp.click();
-}
 function writeStorageBatch(entries,removals=[]){
   const keys=[...new Set([...entries.map(([key])=>key),...removals])];
   const previous=new Map(keys.map(key=>[key,localStorage.getItem(key)]));
@@ -724,47 +720,6 @@ function removeStorageBatch(keys){
     throw error;
   }
 }
-function parseDelimitedRows(text){
-  const input=String(text||'').replace(/^\uFEFF/,'');
-  const firstLine=input.split(/\r?\n/,1)[0]||'';
-  const delimiters=[',',';','\t'];
-  let delimiter=',',best=-1;
-  delimiters.forEach(candidate=>{
-    let quoted=false,count=0;
-    for(let i=0;i<firstLine.length;i++){
-      if(firstLine[i]==='"'){
-        if(quoted&&firstLine[i+1]==='"'){i++;continue;}
-        quoted=!quoted;
-      }else if(firstLine[i]===candidate&&!quoted)count++;
-    }
-    if(count>best){best=count;delimiter=candidate;}
-  });
-  if(best<1)throw new Error('O CSV tem de incluir cabeçalhos e colunas separadas por vírgula, ponto e vírgula ou tabulação.');
-  const rows=[];
-  let row=[],cell='',quoted=false;
-  for(let i=0;i<input.length;i++){
-    const char=input[i];
-    if(char==='"'){
-      if(quoted&&input[i+1]==='"'){cell+='"';i++;}
-      else quoted=!quoted;
-    }else if(char===delimiter&&!quoted){row.push(cell.trim());cell='';}
-    else if((char==='\n'||char==='\r')&&!quoted){
-      if(char==='\r'&&input[i+1]==='\n')i++;
-      row.push(cell.trim());cell='';
-      if(row.some(value=>value!==''))rows.push(row);
-      row=[];
-    }else cell+=char;
-  }
-  if(quoted)throw new Error('O CSV contém um campo entre aspas incompleto.');
-  row.push(cell.trim());
-  if(row.some(value=>value!==''))rows.push(row);
-  if(rows.length<2)throw new Error('O CSV não contém linhas de dados.');
-  const headers=rows.shift().map(value=>value.trim().toLocaleLowerCase('pt-PT').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,''));
-  return rows.map((values,index)=>{
-    if(values.length!==headers.length)throw new Error(`A linha ${index+2} tem ${values.length} colunas; eram esperadas ${headers.length}.`);
-    return Object.fromEntries(headers.map((header,column)=>[header,values[column]]));
-  });
-}
 function parseMarketNumber(value,label){
   let number=String(value??'').trim().replace(/[\s\u00a0€$£]/g,'');
   if(!number)throw new Error(`${label} está vazio.`);
@@ -775,63 +730,6 @@ function parseMarketNumber(value,label){
   const parsed=Number(number);
   if(!Number.isFinite(parsed))throw new Error(`${label} não é um número válido.`);
   return parsed;
-}
-function parseBrokerQuoteCsv(text,positions){
-  const rows=parseDelimitedRows(text);
-  const findHeader=(...names)=>names.map(name=>name.toLowerCase().replace(/[^a-z0-9]/g,'')).find(name=>rows.some(row=>Object.prototype.hasOwnProperty.call(row,name)));
-  const tickerHeader=findHeader('ticker','symbol','symbol code','instrument ticker');
-  const priceHeader=findHeader('price','last','last price','close','current price','market price','preco');
-  const currencyHeader=findHeader('currency','ccy','moeda');
-  const dateHeader=findHeader('date','asof','quote date','price date','data');
-  const fxHeader=findHeader('eurusd','eur usd','fx eur usd','eurusd rate');
-  if(!tickerHeader||!priceHeader||!currencyHeader||!dateHeader)throw new Error('Cabeçalhos obrigatórios em falta: Ticker, Price, Currency e Date (ou Symbol, Last/Close, Currency e AsOf).');
-  const byExact=new Map();
-  const byNormalized=new Map();
-  (positions||[]).filter(position=>position.n>0).forEach(position=>{
-    const exact=position.t.toUpperCase();
-    byExact.set(exact,[...(byExact.get(exact)||[]),position]);
-    const normalized=normTicker(position.t).toUpperCase();
-    byNormalized.set(normalized,[...(byNormalized.get(normalized)||[]),position]);
-  });
-  const latestByTicker=new Map();
-  let fxRate=null,fxDate=null,ignored=0;
-  rows.forEach((row,index)=>{
-    const symbol=String(row[tickerHeader]||'').trim().toUpperCase();
-    const price=parseMarketNumber(row[priceHeader],`Preço na linha ${index+2}`);
-    const date=String(row[dateHeader]||'').trim();
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date))||new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date){
-      throw new Error(`Data inválida na linha ${index+2}; usa o formato YYYY-MM-DD.`);
-    }
-    if(date>new Date().toISOString().slice(0,10))throw new Error(`A data da cotação na linha ${index+2} está no futuro.`);
-    if(!symbol)throw new Error(`Ticker vazio na linha ${index+2}.`);
-    if(/^(EURUSD|EUR\/USD|EURUSD=X|FX:EURUSD)$/.test(symbol)){
-      if(price<=0)throw new Error(`Taxa EUR/USD inválida na linha ${index+2}.`);
-      if(fxRate!==null&&(fxRate!==price||fxDate!==date))throw new Error('O CSV contém valores EUR/USD inconsistentes.');
-      fxRate=price;fxDate=date;return;
-    }
-    if(fxHeader&&String(row[fxHeader]||'').trim()){
-      const rowFx=parseMarketNumber(row[fxHeader],`EUR/USD na linha ${index+2}`);
-      if(rowFx<=0)throw new Error(`Taxa EUR/USD inválida na linha ${index+2}.`);
-      if(fxRate!==null&&fxRate!==rowFx)throw new Error('O CSV contém valores EUR/USD inconsistentes.');
-      fxRate=rowFx;fxDate=date;
-    }
-    if(price<0)throw new Error(`Preço negativo na linha ${index+2}.`);
-    let candidates=byExact.get(symbol)||[];
-    if(candidates.length===0)candidates=byNormalized.get(normTicker(symbol).toUpperCase())||[];
-    if(candidates.length===0){ignored++;return;}
-    if(candidates.length!==1)throw new Error(`O ticker ${symbol} não é único na carteira; usa o ticker completo da posição.`);
-    const position=candidates[0];
-    const currency=String(row[currencyHeader]||'').trim().toUpperCase();
-    if(!currency)throw new Error(`Moeda em falta para ${position.t} na linha ${index+2}.`);
-    const expectedCurrency=position.cat==='USD'?'USD':'EUR';
-    if(currency&&currency!==expectedCurrency)throw new Error(`Moeda ${currency} incorreta para ${position.t}; esperava ${expectedCurrency}.`);
-    const quote={ticker:position.t,price,date};
-    const previous=latestByTicker.get(position.t);
-    if(previous&&(previous.price!==price||previous.date!==date))throw new Error(`O CSV tem cotações duplicadas e diferentes para ${position.t}.`);
-    latestByTicker.set(position.t,quote);
-  });
-  if(latestByTicker.size===0&&fxRate===null)throw new Error('Não foi encontrada nenhuma cotação correspondente à carteira nem uma taxa EUR/USD.');
-  return{quotes:[...latestByTicker.values()],fxRate,fxDate,ignored};
 }
 
 // ── App constants ────────────────────────────────────────────────────────────
@@ -4335,50 +4233,6 @@ function App(){
       }
     });
   },[pos,sold,cfg]);
-  const importBrokerQuotes=useCallback(()=>{
-    openFilePicker('.csv,text/csv',async file=>{
-      try{
-        const result=parseBrokerQuoteCsv(await file.text(),pos||[]);
-        if(!result.quotes.length&&result.fxRate===null)throw new Error('Não há cotações das posições activas para actualizar.');
-        const quoteByTicker=new Map(result.quotes.map(quote=>[quote.ticker,quote]));
-        const nextPositions=(pos||[]).map(position=>{
-          const quote=quoteByTicker.get(position.t);
-          return quote?{...position,cv:quote.price,cvAsOf:quote.date,cvSource:'csv'}:position;
-        });
-        const nextConfig={...(cfg||DCFG)};
-        if(result.fxRate!==null){nextConfig.fxEurUsd=result.fxRate;nextConfig.fxEurUsdAsOf=result.fxDate;}
-        nextConfig.quotesImportedAt=new Date().toISOString();
-        const entries=[];
-        if(result.quotes.length)entries.push(['if_fp',JSON.stringify(nextPositions)]);
-        entries.push(['if_fc',JSON.stringify(nextConfig)]);
-        writeImportedBatch(entries);
-        _autoSaveSuspended.current=false;
-        if(result.quotes.length)setPos(nextPositions);
-        setCfg(nextConfig);setNoData(false);
-        const dates=[...result.quotes.map(quote=>quote.date),...(result.fxDate?[result.fxDate]:[])];
-        dates.sort();
-        const latest=dates[dates.length-1];
-        const ageDays=latest?Math.floor((Date.now()-new Date(latest+'T00:00:00').getTime())/86400000):0;
-        notify(`${result.quotes.length} cotações actualizadas${result.fxRate!==null?' e EUR/USD actualizado':''}${result.ignored?`; ${result.ignored} linhas sem posição ignoradas`:''}${ageDays>5?`; atenção: dados com ${ageDays} dias`:''}.`);
-      }catch(error){
-        console.error('broker quote import failed',error);
-        notify('CSV não aplicado: '+error.message);
-      }
-    });
-  },[pos,cfg]);
-  const exportBrokerQuoteTemplate=useCallback(()=>{
-    const rows=[
-      ['Ticker','Price','Currency','Date','Last Known Price'],
-      ...(pos||[]).filter(position=>position.n>0).map(position=>[
-        position.t,'',position.cat==='USD'?'USD':'EUR','',
-        position.cv==null?'':position.cv.toLocaleString('pt-PT',{useGrouping:false,maximumFractionDigits:8})
-      ])
-    ];
-    const csv=rows.map(row=>row.map(csvEscapeCell).join(';')).join('\r\n');
-    downloadBlob(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),
-      'broker_quotes_template_'+new Date().toISOString().slice(0,10)+'.csv');
-    notify('Template CSV criado. Preenche Price e Date com os dados do broker; Last Known Price é apenas referência.');
-  },[pos]);
   const exportCSV=useCallback(()=>{
     const today=new Date().toISOString().slice(0,10);
     const qm=buildQualMap(qual||[]);
@@ -4793,7 +4647,7 @@ function App(){
       tab==='dashboard'&&h(Dash,{pos:safePos,qual:safeQual,income:safeInc,sold:safeSold,cfg,setCfg,wealth}),
       tab==='portfolio'&&h(Port,{pos:safePos,setPos,income:safeInc,qual:safeQual,setQual,cfg,sold:safeSold,setSold}),
       tab==='transactions'&&h(TransactionsPage,{cfg,pos:safePos,setPos,sold:safeSold,setSold,income:safeInc,qual:safeQual,setQual}),
-      tab==='config'&&h(Conf,{wealth,cfg,setCfg,pos:safePos,setPos,sold:safeSold,setSold,income:safeInc,qual:safeQual,setQual,onReset:handleReset,exportCSV,importData,exportData,importBrokerQuotes,exportBrokerQuoteTemplate}),
+      tab==='config'&&h(Conf,{wealth,cfg,setCfg,pos:safePos,setPos,sold:safeSold,setSold,income:safeInc,qual:safeQual,setQual,onReset:handleReset,exportCSV,importData,exportData}),
       tab==='dividendos'&&h(DividendosPage,{pos:safePos,income:safeInc,qual:safeQual,sold:safeSold,cfg,setCfg}),
       tab==='analytics'&&h(AnalyticsPage,{pos:safePos,qual:safeQual,income:safeInc,sold:safeSold,cfg,wealth}),
       tab==='teses'&&h(TesesPage,{pos:safePos,teses,qual:safeQual}),
@@ -6194,7 +6048,7 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
   );
 }
 
-function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onReset,exportCSV,importData,exportData,importBrokerQuotes,exportBrokerQuoteTemplate}){
+function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onReset,exportCSV,importData,exportData}){
   const[confTab,setConfTab]=useState('config');
   const[fxStatus,setFxStatus]=useState(null);
   const updateFxFromEcb=async()=>{
@@ -6260,20 +6114,6 @@ function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onR
       ),
 
       h(PricePanel,{cfg,setCfg,pos,setPos,wealth}),
-
-      h('div',{className:'input-row'},
-        MicroLabel('Cotações locais — CSV do broker',{size:9,mb:8}),
-        h('div',{style:{fontSize:12,color:'var(--muted)',marginBottom:8,lineHeight:1.5}},
-          'Descarrega o template com os tickers activos e a moeda da carteira. Preenche Price e Date (YYYY-MM-DD) com os dados do broker; Last Known Price é só referência, copiada dos dados guardados na app. Alternativa às cotações online. O importador aceita também Symbol, Last/Close, Currency, AsOf e EUR/USD opcional.'
-        ),
-        h('div',{className:'flex gap-1.5'},
-          h('button',{className:'btn-secondary ml-0 flex-1',onClick:exportBrokerQuoteTemplate},'Descarregar template CSV'),
-          h('button',{className:'btn-secondary ml-0 flex-1',onClick:importBrokerQuotes},'Importar cotações CSV')
-        ),
-        cfg?.quotesImportedAt&&h('div',{style:{fontSize:11,color:'var(--muted)',marginTop:6}},
-          'Última actualização de cotações: '+new Date(cfg.quotesImportedAt).toLocaleString('pt-PT')+(cfg.quotesSource?' · '+cfg.quotesSource:'')
-        )
-      ),
 
       /* Full CSV Export */
       h('div',{className:'input-row'},
