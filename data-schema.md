@@ -58,7 +58,7 @@ One list with every position. Closed positions carry `"status": "sold"`; anythin
 | `divMonths` | integer[] (1–12) | – | Payment months, used by the dividend calendar. |
 | `av` | number ≥ 0 | – | Legacy average cost. Ignored when transactions exist. |
 | `cvAsOf` | date | – | Date of the price in `cv`. |
-| `cvSource` | string | – | Where `cv` came from: a provider name (`Twelve Data`, `Alpha Vantage`, …), `csv` (broker CSV) or `manual` (typed in the app). A price is shown as **live** only when it came from a provider and `cvAsOf` is at most 4 days old; otherwise the app marks it with an amber ●. |
+| `cvSource` | string | – | Where `cv` came from: a provider name (`Twelve Data`, `Alpha Vantage`, …), `csv` (broker CSV, older files only) or `manual` (typed in the app). A price is shown as **live** only when it came from a provider and `cvAsOf` is at most 4 days old; otherwise the app marks it with an amber ●. |
 
 ### Transaction
 | Field | Type | Req. | Notes |
