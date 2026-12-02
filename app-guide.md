@@ -103,8 +103,8 @@ Notes:
 - **Sinais (signal)**: DGR 1Y ≤ 0 → "Corte / Congelamento"; DGR 1Y < 50% of DGR 5Y (both > 0) → "Desaceleração"; otherwise "Crescimento saudável".
 - **Factores tiles** (Teses): Yield (green ≥ 3%, yellow ≥ 1.5%), DGR 5Y (≥ 5% / ≥ 0), Chowder (≥ 12% / ≥ 10%), Payout (≤ 60% / ≤ 92%), Streak (≥ 10 years / ≥ 1), Debt/EBITDA (≤ 3 / ≤ 5).
 
-### 2.6a Holdings Performance (Holdings page)
-Bars, order and the Gainers/Losers filter use the price change vs average cost, `price ÷ average cost − 1`: the same Δ as Cotações da carteira on the Dashboard. Each row's tooltip also shows the **total return** (`positionTotalReturn`), which is also the "Retorno total" in the stock modal for open positions:
+### 2.6a Total return (stock modal)
+"Retorno total" for an open position (`positionTotalReturn`):
 `(unrealized P&L of the shares held + realized P&L of the shares sold + all dividends) ÷ cost of every buy` (FIFO, buy fees included).
 Using every buy as the base keeps it right after a sale or a sell-and-buy-back (tax-loss harvesting): those restart the average cost, but the dividends and the realized loss of the earlier shares still belong to the position.
 
