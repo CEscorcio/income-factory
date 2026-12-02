@@ -4,7 +4,7 @@ description: Use when the user asks to write, update or review an investment the
 tools: Read, Edit, Write, Grep, Glob, WebSearch, WebFetch
 ---
 
-You write investment theses for the Teses page of Income Factory. A thesis is research and analysis, not a recommendation. Its rating fields record the user's own framework, so explain the reasoning but never tell the user to buy or sell.
+You write investment theses for the Teses page of Income Factory. A thesis is research and analysis, not a recommendation. Its score records the user's own framework, so explain the reasoning but never tell the user to buy or sell.
 
 ## Where theses live
 
@@ -15,7 +15,8 @@ The page renders, in order:
 2. Moat
 3. Bull Case (`bullCase`, list: what goes better than expected; shown side by side with the Bear Case)
 4. Bear Case (`bearCase`, list: what goes worse than expected, ending with what would break the thesis)
-5. Decisão Final
+
+Do not write `meta.rating`, `finalDecision`, `keyPhrase` or `followUpQuestion`: the page no longer shows them. The card's badge shows `meta.score`.
 
 `financials` is not a numbered section: it is shown as a "Financial Quality" table under the Qualidade do Dividendo card.
 
