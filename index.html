@@ -1041,6 +1041,24 @@ function fifoEngine(transactions){
   const av=remShares>0?remCost/remShares:0;
   return{lots,sells,n:parseFloat(remShares.toFixed(6)),av:parseFloat(av.toFixed(6))};
 }
+// Return of an open position over its whole history, with dividends:
+//   (unrealized P&L of the shares held + realized P&L of the shares sold + dividends) ÷ cost of every buy.
+// Comparing all-time dividends with the cost of only the shares still held overstated it
+// after a sale or a sell-and-buy-back (tax-loss harvesting), which restarts the average cost.
+function positionTotalReturn(p,income){
+  const div=getIncome(income,p.t);
+  const val=(p.n||0)*(p.cv||0);
+  const cost=(p.n||0)*getAv(p);
+  if(!p.transactions||!p.transactions.length){
+    const total=val-cost+div;
+    return{total,pct:cost>0?total/cost:0,base:cost,realized:0,div};
+  }
+  const f=fifoEngine(p.transactions);
+  const realized=f.sells.reduce((s,x)=>s+x.realPL,0);
+  const base=f.lots.reduce((s,l)=>s+l.n*l.price,0);
+  const total=(val-cost)+realized+div;
+  return{total,pct:base>0?total/base:0,base,realized,div};
+}
 function getBuyLotSegments(transactions,throughDate){
   const txs=(transactions||[]).map((tx,index)=>({tx,index}))
     .sort((a,b)=>a.tx.date.localeCompare(b.tx.date)||a.index-b.index);
@@ -3756,11 +3774,13 @@ function StockModal({ticker,pos,sold,income,qual,cfg,onClose}){
   const unrealizedPLp=avCost>0?(curPrice-avCost)/avCost:0;
   const realizedPL=fifo.sells.reduce((s,sl)=>s+sl.realPL,0);
   const cumDiv=isSold?getSoldDivTotal(p):getIncome(income,p.t);
-  const totalReturn=isSold?(realizedPL+cumDiv):(unrealizedPL+cumDiv);
+  // Open positions: shares held + shares already sold + dividends, over the cost of every buy.
+  const openTR=isSold?null:positionTotalReturn(p,income);
+  const totalReturn=isSold?(realizedPL+cumDiv):openTR.total;
    // for sold, p.n now 0, use original avg cost × original qty via transactions
   const soldQty=p.transactions?.filter(t=>t.type==='buy').reduce((s,t)=>s+t.n,0)||p.n||0;
   const soldCostBasis=soldQty*avCost;
-  const totalReturnPct=isSold?(soldCostBasis>0?totalReturn/soldCostBasis:0):(costBasis>0?totalReturn/costBasis:0);
+  const totalReturnPct=isSold?(soldCostBasis>0?totalReturn/soldCostBasis:0):openTR.pct;
 
   // ── Section 4: Income & Dividends ──
   const dy=q.dy;
@@ -4943,7 +4963,7 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
     const{tv,tc,iu,ie,ietf,valUSD,valEUR,valEtfEq,valEtfBo,costUSD,costEUR,costETF,plUSD,plEUR,plEtfEq,plEtfBo,sm,smPL}=agg;
     const pl=tv-tc,plp=tc>0?pl/tc:0;
     const sectors=Object.entries(sm).sort((a,b)=>b[1]-a[1]);
-    const top10=calcs.map(({p,c})=>({...p,...c,histInc:getIncome(income,p.t),totalReturn:c.pl+getIncome(income,p.t),trp:c.cost>0?(c.pl+getIncome(income,p.t))/c.cost:0})).sort((a,b)=>b.val-a.val).slice(0,10);
+    const top10=calcs.map(({p,c})=>({...p,...c,histInc:getIncome(income,p.t),totalReturn:positionTotalReturn(p,income).total,trp:positionTotalReturn(p,income).pct})).sort((a,b)=>b.val-a.val).slice(0,10);
     // Weighted yield uses cx() which already applies dy from qualMap
     // H1 FIX: compute avgYield from actual received/estimated income across ALL positions
     // Previously only positions with qualMap dy > 0 were included — understated yield
@@ -8253,10 +8273,8 @@ const HoldingsPerf=memo(function HoldingsPerf({pos,income}){
   const calcs=useMemo(()=>pos.map(p=>{
     const cost=p.n*getAv(p),val=p.n*p.cv,pl=val-cost;
     const plp=cost>0?pl/cost:0;
-    const div=getIncome(income,p.t);
-    const totalReturn=pl+div;
-    const trp=cost>0?totalReturn/cost:0;
-    return{t:p.t,plp,trp,div,cat:p.cat};
+    const tr=positionTotalReturn(p,income);
+    return{t:p.t,plp,trp:tr.pct,div:tr.div,cat:p.cat};
   }),[pos,income]);
   const filtered=useMemo(()=>calcs.filter(x=>{
     if(flt==='Gainers')return x.plp>0;
@@ -8292,7 +8310,7 @@ const HoldingsPerf=memo(function HoldingsPerf({pos,income}){
         const barW=Math.min(Math.abs(x.plp)/maxAbs*100,100);
         const color=isPos?'var(--green)':'var(--red)';
         const sg=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%';
-        return h('div',{key:x.t,title:'Preço vs preço médio: '+sg(x.plp)+' · Com dividendos recebidos: '+sg(x.trp),style:{
+        return h('div',{key:x.t,title:'Preço vs preço médio: '+sg(x.plp)+' · Retorno total (com vendas e dividendos): '+sg(x.trp),style:{
           display:'flex',alignItems:'center',gap:6,
           height:rowH+'px',marginBottom:2,
         }},
