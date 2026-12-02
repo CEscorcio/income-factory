@@ -351,6 +351,7 @@ a{color:var(--blue);text-decoration:none;}
 /* Dashboard: left 8/12 (Performance, PADI, Alocação + Net Worth), right 4/12 (Cotações). */
 .dash-main,.dash-pair{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr);}
 .dash-left{display:flex;flex-direction:column;gap:16px;min-width:0;}
+.dash-kpis{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));}
 @media(min-width:768px){.dash-pair{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(min-width:1100px){.dash-main{grid-template-columns:minmax(0,2fr) minmax(0,1fr);}}
 .prov-grid{display:grid;grid-template-columns:minmax(0,1fr);column-gap:16px;row-gap:4px;align-items:start;}
@@ -5104,30 +5105,24 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
   })();
 
   return h('div',null,
-    h('div',{className:'kpi-grid grid-r5 grid grid-cols-2 gap-3',style:{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:12,marginBottom:24}},
+    // Left 8/12: KPI cards (3 per row), Performance Metrics, PADI, then Alocação + Net Worth side by side.
+    // Right 4/12: Cotações da carteira, from the top of the page.
+    h('div',{className:'dash-main mb-4'},
+     h('div',{className:'dash-left'},
+      h('div',{className:'kpi-grid dash-kpis'},
       h(Kpi,{label:portLabel,value:'$'+fn(m.valUSD)+' · €'+fn(m.valEUR+m.valEtfEq+m.valEtfBo),accent:'bl',sub:'Investido: $'+fn(m.costUSD)+'  ·  €'+fn(m.costEUR+m.costETF)}),
       h(Kpi,{label:'Total P&L',value:(m.pl>=0?'+€':'-€')+fn(Math.abs(m.pl)),accent:'bl',sub:(()=>{const eurTotal=m.plEUR+m.plEtfEq+m.plEtfBo;return 'P&L: '+(m.plUSD>=0?'+':'-')+'$'+fn(Math.abs(m.plUSD))+' · '+(eurTotal>=0?'+':'-')+'€'+fn(Math.abs(eurTotal));})()} ),
       h(Kpi,{label:'Average Yield',value:fp(m.avgYield),accent:'bl',sub:'Yield on Cost '+fp(m.avgYoc)}),
       h(Kpi,{label:'Dividendos Totais',value:'$'+fn(m.grandDivUSD)+' · €'+fn(m.grandDivEUR),accent:'bl',sub:(()=>{const fx=cfg?.fxEurUsd||1.08;const months=(perfMetrics?.totalYears||0)*12;const totalEUR=m.grandDivEUR+(m.grandDivUSD/fx);const mly=months>0?totalEUR/months:0;return 'Média: €'+fn(mly)+'/mês';})()}),
-      /* Investments outside the portfolio (all owners) */
-      (()=>{
-        const invs=wealthInvestments(wealth);
-        if(!invs.length)return null;
-        const lots=invs.flatMap(w=>wealth[w.key].investimentos||[]);
+      /* Investments outside the portfolio: one card per owner (wealth <owner>Investimentos) */
+      ...wealthInvestments(wealth).map(w=>{
+        const lots=wealth[w.key].investimentos||[];
         const sum=investmentsSummary(lots,pos,cfg);
-        const clCost=lots.reduce((s,r)=>s+(r.valorInvestido||0),0);
-        const clPL=sum.value-clCost;
-        const clPlp=clCost>0?clPL/clCost:0;
-        return h(Kpi,{label:invs.length===1?invs[0].label:'Outros investimentos',
-          value:'€'+fn(sum.value),
-          accent:'bl',
-          sub:'P&L: '+(clPL>=0?'+':'-')+'€'+fn(Math.abs(clPL))+' ('+fp(clPlp)+')'});
-      })(),
-    ),
-    // Left 8/12: Performance Metrics, PADI, then Alocação + Net Worth side by side.
-    // Right 4/12: Cotações da carteira.
-    h('div',{className:'dash-main mb-4'},
-     h('div',{className:'dash-left'},
+        const plp=sum.cost>0?sum.pl/sum.cost:0;
+        return h(Kpi,{key:w.key,label:w.label,value:'€'+fn(sum.value),accent:'bl',
+          sub:'P&L: '+(sum.pl>=0?'+':'-')+'€'+fn(Math.abs(sum.pl))+' ('+fp(plp)+')'});
+      })
+      ),
         /* ── Performance Metrics ── */
         (()=>{
           const pm=perfMetrics;
