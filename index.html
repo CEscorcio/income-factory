@@ -265,6 +265,8 @@ a{color:var(--blue);text-decoration:none;}
 .card-table{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
 .card-sm{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;}
 .summary-grid-6{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+.summary-grid-4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+@media(min-width:1024px){.summary-grid-4{grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(min-width:640px){.summary-grid-6{grid-template-columns:repeat(3,1fr);}}
 @media(min-width:1024px){.summary-grid-6{grid-template-columns:repeat(6,1fr);}}
 .portdist-grid{display:grid;grid-template-columns:1fr;gap:16px;}
@@ -9243,7 +9245,7 @@ function TesesPage({pos,teses,qual}){
   const curSymT=(typeof m.currency==='string'&&m.currency)||(((pos||[]).find(x=>x.t===ticker)||{}).cat==='USD'?'$':'€');   // moeda: meta.currency (ex.: '£') ou a da posição
   const showFactT=!isEtfT&&!!factorsQ&&factorsQ.sc!=null;
   const showSigT=!!factorsQ&&factorsQ.g1!=null;
-  const convStars=n=>'★'.repeat(n||0)+'☆'.repeat(5-(n||0));
+  const convStars=n=>'★'.repeat(n||0)+'☆'.repeat(5-(n||0));   // Moat rating (1-5)
   const ratingColor=(r)=>{
     if(!r)return'var(--muted)';
     const s=r.toUpperCase();
@@ -9267,7 +9269,9 @@ function TesesPage({pos,teses,qual}){
     !ticker&&h('div',{style:{textAlign:'center',padding:60,color:'var(--muted)'}},'Sem posições activas na carteira.'),
 
     ticker&&h('div',null,
-      h('div',{className:'card',style:{marginBottom:20}},
+      // Thesis card (summary + Factores) with Sinais on its right.
+      h('div',{className:showSigT?'split-8-4 mb-4':'mb-4'},
+      h('div',{className:showSigT?'split-8':''},h('div',{className:'card',style:{height:'100%'}},
         h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexWrap:'wrap',gap:12}},
           h('div',null,
             h('div',{style:{fontSize:12,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.06em'}},'Tese de Investimento'),
@@ -9279,26 +9283,22 @@ function TesesPage({pos,teses,qual}){
               background:'var(--s2)',color:ratingColor(m.rating),border:'1px solid '+ratingColor(m.rating)}},m.rating)
           )
         ),
-        h('div',{className:'summary-grid-6',style:{marginTop:16}},
+        h('div',{className:'summary-grid-4',style:{marginTop:16}},
           [
             ['Cotação de referência',m.price!=null?curSymT+m.price:'—'],
             ['Dividend Yield',m.yield!=null?(m.yield*100).toFixed(2)+'%':'—'],
             ['Dividendo anual',m.annualDividend!=null?curSymT+m.annualDividend:'—'],
-            ['Fair Value (base)',m.fairValue!=null?'~'+curSymT+m.fairValue:'—'],
             ['Score',m.score!=null?m.score+' / 100':'—'],
-            ['Convicção',m.conviction!=null?convStars(m.conviction):'—'],
           ].map(([label,val])=>h('div',{key:label,style:{background:'var(--s2)',borderRadius:8,padding:'8px 10px'}},
             h('div',{style:{fontSize:11,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.05em'}},label),
             h('div',{style:{fontSize:13,fontWeight:700,marginTop:2}},val)
           ))
-        )
-      ),
-
-      (showFactT||showSigT)&&h('div',{className:showFactT&&showSigT?'split-8-4 mb-4':'mb-4'},
-        showFactT&&h('div',{className:'split-8'},h('div',{className:'card',style:{height:'100%'}},
-          h(Shdr,{title:'Factores'}),
-          h('div',{style:{marginTop:10}},h(StockFactors,{q:factorsQ}))
-        )),
+        ),
+        // Factores (formerly its own card), inside the thesis card.
+        showFactT&&h('div',{style:{marginTop:18,paddingTop:14,borderTop:'1px dashed var(--border)'}},
+          h('div',{style:{fontSize:12,fontWeight:700,letterSpacing:'.08em',textTransform:'uppercase',color:'var(--muted)',marginBottom:10}},'Factores'),
+          h(StockFactors,{q:factorsQ}))
+      )),
         showSigT&&h('div',{className:'split-4'},h('div',{className:'card',style:{height:'100%'}},
           h(Shdr,{title:'Sinais',hint:'DGR 1Y vs 5Y'}),
           h('div',{style:{marginTop:10}},h(StockSignals,{q:factorsQ}))

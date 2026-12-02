@@ -32,7 +32,7 @@ For a distributing ETF, write only `name`, `meta.date` and `dividends` (yearly t
 - **Language:** text in European Portuguese, matching the existing theses (`acções`, `actual`).
 - **Number formats:**
   - numbers inside strings use a decimal comma and the listing's currency symbol: `$2,12`, `2,41%`, `£`, `€`;
-  - numeric fields use JSON numbers with a decimal point: `meta.price`, `meta.yield` (decimal, 0.0241), `meta.fairValue`, `dividends.history`.
+  - numeric fields use JSON numbers with a decimal point: `meta.price`, `meta.yield` (decimal, 0.0241), `dividends.history`.
 - **Dates:** `meta.date` is the writing date as text, e.g. "28 setembro 2026".
 - **Scorecard:** 12 metrics; each score is a string `"x / max"`; the maxima add up to 100; `scorecardTotal` is `"N / 100"`.
 - **Dividend history:** `dividends.history` holds yearly `{year, dps, yield, payout}`. Give `yield` and `payout` as decimals, or `null`. Use `currency` `"GBp"` for pence-quoted stocks such as LGEN.
