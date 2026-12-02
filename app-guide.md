@@ -6,7 +6,7 @@ Single-file React app (`index.html`), installable as a PWA. Data lives in the br
 
 | Tab | What it does |
 |---|---|
-| **Dashboard** | Portfolio summary: value, P&L, income, XIRR/CAGR returns (1Y, 3Y, 5Y), goals. Shown first. |
+| **Dashboard** | Portfolio summary: value, P&L, income, XIRR/CAGR returns (1Y, 3Y, 5Y), goals, **Próximos eventos** and **Notícias da carteira**. Shown first. |
 | **Holdings** | Active positions grouped by Stocks / ETFs. Includes the **Quality Score** table, the **Income** tab and editable holdings. |
 | **Dividends** | Yield per ticker, income per position, closed-position dividends, dividend calendar, **DRIP**, **Chowder Rule** and **Desaceleração** (slowdown) tables. |
 | **Transactions** | Full buy/sell log, with a Broker column. This is the source of truth for shares and average cost. |
@@ -118,6 +118,13 @@ One chart per currency (USD; EUR + ETF), from 2023 to the current year, includin
 Positions with a `dy`, shares and price.
 - **Avg Yield** = `Σ dy × price × shares ÷ Σ price × shares`; **Yield on Cost** = the same dividends ÷ `Σ average cost × shares`.
 - **Yield After Tax**: each position's dividend is reduced by `max(WHT, cfg.taxRate)`. WHT is the treaty rate for the position's country in `cfg.whtByCountry` (as in Fiscalidade). Portugal credits the foreign withholding against its rate, so the total is the PT rate unless the withholding is higher. The same net dividends ÷ value and ÷ cost give the after-tax yield and YoC.
+
+### 2.6d Próximos eventos and Notícias da carteira (Dashboard)
+- **Window**: the next 90 days. Amounts are per share × shares held, in the position's currency, before tax.
+- **Dividends**, best source first: (1) dates already declared in `cfg.dividendEvents` (Alpha Vantage, Dividends → Actualizar datas), giving the ex-dividend and payment dates; (2) otherwise the next payment estimated as the last payment date plus the median gap between the last five payments, with the last amount; (3) otherwise the next month in `divMonths`, shown as month only, amount `dy × shares × price ÷ number of payment months`. Estimates are marked *estimado*.
+- **Earnings dates** (*Resultados*) come from Finnhub `calendar/earnings`, with quarter, time (before open / after close) and EPS estimate.
+- **News** comes from Finnhub `company-news`: the 5 latest per ticker in the last 7 days; an article about several holdings is shown once with all their tickers.
+- Finnhub's free plan covers US listings only, so ETFs and European shares have no earnings or news. Requests run one at a time (Finnhub pace), only when the cache is stale (earnings 24 h, news 3 h) or on **Actualizar**. The cache is in localStorage (`if_fh`), not in the data file.
 
 ### 2.7 DRIP (Dividends page)
 For each active position: `estimated annual dividend = dy × shares × price`; `DRIP units = dividend ÷ price`. The progress bar shows the fractional part (progress toward the next whole share).

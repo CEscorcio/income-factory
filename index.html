@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-02.3';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-02.4';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -391,6 +391,32 @@ a{color:var(--blue);text-decoration:none;}
 tr.total-row,tfoot tr.total-row{background:transparent;border-top:2px solid var(--border);font-weight:700;}
 tr.total-row>td{border-top:2px solid var(--border);}
 .total-label{color:var(--text);font-weight:700;}
+/* Dashboard: Próximos eventos | Notícias da carteira (equal height, side by side from 900px). */
+.dash-feed{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);}
+@media(min-width:900px){.dash-feed{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.feed-card{display:flex;flex-direction:column;min-width:0;}
+.feed-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px;}
+.feed-chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;}
+.feed-chip.on{background:var(--s2);color:var(--text);border-color:var(--muted);}
+.feed-list{display:flex;flex-direction:column;}
+.feed-ev{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--s2);}
+.feed-date{background:var(--s2);border:1px solid var(--border);border-radius:8px;text-align:center;padding:4px 0;line-height:1.1;}
+.feed-day{font-size:16px;font-weight:800;font-family:var(--mono);color:var(--text);}
+.feed-mon{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+.feed-badge{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:1px solid;border-radius:4px;padding:1px 6px;}
+.feed-est{font-size:11px;color:var(--muted);font-style:italic;cursor:help;}
+.feed-detail{font-size:12px;color:var(--muted);margin-top:2px;}
+.feed-when{font-size:12px;color:var(--muted);white-space:nowrap;text-align:right;}
+.feed-news{padding:9px 0;border-bottom:1px solid var(--s2);min-width:0;}
+.feed-tick{font-size:11px;font-weight:700;color:var(--blue);}
+.feed-head{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;font-weight:600;color:var(--text);line-height:1.35;text-decoration:none;}
+.feed-head:hover{text-decoration:underline;}
+.feed-empty{font-size:13px;color:var(--muted);padding:16px 0;}
+.feed-more{align-self:flex-start;margin-top:10px;font-size:12px;color:var(--blue);background:none;border:none;cursor:pointer;padding:0;}
+.feed-foot{margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:4px;}
+.feed-note{font-size:11px;color:var(--muted);}
+.feed-status{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.feed-btn{font-size:11px;color:var(--text);background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:3px 10px;cursor:pointer;white-space:nowrap;}
 /* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
@@ -4888,6 +4914,256 @@ const DonutChart=memo(function DonutChart({pos,cfg,compact=false,half=false}){
 });
 
 
+// ── Dashboard: upcoming events and portfolio news ───────────────────────────
+// Earnings dates and news come from Finnhub (free plan: US listings only). They are a
+// cache, not portfolio data, so they live in localStorage (if_fh) and never in the data
+// file: { earnings:{TICKER:{at,items}}, news:{TICKER:{at,items}} }, `at` in ms.
+const FH_CACHE_KEY='if_fh';
+const FH_EARNINGS_TTL=24*3600e3;
+const FH_NEWS_TTL=3*3600e3;
+const FEED_HORIZON_DAYS=90;
+const MONTH_ABBR_PT=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const isoDay=d=>d.toISOString().slice(0,10);
+const addDays=(d,n)=>new Date(d.getTime()+n*86400000);
+const isIsoDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'');
+const safeUrl=u=>/^https?:\/\//i.test(String(u||''))?String(u):null;
+function readFhCache(){
+  try{const c=JSON.parse(localStorage.getItem(FH_CACHE_KEY)||'{}');return{earnings:c.earnings||{},news:c.news||{}};}
+  catch(e){return{earnings:{},news:{}};}
+}
+function writeFhCache(c){try{localStorage.setItem(FH_CACHE_KEY,JSON.stringify(c));}catch(e){/* cache only */}}
+// Active positions listed in the US, with the symbol Finnhub knows them by.
+function finnhubTickers(pos,cfg){
+  const seen=new Set();
+  return(pos||[]).filter(p=>p.t&&p.n>0).map(p=>{
+    const s=parsePriceSymbol((cfg?.priceSymbols||{})[p.t]||defaultPriceSymbol(p));
+    return s.code==='US'?{t:p.t,symbol:s.base}:null;
+  }).filter(x=>x&&!seen.has(x.t)&&seen.add(x.t));
+}
+async function finnhubGet(path,key){
+  const res=await fetch('https://finnhub.io/api/v1/'+path+'&token='+enc(key));
+  if(res.status===429)throw new Error(RATE_LIMIT_MESSAGE);
+  if(res.status===401||res.status===403)throw new Error('Chave do Finnhub inválida ou sem acesso.');
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  const json=await res.json();
+  if(json&&json.error)throw new Error(maskKey(String(json.error).slice(0,100),key));
+  return json;
+}
+function parseEarnings(json){
+  return(json?.earningsCalendar||[]).filter(e=>e&&isIsoDay(e.date)).map(e=>({
+    date:e.date,hour:['bmo','amc','dmh'].includes(e.hour)?e.hour:'',
+    eps:Number.isFinite(e.epsEstimate)?e.epsEstimate:null,
+    q:Number.isInteger(e.quarter)?e.quarter:null,y:Number.isInteger(e.year)?e.year:null,
+  })).sort((a,b)=>a.date.localeCompare(b.date));
+}
+function parseNews(json){
+  return(Array.isArray(json)?json:[]).filter(n=>n&&n.headline&&safeUrl(n.url)&&Number.isFinite(n.datetime))
+    .sort((a,b)=>b.datetime-a.datetime).slice(0,5).map(n=>({
+      at:n.datetime*1000,url:safeUrl(n.url),headline:String(n.headline).slice(0,300),
+      source:String(n.source||'').slice(0,60),summary:String(n.summary||'').slice(0,500),
+    }));
+}
+// Loads earnings dates and news for the US positions whose cache is stale, one request
+// at a time at Finnhub's pace. Leaving the page stops it; what was loaded is kept.
+function useFinnhubFeed(pos,cfg){
+  const[cache,setCache]=useState(readFhCache);
+  const[status,setStatus]=useState(null);
+  const list=finnhubTickers(pos,cfg);
+  const sig=list.map(x=>x.t+':'+x.symbol).join(',');
+  const tickers=useMemo(()=>list,[sig]);
+  const run=useRef(0);
+  const hasKey=!!readPriceKey('finnhub');
+  const refresh=useCallback(async force=>{
+    const key=readPriceKey('finnhub');
+    if(!key)return;
+    const id=++run.current;
+    const c=readFhCache(),now=Date.now();
+    const jobs=[];
+    tickers.forEach(x=>{
+      if(force||!(now-(c.earnings[x.t]?.at||0)<FH_EARNINGS_TTL))jobs.push({kind:'earnings',...x});
+      if(force||!(now-(c.news[x.t]?.at||0)<FH_NEWS_TTL))jobs.push({kind:'news',...x});
+    });
+    if(!jobs.length){setStatus(null);return;}
+    const today=new Date();
+    for(let i=0;i<jobs.length;i++){
+      if(run.current!==id)return;
+      setStatus({busy:true,done:i,total:jobs.length});
+      const j=jobs[i];
+      try{
+        if(j.kind==='earnings'){
+          const json=await finnhubGet(`calendar/earnings?from=${isoDay(today)}&to=${isoDay(addDays(today,FEED_HORIZON_DAYS+30))}&symbol=${enc(j.symbol)}`,key);
+          c.earnings[j.t]={at:Date.now(),items:parseEarnings(json)};
+        }else{
+          const json=await finnhubGet(`company-news?symbol=${enc(j.symbol)}&from=${isoDay(addDays(today,-7))}&to=${isoDay(today)}`,key);
+          c.news[j.t]={at:Date.now(),items:parseNews(json)};
+        }
+        writeFhCache(c);
+        if(run.current===id)setCache({earnings:{...c.earnings},news:{...c.news}});
+      }catch(e){
+        if(run.current===id)setStatus({error:maskKey(e.message||'Erro ao contactar o Finnhub.',key)});
+        return;
+      }
+      if(i<jobs.length-1)await new Promise(r=>setTimeout(r,PRICE_PROVIDERS.finnhub.delayMs));
+    }
+    if(run.current===id)setStatus(null);
+  },[tickers]);
+  useEffect(()=>{refresh(false);return()=>{run.current++;};},[refresh]);
+  return{cache,status,hasKey,tickers,refresh};
+}
+const daysUntil=(iso,today)=>Math.round((new Date(iso)-new Date(today))/86400000);
+function whenLabel(iso,today){
+  const d=daysUntil(iso,today);
+  return d<=0?'hoje':d===1?'amanhã':'em '+d+' dias';
+}
+function agoLabel(ms){
+  const m=Math.max(0,Math.round((Date.now()-ms)/60000));
+  if(m<60)return'há '+m+' min';
+  const hrs=Math.round(m/60);
+  return hrs<24?'há '+hrs+' h':'há '+Math.round(hrs/24)+(Math.round(hrs/24)===1?' dia':' dias');
+}
+// Dividend events in the next `days`: the dates declared in cfg.dividendEvents (Alpha
+// Vantage); otherwise the next payment estimated from the usual gap between the last
+// payments; otherwise the next payment month from divMonths. Amounts are for the shares held.
+function upcomingDividendEvents(pos,cfg,qualMap,today,days){
+  const end=isoDay(addDays(new Date(today),days));
+  const out=[];
+  (pos||[]).filter(p=>p.t&&p.n>0).forEach(p=>{
+    const cur=p.cat==='USD'?'$':'€';
+    const ev=cfg?.dividendEvents?.[p.t]?.events||[];
+    const declared=ev.filter(e=>e.ex>=today||(e.pay&&e.pay>=today));
+    if(declared.length){
+      declared.forEach(e=>{
+        if(e.ex>=today&&e.ex<=end)out.push({date:e.ex,t:p.t,kind:'ex',amount:e.amount*p.n,cur});
+        if(e.pay&&e.pay>=today&&e.pay<=end)out.push({date:e.pay,t:p.t,kind:'pay',amount:e.amount*p.n,cur});
+      });
+      return;
+    }
+    if(ev.length>=2){
+      const last=ev.slice(-5),pays=last.map(e=>new Date(payDate(e)));
+      const gaps=pays.slice(1).map((d,i)=>(d-pays[i])/86400000).sort((a,b)=>a-b);
+      const gap=gaps[Math.floor(gaps.length/2)];
+      if(gap>=20){
+        let next=new Date(pays[pays.length-1]);
+        while(isoDay(next)<today)next=addDays(next,gap);
+        const iso=isoDay(next);
+        if(iso<=end)out.push({date:iso,t:p.t,kind:'pay',amount:last[last.length-1].amount*p.n,cur,estimated:true});
+      }
+      return;
+    }
+    const months=paymentMonthsFor(p,ev,today);
+    if(!months.length)return;
+    const dy=getQual(qualMap,p.t)?.dy||0;
+    const per=dy>0&&p.cv>0?dy*p.n*p.cv/months.length:null;
+    const t0=new Date(today);
+    for(let k=0;k*30<=days;k++){
+      const y=t0.getUTCFullYear()+Math.floor((t0.getUTCMonth()+k)/12),mo=(t0.getUTCMonth()+k)%12+1;
+      if(!months.includes(mo))continue;
+      let iso=y+'-'+String(mo).padStart(2,'0')+'-15';
+      if(iso<today)iso=today;
+      if(iso<=end)out.push({date:iso,t:p.t,kind:'pay',amount:per,cur,estimated:true,monthOnly:true});
+      break;
+    }
+  });
+  return out;
+}
+const FEED_KINDS={
+  ex:{label:'Ex-dividendo',color:'var(--blue)'},
+  pay:{label:'Pagamento',color:'var(--green)'},
+  earn:{label:'Resultados',color:'var(--proj)'},
+};
+const EARN_HOUR={bmo:'antes da abertura',amc:'após o fecho',dmh:'durante a sessão'};
+function FeedStatus({feed,label}){
+  const{status,hasKey,refresh,tickers}=feed;
+  if(!hasKey)return h('div',{className:'feed-note'},'Para ver '+label+', adicione a chave gratuita do Finnhub em Config → Cotações online.');
+  return h('div',{className:'feed-note feed-status'},
+    h('span',{style:status?.error?{color:'var(--red)'}:null},
+      status?.busy?'A actualizar… '+status.done+'/'+status.total
+      :status?.error?status.error
+      :'Finnhub · '+tickers.length+' acções dos EUA (o plano grátis não cobre outras bolsas)'),
+    !status?.busy&&h('button',{className:'feed-btn',onClick:()=>refresh(true)},'Actualizar')
+  );
+}
+function UpcomingEventsCard({pos,cfg,qual,feed}){
+  const[filter,setFilter]=useState('all');
+  const[all,setAll]=useState(false);
+  const today=isoDay(new Date());
+  const events=useMemo(()=>{
+    const qm=buildQualMap(qual||[]);
+    const end=isoDay(addDays(new Date(today),FEED_HORIZON_DAYS));
+    const div=upcomingDividendEvents(pos,cfg,qm,today,FEED_HORIZON_DAYS);
+    const earn=[];
+    feed.tickers.forEach(x=>(feed.cache.earnings[x.t]?.items||[]).forEach(e=>{
+      if(e.date>=today&&e.date<=end)earn.push({date:e.date,t:x.t,kind:'earn',hour:e.hour,eps:e.eps,q:e.q,y:e.y});
+    }));
+    const order={earn:0,ex:1,pay:2};
+    return[...div,...earn].sort((a,b)=>a.date.localeCompare(b.date)||order[a.kind]-order[b.kind]||a.t.localeCompare(b.t));
+  },[pos,cfg,qual,feed.cache,feed.tickers,today]);
+  const shown=events.filter(e=>filter==='all'||(filter==='earn'?e.kind==='earn':e.kind!=='earn'));
+  const LIMIT=10;
+  const rows=all?shown:shown.slice(0,LIMIT);
+  return h('div',{className:'card feed-card'},
+    h(Shdr,{title:'Próximos eventos',hint:'próximos '+FEED_HORIZON_DAYS+' dias'}),
+    h('div',{className:'feed-chips'},
+      [['all','Todos'],['div','Dividendos'],['earn','Resultados']].map(([k,l])=>
+        h('button',{key:k,className:'feed-chip'+(filter===k?' on':''),onClick:()=>{setFilter(k);setAll(false);}},l))),
+    rows.length===0
+      ?h('div',{className:'feed-empty'},filter==='earn'&&!feed.hasKey?'Sem chave do Finnhub.':'Sem eventos nos próximos '+FEED_HORIZON_DAYS+' dias.')
+      :h('div',{className:'feed-list'},rows.map((e,i)=>{
+        const k=FEED_KINDS[e.kind];
+        const d=new Date(e.date+'T00:00:00Z');
+        const detail=e.kind==='earn'
+          ?[e.q&&e.y?'T'+e.q+' '+e.y:null,EARN_HOUR[e.hour]||null,e.eps!=null?'EPS est. '+fn(e.eps):null].filter(Boolean).join(' · ')
+          :e.amount!=null?'≈ '+e.cur+fn(e.amount):'';
+        return h('div',{key:e.t+e.kind+e.date+i,className:'feed-ev'},
+          h('div',{className:'feed-date'},
+            h('div',{className:'feed-day'},e.monthOnly?'—':d.getUTCDate()),
+            h('div',{className:'feed-mon'},MONTH_ABBR_PT[d.getUTCMonth()])),
+          h('div',{style:{minWidth:0}},
+            h('div',{style:{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}},
+              h(TickerLink,{t:e.t,style:{fontWeight:700}}),
+              h('span',{className:'feed-badge',style:{color:k.color,borderColor:k.color}},k.label),
+              e.estimated&&h('span',{className:'feed-est',title:e.monthOnly?'Mês habitual de pagamento; sem data conhecida':'Estimado a partir do intervalo entre os últimos pagamentos'},'estimado')),
+            detail&&h('div',{className:'feed-detail'},detail)),
+          h('div',{className:'feed-when'},e.monthOnly?(e.date.slice(0,7)===today.slice(0,7)?'este mês':'em '+MONTH_ABBR_PT[d.getUTCMonth()]):whenLabel(e.date,today)));
+      })),
+    shown.length>LIMIT&&h('button',{className:'feed-more',onClick:()=>setAll(v=>!v)},all?'Mostrar menos':'Mostrar todos ('+shown.length+')'),
+    h('div',{className:'feed-foot'},
+      h('div',{className:'feed-note'},'Dividendos: datas do Alpha Vantage (Dividendos → Actualizar datas) ou estimadas.'),
+      h(FeedStatus,{feed,label:'as datas de resultados'}))
+  );
+}
+function PortfolioNewsCard({feed}){
+  const[sel,setSel]=useState('all');
+  const[all,setAll]=useState(false);
+  const items=useMemo(()=>{
+    const byUrl=new Map();
+    feed.tickers.forEach(x=>(feed.cache.news[x.t]?.items||[]).forEach(n=>{
+      const cur=byUrl.get(n.url);
+      if(cur){if(!cur.tickers.includes(x.t))cur.tickers.push(x.t);}
+      else byUrl.set(n.url,{...n,tickers:[x.t]});
+    }));
+    return[...byUrl.values()].sort((a,b)=>b.at-a.at);
+  },[feed.cache,feed.tickers]);
+  const withNews=[...new Set(items.flatMap(n=>n.tickers))].sort();
+  const shown=sel==='all'?items:items.filter(n=>n.tickers.includes(sel));
+  const LIMIT=8;
+  const rows=all?shown:shown.slice(0,LIMIT);
+  return h('div',{className:'card feed-card'},
+    h(Shdr,{title:'Notícias da carteira',hint:'últimos 7 dias'}),
+    withNews.length>1&&h('div',{className:'feed-chips'},
+      ['all',...withNews].map(t=>h('button',{key:t,className:'feed-chip'+(sel===t?' on':''),onClick:()=>{setSel(t);setAll(false);}},t==='all'?'Todas':t))),
+    rows.length===0
+      ?h('div',{className:'feed-empty'},feed.hasKey?(feed.status?.busy?'A carregar notícias…':'Sem notícias nos últimos 7 dias.'):'Sem chave do Finnhub.')
+      :h('div',{className:'feed-list'},rows.map(n=>h('div',{key:n.url,className:'feed-news'},
+        h('div',{style:{display:'flex',gap:6,flexWrap:'wrap',marginBottom:3}},
+          n.tickers.slice(0,4).map(t=>h(TickerLink,{key:t,t,className:'feed-tick'}))),
+        h('a',{className:'feed-head',href:n.url,target:'_blank',rel:'noopener noreferrer',title:n.summary||n.headline},n.headline),
+        h('div',{className:'feed-detail'},[n.source,agoLabel(n.at)].filter(Boolean).join(' · '))))),
+    shown.length>LIMIT&&h('button',{className:'feed-more',onClick:()=>setAll(v=>!v)},all?'Mostrar menos':'Mostrar mais ('+shown.length+')'),
+    h('div',{className:'feed-foot'},h(FeedStatus,{feed,label:'notícias'}))
+  );
+}
+
 // Dashboard watchlist: every active position with current price, average price and the
 // difference between them, in the position's currency. Sorted worst to best (Δ vs average).
 function PriceWatchlist({pos,cfg}){
@@ -4952,6 +5228,7 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
     }catch(e){/* localStorage unavailable — snapshot skipped, no functional impact */}
   },[pos,cfg]);
 
+  const feed=useFinnhubFeed(pos,cfg);
   const m=useMemo(()=>{
     const qm=buildQualMap(qual||[]);
     const calcs=pos.map(p=>({p,c:cx(p,getQual(qm,p.t)?.dy)}));
@@ -5349,7 +5626,10 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
      ),
      h(PriceWatchlist,{pos,cfg})
     ),
-
+    /* Upcoming dividends and earnings | portfolio news */
+    h('div',{className:'dash-feed mb-4'},
+      h(UpcomingEventsCard,{pos,cfg,qual,feed}),
+      h(PortfolioNewsCard,{feed}))
   );
 }
 
