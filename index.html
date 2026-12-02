@@ -5213,14 +5213,11 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
                     MicroLabel('PADI',{size:9,tag:'span',spacing:'.08em'})
                   ),
                   h('div',{style:{fontSize:22,fontWeight:700,color:'var(--gold)'}},
-                    '€'+fn(cur)+'/ano'),
-                  h('div',{style:{fontSize:12,color:'var(--muted)',marginTop:3}},
-                    '$'+fn(padiUSD)+' + €'+fn(padiEUR)+'  ·  ~€'+fn(monthlyEUR)+'/mês')
+                    '€'+fn(cur)+'/ano')
                 ),
                 h('div',{className:'text-right'},
                   MicroLabel('Meta · Despesas Anuais',{size:9,spacing:'.08em',mb:4}),
-                  h('div',{style:{fontSize:13,fontWeight:700,color}},'€'+GOAL+'/ano'),
-                  h('div',{style:{fontSize:12,color,fontWeight:700}},pctAnnual.toFixed(1)+'% atingido')
+                  h('div',{style:{fontSize:13,fontWeight:700,color}},'€'+GOAL+'/ano')
                 )
               ),
 
