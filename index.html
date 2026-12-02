@@ -760,6 +760,8 @@ const CUR_YEAR=new Date().getFullYear();
 // Dynamically built: current year down to 2020, so new years auto-appear
 // and historical data from 2020 onward is never silently dropped.
 const YEARS=(()=>{const cur=new Date().getFullYear(),start=2020,ys=[];for(let y=cur;y>=start;y--)ys.push(y);return ys;})();
+// Years with juros / wealth data, newest first, as strings ('2026','2025',…,'2023'); grows each January.
+const DATA_YEARS=YEARS.filter(y=>y>=2023).map(String);
 // Note: the visible year range shown in Income/Dividendos tables is now computed
 // per-component from actual transaction/income dates (see displayYears/DISP_YEARS
 // inside Income and DividendosPage) instead of a hardcoded floor here.
@@ -2486,7 +2488,7 @@ function PatrimonioPage({wealth,pos,cfg}){
       h('div',{className:'card-table mb-8 overflow-x-auto'},
         h('table',null,
           (()=>{
-            const years=['2026','2025','2024','2023'].filter(y=>jurosFiltered.some(r=>r[y]!=null));
+            const years=DATA_YEARS.filter(y=>jurosFiltered.some(r=>r[y]!=null));
             return h('thead',null,h('tr',null,
               h('th',null,'Investidor'),
               h('th',null,'Plataforma'),
@@ -2497,7 +2499,7 @@ function PatrimonioPage({wealth,pos,cfg}){
             ));
           })(),
           h('tbody',null,jurosFiltered.map((r,i)=>{
-            const years=['2026','2025','2024','2023'].filter(y=>jurosFiltered.some(row=>row[y]!=null));
+            const years=DATA_YEARS.filter(y=>jurosFiltered.some(row=>row[y]!=null));
             const total=years.reduce((s,y)=>s+(r[y]||0),0);
             const retPct=r.valor>0?(total/r.valor*100):null;
             return h('tr',{key:i},
@@ -2518,7 +2520,7 @@ function PatrimonioPage({wealth,pos,cfg}){
             h('td'),
             (()=>{
               const totalValor=jurosFiltered.reduce((s,r)=>s+(r.valor||0),0);
-              const years0=['2026','2025','2024','2023'].filter(y=>jurosFiltered.some(r=>r[y]!=null));
+              const years0=DATA_YEARS.filter(y=>jurosFiltered.some(r=>r[y]!=null));
               const totalJuros=jurosFiltered.reduce((s,r)=>s+years0.reduce((t,y)=>t+(r[y]||0),0),0);
               const retPct=totalValor>0?(totalJuros/totalValor*100):null;
               return h('td',{style:{color:retPct==null?'var(--muted)':retPct>=0?'var(--green)':'var(--red)',fontWeight:700}},
@@ -2527,7 +2529,7 @@ function PatrimonioPage({wealth,pos,cfg}){
             h('td',{className:'font-bold text-[var(--gold)]'},
               '€'+(jurosFiltered.reduce((s,r)=>s+(r.valor||0),0)).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})),
             ...(()=>{
-              const years=['2026','2025','2024','2023'].filter(y=>jurosFiltered.some(r=>r[y]!=null));
+              const years=DATA_YEARS.filter(y=>jurosFiltered.some(r=>r[y]!=null));
               const grandTotal=jurosFiltered.reduce((s,r)=>s+years.reduce((t,y)=>t+(r[y]||0),0),0);
               return[
                 ...years.map(y=>h('td',{key:y,style:{fontSize:13,fontWeight:700,color:'var(--green)'}},
@@ -3010,7 +3012,8 @@ function TaxCalcPage({pos,income,qual,sold,cfg,wealth}){
         h('select',{value:year,onChange:e=>setYear(e.target.value),
           style:{background:'var(--surface)',border:'1px solid var(--border)',borderRadius:6,
                  color:'var(--text)',fontSize:13,padding:'4px 10px',cursor:'pointer'}},
-          [String(CUR_YEAR),...YEARS.filter(y=>y!==String(CUR_YEAR))].map(y=>h('option',{key:y,value:y},y)),
+          // Next year is always listed (ready for the coming tax year); the current year stays the default.
+          [...new Set([String(CUR_YEAR+1),String(CUR_YEAR),...YEARS])].sort((a,b)=>b-a).map(y=>h('option',{key:y,value:y},y)),
           h('option',{value:'ALL'},'Todos os Anos')
         )
       )
@@ -4547,7 +4550,7 @@ function App(){
     });
 
     // ── Sheet 10: Wealth — Juros ──────────────────────────────────────────
-    const jYears=['2026','2025','2024','2023'];
+    const jYears=DATA_YEARS;
     const jurosHeaders=row('Plataforma','Investidor','Valor','Taxa%',...jYears,'Total');
     const jurosRows=(wData.juros||[]).map(r=>{
       const tot=jYears.reduce((s,y)=>s+(r[y]||0),0);
@@ -7121,7 +7124,7 @@ function TableSection({grp,tots,sm,label,headerBg,qualMap:qm,displayYears,income
   );
 }
 function Income({pos,setPos,income,qual,setQual,sold,cfg,initialTab}){
-  const[sf,setSf]=useState('2025');
+  const[sf,setSf]=useState(String(CUR_YEAR-1));   // last full year
   const[sd,setSd]=useState('desc');
   const qualMap=useMemo(()=>buildQualMap(qual||[]),[qual]);
   // Years shown in "Rendimento por Ano" — derived from years that actually have
