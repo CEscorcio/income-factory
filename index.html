@@ -3673,19 +3673,15 @@ function StockSignals({q}){
     const maxG=Math.max(g1,g5,.01);
     const barW1=Math.min(Math.abs(g1)/maxG*100,100);
     const barW5=Math.min(Math.abs(g5)/maxG*100,100);
+    // One line per period: label · bar · value.
+    const row=(label,w,val,col,bar,bold,last)=>h('div',{style:{display:'flex',alignItems:'center',gap:10,fontSize:12,color:col,marginBottom:last?0:10}},
+      h('span',{style:{width:22,flexShrink:0}},label),
+      h('div',{style:{flex:1,position:'relative',height:7,background:'var(--s2)',borderRadius:4,overflow:'hidden'}},
+        h('div',{style:{position:'absolute',left:0,top:0,height:'100%',width:w+'%',...bar,borderRadius:4}})),
+      h('span',{style:{width:52,flexShrink:0,textAlign:'right',fontWeight:bold?700:400}},val));
     return h('div',{style:{padding:'4px 0 8px'}},
-      h('div',{style:{display:'flex',justifyContent:'space-between',fontSize:12,color:'var(--muted)',marginBottom:4}},
-        h('span',null,'5Y'),h('span',{style:{color:'var(--muted)'}},fp(g5))
-      ),
-      h('div',{style:{position:'relative',height:7,background:'var(--s2)',borderRadius:4,overflow:'hidden',marginBottom:8}},
-        h('div',{style:{position:'absolute',left:0,top:0,height:'100%',width:barW5+'%',background:'var(--blue)',opacity:.45,borderRadius:4}})
-      ),
-      h('div',{style:{display:'flex',justifyContent:'space-between',fontSize:12,color:decelTone(g1,g5),marginBottom:4}},
-        h('span',null,'1Y'),h('span',{style:{fontWeight:700}},fp(g1))
-      ),
-      h('div',{style:{position:'relative',height:7,background:'var(--s2)',borderRadius:4,overflow:'hidden'}},
-        h('div',{style:{position:'absolute',left:0,top:0,height:'100%',width:barW1+'%',background:decelTone(g1,g5),borderRadius:4}})
-      )
+      row('5Y',barW5,fp(g5),'var(--muted)',{background:'var(--blue)',opacity:.45},false,false),
+      row('1Y',barW1,fp(g1),decelTone(g1,g5),{background:decelTone(g1,g5)},true,true)
     );
   })();
   return h('div',null,
