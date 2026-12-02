@@ -7706,10 +7706,8 @@ function AnalyticsPage({pos,qual,income,sold,cfg,wealth}){
   },[pos,qualMap,cfg]);
 
   return h('div',null,
-    h(Shdr,{title:'Analytics'}),
-
     /* ── Custo TER — ETFs + Despesas Cobertas pelos Dividendos — 6/6 cols ── */
-    h('div',{className:'grid grid-cols-1 sm:grid-cols-2 gap-5 mt-4'},
+    h('div',{className:'grid grid-cols-1 sm:grid-cols-2 gap-5'},
 
       h('div',null,
         h(Shdr,{title:'Custo TER — ETFs'}),
