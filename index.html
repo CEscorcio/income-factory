@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-02.2';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-02.3';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -265,8 +265,6 @@ a{color:var(--blue);text-decoration:none;}
 .card-table{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
 .card-sm{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;}
 .summary-grid-6{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
-.summary-grid-4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
-@media(min-width:1024px){.summary-grid-4{grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(min-width:640px){.summary-grid-6{grid-template-columns:repeat(3,1fr);}}
 @media(min-width:1024px){.summary-grid-6{grid-template-columns:repeat(6,1fr);}}
 .portdist-grid{display:grid;grid-template-columns:1fr;gap:16px;}
@@ -383,6 +381,12 @@ a{color:var(--blue);text-decoration:none;}
 .dash-donut-abs{position:absolute;inset:0;}
 .dash-donut-abs>div,.dash-donut-abs>div>div{height:100%;min-height:0;}
 .dash-donut-abs svg{width:100% !important;height:100% !important;max-width:none !important;}
+.tese-top{display:grid;gap:18px;margin-top:16px;grid-template-columns:minmax(0,1fr);}
+@media(min-width:1100px){.tese-top.with-sig{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;}
+  .tese-top.with-sig .tese-sig{border-left:1px dashed var(--border);padding-left:24px;}}
+@media(max-width:1099px){.tese-top.with-sig .tese-sig{border-top:1px dashed var(--border);padding-top:14px;}}
+.tese-tiles{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));}
+.tese-sub{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
 /* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
@@ -9178,13 +9182,6 @@ function TesesPage({pos,teses,qual}){
   const showFactT=!isEtfT&&!!factorsQ&&factorsQ.sc!=null;
   const showSigT=!!factorsQ&&factorsQ.g1!=null;
   const convStars=n=>'★'.repeat(n||0)+'☆'.repeat(5-(n||0));   // Moat rating (1-5)
-  const ratingColor=(r)=>{
-    if(!r)return'var(--muted)';
-    const s=r.toUpperCase();
-    if(s.includes('BUY')&&!s.includes('HOLD'))return'var(--green)';
-    if(s.includes('SELL'))return'var(--red)';
-    return'var(--gold)';
-  };
 
   const topBar=h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12,marginBottom:20}},
       h(Shdr,{title:'Teses de Investimento'}),
@@ -9201,40 +9198,40 @@ function TesesPage({pos,teses,qual}){
     !ticker&&h('div',{style:{textAlign:'center',padding:60,color:'var(--muted)'}},'Sem posições activas na carteira.'),
 
     ticker&&h('div',null,
-      // Thesis card (summary + Factores) with Sinais on its right.
-      h('div',{className:showSigT?'split-8-4 mb-4':'mb-4'},
-      h('div',{className:showSigT?'split-8':''},h('div',{className:'card',style:{height:'100%'}},
+      // One thesis card: header with the score, reference price and annual dividend, Factores,
+      // and Sinais on the right (below on narrow screens). Yield is in Factores, so no separate tile.
+      h('div',{className:'card mb-4'},
         h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexWrap:'wrap',gap:12}},
           h('div',null,
             h('div',{style:{fontSize:12,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.06em'}},'Tese de Investimento'),
             h('div',{style:{fontSize:22,fontWeight:800,marginTop:2}},(t.name||ticker)+' — '+ticker),
             h('div',{style:{fontSize:12,color:'var(--muted)',marginTop:4}},m.date?m.date:'Ainda sem tese registada para este ticker')
           ),
-          h('div',{style:{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}},
-            m.rating&&h('span',{style:{fontSize:14,fontWeight:800,padding:'6px 14px',borderRadius:8,
-              background:'var(--s2)',color:ratingColor(m.rating),border:'1px solid '+ratingColor(m.rating)}},m.rating)
-          )
+          m.score!=null&&h('div',{style:{textAlign:'center',padding:'6px 14px',borderRadius:8,background:'var(--s2)',
+            border:'1px solid '+scoreTone(m.score/100)}},
+            h('div',{style:{fontSize:10,fontWeight:700,letterSpacing:'.08em',textTransform:'uppercase',color:'var(--muted)'}},'Score'),
+            h('div',{style:{fontSize:18,fontWeight:800,fontFamily:'var(--mono)',color:scoreTone(m.score/100)}},m.score,
+              h('span',{style:{fontSize:12,fontWeight:600,color:'var(--muted)'}},' / 100')))
         ),
-        h('div',{className:'summary-grid-4',style:{marginTop:16}},
-          [
-            ['Cotação de referência',m.price!=null?curSymT+m.price:'—'],
-            ['Dividend Yield',m.yield!=null?(m.yield*100).toFixed(2)+'%':'—'],
-            ['Dividendo anual',m.annualDividend!=null?curSymT+m.annualDividend:'—'],
-            ['Score',m.score!=null?m.score+' / 100':'—'],
-          ].map(([label,val])=>h('div',{key:label,style:{background:'var(--s2)',borderRadius:8,padding:'8px 10px'}},
-            h('div',{style:{fontSize:11,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.05em'}},label),
-            h('div',{style:{fontSize:13,fontWeight:700,marginTop:2}},val)
-          ))
-        ),
-        // Factores (formerly its own card), inside the thesis card.
-        showFactT&&h('div',{style:{marginTop:18,paddingTop:14,borderTop:'1px dashed var(--border)'}},
-          h('div',{style:{fontSize:12,fontWeight:700,letterSpacing:'.08em',textTransform:'uppercase',color:'var(--muted)',marginBottom:10}},'Factores'),
-          h(StockFactors,{q:factorsQ}))
-      )),
-        showSigT&&h('div',{className:'split-4'},h('div',{className:'card',style:{height:'100%'}},
-          h(Shdr,{title:'Sinais',hint:'DGR 1Y vs 5Y'}),
-          h('div',{style:{marginTop:10}},h(StockSignals,{q:factorsQ}))
-        ))
+        h('div',{className:'tese-top'+(showSigT?' with-sig':'')},
+          h('div',{style:{minWidth:0}},
+            h('div',{className:'tese-tiles'},
+              [
+                ['Cotação de referência',m.price!=null?curSymT+m.price:'—'],
+                ['Dividendo anual',m.annualDividend!=null?curSymT+m.annualDividend:'—'],
+              ].map(([label,val])=>h('div',{key:label,style:{background:'var(--s2)',borderRadius:8,padding:'8px 10px'}},
+                h('div',{style:{fontSize:11,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.05em'}},label),
+                h('div',{style:{fontSize:13,fontWeight:700,marginTop:2}},val)
+              ))
+            ),
+            showFactT&&h('div',{style:{marginTop:18,paddingTop:14,borderTop:'1px dashed var(--border)'}},
+              h('div',{className:'tese-sub'},'Factores'),
+              h(StockFactors,{q:factorsQ}))
+          ),
+          showSigT&&h('div',{className:'tese-sig'},
+            h('div',{className:'tese-sub'},'Sinais',h('span',{style:{fontWeight:400,letterSpacing:0,textTransform:'none',fontFamily:'var(--mono)',fontSize:11,marginLeft:8}},'DGR 1Y vs 5Y')),
+            h(StockSignals,{q:factorsQ}))
+        )
       ),
 
       ticker&&h('div',{className:isEtfT&&!(t.scorecard||[]).length?'mb-4':'grid grid-cols-1 sm:grid-cols-2 gap-5 mb-4'},
