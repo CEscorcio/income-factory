@@ -111,13 +111,17 @@ a{color:var(--blue);text-decoration:none;}
 .cal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px;}
 @media(max-width:640px){.cal-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 /* SWOT matrix (Teses): 2×2 coloured quadrants with axis labels; one column on phones */
-.swot{display:grid;grid-template-columns:52px 1fr 1fr;grid-template-rows:auto auto auto;gap:8px;}
-.swot-head{background:#2a2a2e;color:#f3f4f6;border-radius:6px;padding:8px 10px;text-align:center;}
-.swot-side{background:#2a2a2e;color:#f3f4f6;border-radius:6px;display:flex;align-items:center;justify-content:center;}
-.swot-side>div{transform:rotate(-90deg);white-space:nowrap;text-align:center;}
-.swot-q{border-radius:6px;padding:14px 14px 16px;color:#16181d;}
-.swot-items{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:10px;}
-@media(max-width:700px){.swot{grid-template-columns:1fr;}.swot-head,.swot-side,.swot-corner{display:none;}.swot-items{grid-template-columns:1fr;}}
+.swot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.swot-q{--q:var(--accent);position:relative;border:1px solid var(--border);border-top:3px solid var(--q);border-radius:10px;padding:14px 16px 16px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--q) 9%,transparent),transparent 70%);}
+.swot-q-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.swot-badge{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;
+  color:var(--q);background:color-mix(in srgb,var(--q) 16%,transparent);border:1px solid color-mix(in srgb,var(--q) 35%,transparent);}
+.swot-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;}
+.swot-item{display:flex;gap:8px;align-items:flex-start;}
+.swot-item::before{content:'';flex:0 0 6px;height:6px;border-radius:50%;background:var(--q);margin-top:6px;}
+@media(max-width:900px){.swot-items{grid-template-columns:1fr;}}
+@media(max-width:700px){.swot{grid-template-columns:1fr;}}
 /* Table whose header stays visible while its rows scroll (Quality Score) */
 /* Long tables grow with the page (no inner scroll); the header sticks under the top bar. */
 .sticky-head{overflow:visible !important;}
@@ -9077,37 +9081,40 @@ function TesesScorecard({items,total}){
 }
 // ── SWOT (thesis.swot = { strengths, weaknesses, opportunities, threats }: 4 × {title, note}) ──
 const SWOT_Q={
-  strengths:{label:'Forças',bg:'#f4bf5f'},
-  weaknesses:{label:'Fraquezas',bg:'#5fa4a3'},
-  opportunities:{label:'Oportunidades',bg:'#5aaed8'},
-  threats:{label:'Ameaças',bg:'#eb6f5a'},
+  strengths:{label:'Forças',letter:'S',col:'var(--green)',sub:'Interna · útil'},
+  weaknesses:{label:'Fraquezas',letter:'W',col:'var(--tier-warn)',sub:'Interna · prejudicial'},
+  opportunities:{label:'Oportunidades',letter:'O',col:'var(--proj)',sub:'Externa · útil'},
+  threats:{label:'Ameaças',letter:'T',col:'var(--red)',sub:'Externa · prejudicial'},
 };
 function TesesSwot({swot}){
   if(!swot||!['strengths','weaknesses','opportunities','threats'].some(k=>(swot[k]||[]).length))return null;
   const item=(it,i)=>{
     const title=typeof it==='string'?it:it?.title;
     const note=typeof it==='string'?null:it?.note;
-    return h('div',{key:i},
-      h('div',{style:{fontSize:13,fontWeight:800,lineHeight:1.25}},title),
-      note&&h('div',{style:{fontSize:12,lineHeight:1.35,marginTop:2,opacity:.85}},note)
+    return h('div',{key:i,className:'swot-item'},
+      h('div',{style:{minWidth:0}},
+        h('div',{style:{fontSize:13,fontWeight:700,lineHeight:1.3,color:'var(--text)'}},title),
+        note&&h('div',{style:{fontSize:12,lineHeight:1.4,marginTop:2,color:'var(--muted)'}},note))
     );
   };
   const quad=k=>{
     const q=SWOT_Q[k];
-    return h('div',{key:k,className:'swot-q',style:{background:q.bg}},
-      h('div',{style:{fontSize:20,fontWeight:800,textAlign:'center',letterSpacing:'-.01em'}},q.label),
-      h('div',{className:'swot-items'},(swot[k]||[]).slice(0,4).map((it,i)=>item(it,i)))
+    const items=(swot[k]||[]).slice(0,4);
+    return h('div',{key:k,className:'swot-q',style:{'--q':q.col}},
+      h('div',{className:'swot-q-head'},
+        h('span',{className:'swot-badge'},q.letter),
+        h('div',{style:{flex:1,minWidth:0}},
+          h('div',{style:{fontSize:14,fontWeight:800,letterSpacing:'.04em',textTransform:'uppercase',color:q.col}},q.label),
+          h('div',{style:{fontSize:11,color:'var(--muted)'}},q.sub)),
+        h('span',{className:'mono-xs-muted'},items.length)),
+      items.length?h('div',{className:'swot-items'},items.map(item))
+        :h('div',{style:{fontSize:12,color:'var(--muted)',fontStyle:'italic'}},'Sem dados')
     );
   };
-  const head=(a,b)=>h('div',{className:'swot-head'},h('div',{style:{fontSize:13,fontWeight:700}},a),h('div',{style:{fontSize:12,opacity:.8}},b));
-  const side=(a,b)=>h('div',{className:'swot-side'},h('div',null,h('div',{style:{fontSize:14,fontWeight:700}},a),h('div',{style:{fontSize:11,opacity:.8}},b)));
   return h('div',{className:'card mb-4'},
     h(Shdr,{title:'Análise SWOT',hint:'Forças e fraquezas: internas · oportunidades e ameaças: externas'}),
-    h('div',{className:'swot',style:{marginTop:10}},
-      h('div',{className:'swot-corner'}),head('Útil','para atingir o objectivo'),head('Prejudicial','para atingir o objectivo'),
-      side('Origem interna','atributos da empresa'),quad('strengths'),quad('weaknesses'),
-      side('Origem externa','atributos do contexto'),quad('opportunities'),quad('threats')
-    )
+    h('div',{className:'swot',style:{marginTop:4}},
+      quad('strengths'),quad('weaknesses'),quad('opportunities'),quad('threats'))
   );
 }
 function TesesList(items,color){
