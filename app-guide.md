@@ -104,7 +104,9 @@ Notes:
 - **Factores tiles** (Teses): Yield (green ≥ 3%, yellow ≥ 1.5%), DGR 5Y (≥ 5% / ≥ 0), Chowder (≥ 12% / ≥ 10%), Payout (≤ 60% / ≤ 92%), Streak (≥ 10 years / ≥ 1), Debt/EBITDA (≤ 3 / ≤ 5).
 
 ### 2.6a Holdings Performance (Holdings page)
-Bars, order and the Gainers/Losers filter use the price change vs average cost, `price ÷ average cost − 1`: the same Δ as Cotações da carteira on the Dashboard. Each row's tooltip also shows the return with all dividends received for that ticker, `(value − cost + dividends) ÷ cost`. After a sell and buy-back (e.g. tax-loss harvesting) the average cost restarts, while the dividends received before it still count, so that second figure can look high.
+Bars, order and the Gainers/Losers filter use the price change vs average cost, `price ÷ average cost − 1`: the same Δ as Cotações da carteira on the Dashboard. Each row's tooltip also shows the **total return** (`positionTotalReturn`), which is also the "Retorno total" in the stock modal for open positions:
+`(unrealized P&L of the shares held + realized P&L of the shares sold + all dividends) ÷ cost of every buy` (FIFO, buy fees included).
+Using every buy as the base keeps it right after a sale or a sell-and-buy-back (tax-loss harvesting): those restart the average cost, but the dividends and the realized loss of the earlier shares still belong to the position.
 
 ### 2.6b Annual dividend bars (Dividends page)
 One chart per currency (USD; EUR + ETF), from 2023 to the current year, including closed positions.
