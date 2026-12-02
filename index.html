@@ -4897,6 +4897,8 @@ function PriceWatchlist({pos,cfg}){
   );
 }
 function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
+  // The main portfolio is named after its owner (Config → portfolioOwner), like the other owners' investments.
+  const portLabel='Investimentos '+((cfg?.portfolioOwner||'').trim()||'Eu');
   /* ── Valuation snapshot history ──────────────────────────────────────────
      Blocker documented in the Performance Metrics tooltip: a true chain-linked
      TWR and historical-rate FX conversion both need a time series of portfolio
@@ -5103,7 +5105,7 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
 
   return h('div',null,
     h('div',{className:'kpi-grid grid-r5 grid grid-cols-2 gap-3',style:{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:12,marginBottom:24}},
-      h(Kpi,{label:'Portfolio Value',value:'$'+fn(m.valUSD)+' · €'+fn(m.valEUR+m.valEtfEq+m.valEtfBo),accent:'bl',sub:'Investido: $'+fn(m.costUSD)+'  ·  €'+fn(m.costEUR+m.costETF)}),
+      h(Kpi,{label:portLabel,value:'$'+fn(m.valUSD)+' · €'+fn(m.valEUR+m.valEtfEq+m.valEtfBo),accent:'bl',sub:'Investido: $'+fn(m.costUSD)+'  ·  €'+fn(m.costEUR+m.costETF)}),
       h(Kpi,{label:'Total P&L',value:(m.pl>=0?'+€':'-€')+fn(Math.abs(m.pl)),accent:'bl',sub:(()=>{const eurTotal=m.plEUR+m.plEtfEq+m.plEtfBo;return 'P&L: '+(m.plUSD>=0?'+':'-')+'$'+fn(Math.abs(m.plUSD))+' · '+(eurTotal>=0?'+':'-')+'€'+fn(Math.abs(eurTotal));})()} ),
       h(Kpi,{label:'Average Yield',value:fp(m.avgYield),accent:'bl',sub:'Yield on Cost '+fp(m.avgYoc)}),
       h(Kpi,{label:'Dividendos Totais',value:'$'+fn(m.grandDivUSD)+' · €'+fn(m.grandDivEUR),accent:'bl',sub:(()=>{const fx=cfg?.fxEurUsd||1.08;const months=(perfMetrics?.totalYears||0)*12;const totalEUR=m.grandDivEUR+(m.grandDivUSD/fx);const mly=months>0?totalEUR/months:0;return 'Média: €'+fn(mly)+'/mês';})()}),
@@ -5284,7 +5286,7 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
           if(!grandTotal)return null;
           const nwc=wealth?.netWorthColors||{};
           const items=[
-            {label:'Portfolio Value',val:portTotal,col:nwc.portfolio||'var(--green)'},
+            {label:portLabel,val:portTotal,col:nwc.portfolio||'var(--green)'},
             {label:'PPR',val:pprTotal,col:nwc.ppr||'var(--gold)'},
             {label:'Certificados de Aforro',val:aferroTotal,col:nwc.aforro||'var(--blue)'},
             {label:'Depósitos a Prazo',val:depositosTotal,col:nwc.depositos||'#a78bfa'},
