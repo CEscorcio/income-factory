@@ -387,6 +387,10 @@ a{color:var(--blue);text-decoration:none;}
 @media(max-width:1099px){.tese-top.with-sig .tese-sig{border-top:1px dashed var(--border);padding-top:14px;}}
 .tese-tiles{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));}
 .tese-sub{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+/* Tax page totals: one look for every table (as in Reembolso Dupla Tributação). */
+tr.tax-total,tfoot tr.tax-total{background:transparent;border-top:2px solid var(--border);font-weight:700;}
+tr.tax-total>td{border-top:2px solid var(--border);}
+.tax-total-label{color:var(--text);font-weight:700;}
 /* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
@@ -2832,8 +2836,8 @@ function TaxPaidByYear({pos,sold,income,wealth,cfg}){
               h('td',{style:{padding:'8px 10px',textAlign:'right',color:'var(--tier-warn)'}},r.totalIrs>0?'-€'+fn(r.totalIrs):'—'),
               h('td',{style:{padding:'8px 10px',textAlign:'right',fontWeight:700,color:'var(--red)'}},r.totalTax>0?'-€'+fn(r.totalTax):'—')
             )),
-            h('tr',{style:{background:'var(--s2)',fontWeight:700}},
-              h('td',{style:{padding:'8px 12px',color:'var(--gold)'}},'TOTAL'),
+            h('tr',{className:'tax-total'},
+              h('td',{className:'tax-total-label',style:{padding:'8px 12px'}},'TOTAL'),
               h('td',{style:{padding:'8px 10px',textAlign:'right',color:'var(--green)'}},'+€'+fn(grandDiv)),
               h('td',{style:{padding:'8px 10px',textAlign:'right',color:'var(--green)'}},grandJuros>0?'+€'+fn(grandJuros):'—'),
               h('td',{style:{padding:'8px 10px',textAlign:'right',color:'var(--green)'}},grandGains>0?'+€'+fn(grandGains):'—'),
@@ -3128,8 +3132,8 @@ function TaxCalcPage({pos,income,qual,sold,cfg,wealth}){
                 ))
           ),
           cgRows.length>0&&h('tfoot',null,
-            h('tr',{style:{background:'var(--s2)',borderTop:'2px solid var(--border)',fontWeight:700}},
-              h('td',{style:{padding:'8px 10px',color:'var(--gold)'}},'TOTAL'),
+            h('tr',{className:'tax-total'},
+              h('td',{className:'tax-total-label',style:{padding:'8px 10px'}},'TOTAL'),
               h('td',{colSpan:6}),
               // Same columns and number format as the rows above (Proceeds, Cost Basis, Fee, P&L).
               h('td',{className:'text-right',style:{padding:'8px 8px'}},cgTotals.proceeds>0?fe(cgTotals.proceeds):'—'),
@@ -3184,8 +3188,8 @@ function TaxCalcPage({pos,income,qual,sold,cfg,wealth}){
                 ))
           ),
           filteredRows.length>0&&h('tfoot',null,
-            h('tr',{className:'font-bold'},
-              h('td',{className:'text-[var(--text)]'},'Total'),
+            h('tr',{className:'tax-total'},
+              h('td',{className:'tax-total-label'},'TOTAL'),
               h('td',{className:'text-right text-[var(--muted)]'},
                 ['$','€'].filter(sym=>filteredRows.some(r=>r.sym===sym)).map(sym=>{
                   const t=filteredRows.filter(r=>r.sym===sym).reduce((s,r)=>s+r.gross,0);
@@ -3258,8 +3262,8 @@ function TaxCalcPage({pos,income,qual,sold,cfg,wealth}){
                     h('td',{style:{textAlign:'right',padding:'8px 8px',color:'var(--green)',fontWeight:600}},'€'+liq.toFixed(2))
                   );
                 }),
-                h('tr',{key:'total',style:{background:'var(--s2)',fontWeight:700,borderTop:'2px solid var(--border)'}},
-                  h('td',{style:{padding:'8px 8px',color:'var(--gold)'}},'Total'),
+                h('tr',{key:'total',className:'tax-total'},
+                  h('td',{className:'tax-total-label',style:{padding:'8px 8px'}},'TOTAL'),
                   h('td'),
                   h('td',{style:{textAlign:'right',padding:'8px 8px'}},'€'+tot('bruto').toFixed(2)),
                   h('td',{style:{textAlign:'right',padding:'8px 8px',color:'var(--red)'}},tot('retido')>0?'-€'+tot('retido').toFixed(2):'—'),
@@ -3441,8 +3445,8 @@ function TaxCalcPage({pos,income,qual,sold,cfg,wealth}){
                   );
                 })
               ),
-              h('tfoot',null,h('tr',{className:'font-bold'},
-                h('td',null,'Total'),
+              h('tfoot',null,h('tr',{className:'tax-total'},
+                h('td',{className:'tax-total-label'},'TOTAL'),
                 h('td',{className:'text-right',style:{color:'var(--green)'}},'€'+cgGrandGain.toFixed(2)),
                 h('td',{className:'text-right',style:{color:'var(--red)'}},'-€'+Math.abs(cgGrandLoss).toFixed(2)),
                 h('td',{className:'text-right'},(cgGrandGain+cgGrandLoss>=0?'€':'-€')+Math.abs(cgGrandGain+cgGrandLoss).toFixed(2)),
@@ -3472,8 +3476,8 @@ function TaxCalcPage({pos,income,qual,sold,cfg,wealth}){
                   );
                 })
               ),
-              h('tfoot',null,h('tr',{className:'font-bold'},
-                h('td',null,'Total'),
+              h('tfoot',null,h('tr',{className:'tax-total'},
+                h('td',{className:'tax-total-label'},'TOTAL'),
                 h('td',{className:'text-right'},'€'+divGrandGross.toFixed(2)),
                 h('td',{className:'text-right',style:{color:'var(--red)'}},'-€'+divGrandWithheld.toFixed(2)),
                 h('td',{className:'text-right',style:{color:'var(--red)'}},'-€'+divGrandTaxLocal.toFixed(2)),
@@ -3510,8 +3514,8 @@ function TaxCalcPage({pos,income,qual,sold,cfg,wealth}){
                 color:c.withheld>0?'var(--green)':'var(--muted)'}},
                 c.withheld>0?'+'+fe(c.withheld):'—'),
             )),
-            h('tr',{style:{borderTop:'2px solid var(--border)'}},
-              h('td',{style:{padding:'8px 8px',fontWeight:700},colSpan:2},'TOTAL'),
+            h('tr',{className:'tax-total'},
+              h('td',{className:'tax-total-label',style:{padding:'8px 8px'},colSpan:2},'TOTAL'),
               h('td'),h('td'),
               h('td',{style:{padding:'8px 8px',textAlign:'right',fontFamily:'var(--mono)',fontWeight:700}},fe(divTotal.grossEUR)),
               h('td',{style:{padding:'8px 8px',textAlign:'right',fontFamily:'var(--mono)',fontWeight:700,color:'var(--green)'}},'+'+fe(divTotal.withheld)),
