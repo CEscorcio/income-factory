@@ -1859,7 +1859,7 @@ const enc=encodeURIComponent;
 const PRICE_PROVIDERS={
   twelvedata:{
     name:'Twelve Data',site:'twelvedata.com',delayMs:8000,dailyLimit:800,
-    note:'Grátis: 8 pedidos/minuto, 800/dia, só bolsas dos EUA (bolsas europeias exigem plano pago). Devolve a moeda de cada cotação.',
+    note:'Grátis: 8 pedidos/minuto, 800/dia, só bolsas dos EUA. Devolve a moeda de cada cotação.',
     url:(s,key)=>`https://api.twelvedata.com/quote?symbol=${enc(s.base)}${s.exchange.mic?'&mic_code='+s.exchange.mic:''}&apikey=${enc(key)}`,
     parse:json=>{
       if(json.status==='error'||json.code){
