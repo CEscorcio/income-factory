@@ -8262,9 +8262,10 @@ const HoldingsPerf=memo(function HoldingsPerf({pos,income}){
     if(flt==='Gainers')return x.plp>0;
     if(flt==='Losers')return x.plp<0;
     return true;
-  }).sort((a,b)=>b.trp-a.trp),[calcs,flt]);
-
-  const maxAbs=Math.max(...filtered.map(x=>Math.abs(x.trp)),.01);
+  }).sort((a,b)=>b.plp-a.plp),[calcs,flt]);
+  // Bars, sort and the Gainers/Losers filter all use the price change vs average cost,
+  // the same Δ as Cotações da carteira. The return with dividends is in each row's tooltip.
+  const maxAbs=Math.max(...filtered.map(x=>Math.abs(x.plp)),.01);
   const rowH=26;
   const btnStyle=(f)=>({
     padding:'3px 10px',
@@ -8286,18 +8287,19 @@ const HoldingsPerf=memo(function HoldingsPerf({pos,income}){
     ),
     h('div',null,
       filtered.map(x=>{
-        const pct=x.trp*100;
+        const pct=x.plp*100;
         const isPos=pct>=0;
-        const barW=Math.min(Math.abs(x.trp)/maxAbs*100,100);
+        const barW=Math.min(Math.abs(x.plp)/maxAbs*100,100);
         const color=isPos?'var(--green)':'var(--red)';
-        return h('div',{key:x.t,style:{
+        const sg=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%';
+        return h('div',{key:x.t,title:'Preço vs preço médio: '+sg(x.plp)+' · Com dividendos recebidos: '+sg(x.trp),style:{
           display:'flex',alignItems:'center',gap:6,
           height:rowH+'px',marginBottom:2,
         }},
           h('div',{style:{
             fontSize:12,
-            color:'var(--muted)',width:38,textAlign:'right',
-            flexShrink:0,fontWeight:600,
+            color:'var(--muted)',width:56,textAlign:'right',
+            flexShrink:0,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',
           }},x.t),
           h('div',{style:{flex:1,position:'relative',height:10,background:'var(--s2)',borderRadius:6,overflow:'hidden'}},
             h('div',{style:{
