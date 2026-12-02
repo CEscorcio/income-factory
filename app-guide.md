@@ -113,7 +113,6 @@ One chart per currency (USD; EUR + ETF), from 2023 to the current year, includin
 Positions with a `dy`, shares and price.
 - **Avg Yield** = `Σ dy × price × shares ÷ Σ price × shares`; **Yield on Cost** = the same dividends ÷ `Σ average cost × shares`.
 - **Yield After Tax**: each position's dividend is reduced by `max(WHT, cfg.taxRate)`. WHT is the treaty rate for the position's country in `cfg.whtByCountry` (as in Fiscalidade). Portugal credits the foreign withholding against its rate, so the total is the PT rate unless the withholding is higher. The same net dividends ÷ value and ÷ cost give the after-tax yield and YoC.
-- **Imposto efectivo** = `1 − net dividends ÷ gross dividends`.
 
 ### 2.7 DRIP (Dividends page)
 For each active position: `estimated annual dividend = dy × shares × price`; `DRIP units = dividend ÷ price`. The progress bar shows the fractional part (progress toward the next whole share).
