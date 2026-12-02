@@ -370,10 +370,6 @@ a{color:var(--blue);text-decoration:none;}
 @media(min-width:1280px){.div-row3{grid-template-columns:repeat(3,minmax(0,1fr));}}
 .div-row3>*{min-width:0;}
 .div-row3 .shdr-title~span{white-space:normal;min-width:0;text-align:right;}
-.hold-row{display:grid;gap:16px;grid-template-columns:repeat(12,minmax(0,1fr));}
-.hold-perf{grid-column:span 12;min-width:0;}
-@media(min-width:768px){.hold-perf{grid-column:span 6;}}
-@media(min-width:1280px){.hold-perf{grid-column:span 3;}}
 .cfg-pair{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));}
 .cfg-pair-cell{display:flex;flex-direction:column;margin:0;}
 .cfg-pair-cell>button,.cfg-pair-cell>div:last-child{margin-top:auto;}
@@ -5858,14 +5854,6 @@ function Port({pos,setPos,income,qual,setQual,cfg,sold,setSold}){
             h('td',{className:'text-[var(--muted)]'},fp(holdTotals.peso))
           ))
         )
-      ),
-
-      // Holdings Performance, 3/12 columns (Income Recovery moved to the Dividends page).
-      h('div',{className:'hold-row mt-4'},
-        h('div',{className:'card-sm hold-perf'},
-          h(Shdr,{title:'Holdings Performance'}),
-          h(HoldingsPerf,{pos,income})
-        )
       )
     ),
 
@@ -8267,76 +8255,6 @@ function AnalyticsPage({pos,qual,income,sold,cfg,wealth}){
 
   );
 }
-
-const HoldingsPerf=memo(function HoldingsPerf({pos,income}){
-  const[flt,setFlt]=useState('All');
-  const calcs=useMemo(()=>pos.map(p=>{
-    const cost=p.n*getAv(p),val=p.n*p.cv,pl=val-cost;
-    const plp=cost>0?pl/cost:0;
-    const tr=positionTotalReturn(p,income);
-    return{t:p.t,plp,trp:tr.pct,div:tr.div,cat:p.cat};
-  }),[pos,income]);
-  const filtered=useMemo(()=>calcs.filter(x=>{
-    if(flt==='Gainers')return x.plp>0;
-    if(flt==='Losers')return x.plp<0;
-    return true;
-  }).sort((a,b)=>b.plp-a.plp),[calcs,flt]);
-  // Bars, sort and the Gainers/Losers filter all use the price change vs average cost,
-  // the same Δ as Cotações da carteira. The return with dividends is in each row's tooltip.
-  const maxAbs=Math.max(...filtered.map(x=>Math.abs(x.plp)),.01);
-  const rowH=26;
-  const btnStyle=(f)=>({
-    padding:'3px 10px',
-    border:'1px solid',
-    borderRadius:6,
-    fontSize:12,
-    cursor:'pointer',
-    fontWeight:flt===f?700:400,
-    background:flt===f?'var(--gold)':'transparent',
-    color:flt===f?'#000':'var(--muted)',
-    borderColor:flt===f?'var(--gold)':'var(--border)',
-  });
-
-  return h('div',{className:'w-full'},
-    h('div',{style:{display:'flex',gap:6,marginBottom:10,flexWrap:'wrap'}},
-      ['All','Gainers','Losers'].map(f=>
-        h('button',{key:f,style:btnStyle(f),onClick:()=>setFlt(f)},f)
-      )
-    ),
-    h('div',null,
-      filtered.map(x=>{
-        const pct=x.plp*100;
-        const isPos=pct>=0;
-        const barW=Math.min(Math.abs(x.plp)/maxAbs*100,100);
-        const color=isPos?'var(--green)':'var(--red)';
-        const sg=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%';
-        return h('div',{key:x.t,title:'Preço vs preço médio: '+sg(x.plp)+' · Retorno total (com vendas e dividendos): '+sg(x.trp),style:{
-          display:'flex',alignItems:'center',gap:6,
-          height:rowH+'px',marginBottom:2,
-        }},
-          h('div',{style:{
-            fontSize:12,
-            color:'var(--muted)',width:56,textAlign:'right',
-            flexShrink:0,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',
-          }},x.t),
-          h('div',{style:{flex:1,position:'relative',height:10,background:'var(--s2)',borderRadius:6,overflow:'hidden'}},
-            h('div',{style:{
-              position:'absolute',left:0,top:0,
-              width:barW+'%',height:'100%',
-              background:color,borderRadius:6,opacity:.85,
-              transition:'width .3s',
-            }})
-          ),
-          h('div',{style:{
-            fontSize:12,
-            color:color,fontWeight:700,
-            minWidth:52,textAlign:'right',flexShrink:0,paddingRight:30,
-          }},(isPos?'+':'')+pct.toFixed(1)+'%')
-        );
-      })
-    )
-  );
-});
 
 // One ticker's income-by-year row in the Dividendos "Rendimento por Posição" table.
 // Hoisted to top level — was previously defined inside DividendosPage's render
