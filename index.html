@@ -7870,9 +7870,10 @@ function AnalyticsPage({pos,qual,income,sold,cfg,wealth}){
                   opacity:hov&&hov!==sl.t?.2:1,
                   style:{cursor:'pointer',transition:'opacity .15s'},
                   onMouseEnter:()=>setHov(sl.t),onMouseLeave:()=>setHov(null)})),
-                h('text',{x:CX,y:CY-8,textAnchor:'middle',fontSize:12,fontWeight:700,fill:'var(--muted)'},hovSlice?hovSlice.t:'Stocks'),
-                h('text',{x:CX,y:CY+10,textAnchor:'middle',fontSize:hovSlice?18:11,fontWeight:700,fill:hovSlice?hovSlice.col:'var(--blue)'},
-                  hovSlice?(hovSlice.pct*100).toFixed(1)+'%':(stocks.length+' posições'))
+                // Centre: same look as the Alocação por Posição donut (big number, small label below).
+                h('text',{x:CX,y:CY-4,textAnchor:'middle',fontSize:hovSlice?22:28,fontFamily:'var(--sans)',fontWeight:800,fill:hovSlice?hovSlice.col:'#e2e8f0'},
+                  hovSlice?(hovSlice.pct*100).toFixed(1)+'%':stocks.length),
+                h('text',{x:CX,y:CY+18,textAnchor:'middle',fontSize:10,fill:'var(--muted)'},hovSlice?hovSlice.t:'acções')
               )
             ),
             /* legend: same grid as Alocação por Posição (row by row) */
