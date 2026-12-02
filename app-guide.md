@@ -103,6 +103,11 @@ Notes:
 - **Sinais (signal)**: DGR 1Y ≤ 0 → "Corte / Congelamento"; DGR 1Y < 50% of DGR 5Y (both > 0) → "Desaceleração"; otherwise "Crescimento saudável".
 - **Factores tiles** (Teses): Yield (green ≥ 3%, yellow ≥ 1.5%), DGR 5Y (≥ 5% / ≥ 0), Chowder (≥ 12% / ≥ 10%), Payout (≤ 60% / ≤ 92%), Streak (≥ 10 years / ≥ 1), Debt/EBITDA (≤ 3 / ≤ 5).
 
+### 2.6a Total return (stock modal)
+"Retorno total" for an open position (`positionTotalReturn`):
+`(unrealized P&L of the shares held + realized P&L of the shares sold + all dividends) ÷ cost of every buy` (FIFO, buy fees included).
+Using every buy as the base keeps it right after a sale or a sell-and-buy-back (tax-loss harvesting): those restart the average cost, but the dividends and the realized loss of the earlier shares still belong to the position.
+
 ### 2.6b Annual dividend bars (Dividends page)
 One chart per currency (USD; EUR + ETF), from 2023 to the current year, including closed positions.
 - **Current year**: solid part = received so far; hatched part = rest of the year's estimate (`dy × shares × price` per position).
@@ -113,7 +118,6 @@ One chart per currency (USD; EUR + ETF), from 2023 to the current year, includin
 Positions with a `dy`, shares and price.
 - **Avg Yield** = `Σ dy × price × shares ÷ Σ price × shares`; **Yield on Cost** = the same dividends ÷ `Σ average cost × shares`.
 - **Yield After Tax**: each position's dividend is reduced by `max(WHT, cfg.taxRate)`. WHT is the treaty rate for the position's country in `cfg.whtByCountry` (as in Fiscalidade). Portugal credits the foreign withholding against its rate, so the total is the PT rate unless the withholding is higher. The same net dividends ÷ value and ÷ cost give the after-tax yield and YoC.
-- **Imposto efectivo** = `1 − net dividends ÷ gross dividends`.
 
 ### 2.7 DRIP (Dividends page)
 For each active position: `estimated annual dividend = dy × shares × price`; `DRIP units = dividend ÷ price`. The progress bar shows the fractional part (progress toward the next whole share).

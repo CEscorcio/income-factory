@@ -214,10 +214,8 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
     "price": 87.0,                       // price when written
     "yield": 0.0241,                     // decimal
     "annualDividend": 2.12,
-    "fairValue": 94,
     "score": 84,                         // 0-100
     "rating": "BUY / HOLD",
-    "conviction": 4,                     // 1-5
     "currency": "£"                      // optional: overrides the symbol, otherwise taken from the position (USD → $, else €)
   },
   "thesis": "text; paragraphs separated by \n\n",

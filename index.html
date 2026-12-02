@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-01.17';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-02';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -111,13 +111,17 @@ a{color:var(--blue);text-decoration:none;}
 .cal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px;}
 @media(max-width:640px){.cal-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 /* SWOT matrix (Teses): 2×2 coloured quadrants with axis labels; one column on phones */
-.swot{display:grid;grid-template-columns:52px 1fr 1fr;grid-template-rows:auto auto auto;gap:8px;}
-.swot-head{background:#2a2a2e;color:#f3f4f6;border-radius:6px;padding:8px 10px;text-align:center;}
-.swot-side{background:#2a2a2e;color:#f3f4f6;border-radius:6px;display:flex;align-items:center;justify-content:center;}
-.swot-side>div{transform:rotate(-90deg);white-space:nowrap;text-align:center;}
-.swot-q{border-radius:6px;padding:14px 14px 16px;color:#16181d;}
-.swot-items{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:10px;}
-@media(max-width:700px){.swot{grid-template-columns:1fr;}.swot-head,.swot-side,.swot-corner{display:none;}.swot-items{grid-template-columns:1fr;}}
+.swot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.swot-q{--q:var(--accent);position:relative;border:1px solid var(--border);border-top:3px solid var(--q);border-radius:10px;padding:14px 16px 16px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--q) 9%,transparent),transparent 70%);}
+.swot-q-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.swot-badge{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;
+  color:var(--q);background:color-mix(in srgb,var(--q) 16%,transparent);border:1px solid color-mix(in srgb,var(--q) 35%,transparent);}
+.swot-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;}
+.swot-item{display:flex;gap:8px;align-items:flex-start;}
+.swot-item::before{content:'';flex:0 0 6px;height:6px;border-radius:50%;background:var(--q);margin-top:6px;}
+@media(max-width:900px){.swot-items{grid-template-columns:1fr;}}
+@media(max-width:700px){.swot{grid-template-columns:1fr;}}
 /* Table whose header stays visible while its rows scroll (Quality Score) */
 /* Long tables grow with the page (no inner scroll); the header sticks under the top bar. */
 .sticky-head{overflow:visible !important;}
@@ -261,6 +265,8 @@ a{color:var(--blue);text-decoration:none;}
 .card-table{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
 .card-sm{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;}
 .summary-grid-6{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+.summary-grid-4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+@media(min-width:1024px){.summary-grid-4{grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(min-width:640px){.summary-grid-6{grid-template-columns:repeat(3,1fr);}}
 @media(min-width:1024px){.summary-grid-6{grid-template-columns:repeat(6,1fr);}}
 .portdist-grid{display:grid;grid-template-columns:1fr;gap:16px;}
@@ -345,6 +351,7 @@ a{color:var(--blue);text-decoration:none;}
 /* Dashboard: left 8/12 (Performance, PADI, Alocação + Net Worth), right 4/12 (Cotações). */
 .dash-main,.dash-pair{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr);}
 .dash-left{display:flex;flex-direction:column;gap:16px;min-width:0;}
+.dash-kpis{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));}
 @media(min-width:768px){.dash-pair{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(min-width:1100px){.dash-main{grid-template-columns:minmax(0,2fr) minmax(0,1fr);}}
 .prov-grid{display:grid;grid-template-columns:minmax(0,1fr);column-gap:16px;row-gap:4px;align-items:start;}
@@ -363,13 +370,13 @@ a{color:var(--blue);text-decoration:none;}
 @media(min-width:1280px){.div-row3{grid-template-columns:repeat(3,minmax(0,1fr));}}
 .div-row3>*{min-width:0;}
 .div-row3 .shdr-title~span{white-space:normal;min-width:0;text-align:right;}
-.hold-row{display:grid;gap:16px;grid-template-columns:repeat(12,minmax(0,1fr));}
-.hold-perf{grid-column:span 12;min-width:0;}
-@media(min-width:768px){.hold-perf{grid-column:span 6;}}
-@media(min-width:1280px){.hold-perf{grid-column:span 3;}}
 .cfg-pair{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));}
 .cfg-pair-cell{display:flex;flex-direction:column;margin:0;}
 .cfg-pair-cell>button,.cfg-pair-cell>div:last-child{margin-top:auto;}
+.info-tip{position:relative;display:inline-block;margin-left:6px;font-size:12px;font-weight:400;color:var(--muted);cursor:help;outline:none;}
+.info-tip:hover,.info-tip:focus{color:var(--accent);}
+.info-tip::after{content:attr(data-tip);position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;padding:4px 8px;border-radius:6px;background:var(--s2);border:1px solid var(--border);color:var(--text);font-size:11px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .12s;z-index:20;}
+.info-tip:hover::after,.info-tip:focus::after{opacity:1;}
 /* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
@@ -753,6 +760,8 @@ const CUR_YEAR=new Date().getFullYear();
 // Dynamically built: current year down to 2020, so new years auto-appear
 // and historical data from 2020 onward is never silently dropped.
 const YEARS=(()=>{const cur=new Date().getFullYear(),start=2020,ys=[];for(let y=cur;y>=start;y--)ys.push(y);return ys;})();
+// Years with juros / wealth data, newest first, as strings ('2026','2025',…,'2023'); grows each January.
+const DATA_YEARS=YEARS.filter(y=>y>=2023).map(String);
 // Note: the visible year range shown in Income/Dividendos tables is now computed
 // per-component from actual transaction/income dates (see displayYears/DISP_YEARS
 // inside Income and DividendosPage) instead of a hardcoded floor here.
@@ -1029,6 +1038,24 @@ function fifoEngine(transactions){
   lots.forEach(l=>{remShares+=l.remaining;remCost+=l.remaining*l.price;});
   const av=remShares>0?remCost/remShares:0;
   return{lots,sells,n:parseFloat(remShares.toFixed(6)),av:parseFloat(av.toFixed(6))};
+}
+// Return of an open position over its whole history, with dividends:
+//   (unrealized P&L of the shares held + realized P&L of the shares sold + dividends) ÷ cost of every buy.
+// Comparing all-time dividends with the cost of only the shares still held overstated it
+// after a sale or a sell-and-buy-back (tax-loss harvesting), which restarts the average cost.
+function positionTotalReturn(p,income){
+  const div=getIncome(income,p.t);
+  const val=(p.n||0)*(p.cv||0);
+  const cost=(p.n||0)*getAv(p);
+  if(!p.transactions||!p.transactions.length){
+    const total=val-cost+div;
+    return{total,pct:cost>0?total/cost:0,base:cost,realized:0,div};
+  }
+  const f=fifoEngine(p.transactions);
+  const realized=f.sells.reduce((s,x)=>s+x.realPL,0);
+  const base=f.lots.reduce((s,l)=>s+l.n*l.price,0);
+  const total=(val-cost)+realized+div;
+  return{total,pct:base>0?total/base:0,base,realized,div};
 }
 function getBuyLotSegments(transactions,throughDate){
   const txs=(transactions||[]).map((tx,index)=>({tx,index}))
@@ -1849,7 +1876,7 @@ const enc=encodeURIComponent;
 const PRICE_PROVIDERS={
   twelvedata:{
     name:'Twelve Data',site:'twelvedata.com',delayMs:8000,dailyLimit:800,
-    note:'Grátis: 8 pedidos/minuto, 800/dia, só bolsas dos EUA (bolsas europeias exigem plano pago). Devolve a moeda de cada cotação.',
+    note:'Grátis: 8 pedidos/minuto, 800/dia, só bolsas dos EUA. Devolve a moeda de cada cotação.',
     url:(s,key)=>`https://api.twelvedata.com/quote?symbol=${enc(s.base)}${s.exchange.mic?'&mic_code='+s.exchange.mic:''}&apikey=${enc(key)}`,
     parse:json=>{
       if(json.status==='error'||json.code){
@@ -1861,7 +1888,7 @@ const PRICE_PROVIDERS={
   },
   alphavantage:{
     name:'Alpha Vantage',site:'alphavantage.co',delayMs:12500,dailyLimit:25,
-    note:'Grátis: 5 pedidos/minuto, 25/dia (~12 s por ticker). Usado só para bolsas europeias: Londres (.L), Xetra (.DE), Frankfurt (.F), Amesterdão (.AS) e Lisboa (.LS); Paris, Milão e Madrid não. As acções dos EUA ficam para o Twelve Data e o Finnhub, para não gastar os 25 pedidos diários.',
+    note:'Grátis: 5 pedidos/minuto, 25/dia (~12 s por ticker). Usado só para bolsas europeias: Londres (.L), Xetra (.DE), Frankfurt (.F), Amesterdão (.AS) e Lisboa (.LS); Paris, Milão e Madrid não.',
     // US listings deliberately left out: Twelve Data and Finnhub price them, and the
     // free plan's 25 requests/day are kept for European tickers.
     exchanges:['L','DE','F','AS','LS'],
@@ -2461,7 +2488,7 @@ function PatrimonioPage({wealth,pos,cfg}){
       h('div',{className:'card-table mb-8 overflow-x-auto'},
         h('table',null,
           (()=>{
-            const years=['2026','2025','2024','2023'].filter(y=>jurosFiltered.some(r=>r[y]!=null));
+            const years=DATA_YEARS.filter(y=>jurosFiltered.some(r=>r[y]!=null));
             return h('thead',null,h('tr',null,
               h('th',null,'Investidor'),
               h('th',null,'Plataforma'),
@@ -2472,7 +2499,7 @@ function PatrimonioPage({wealth,pos,cfg}){
             ));
           })(),
           h('tbody',null,jurosFiltered.map((r,i)=>{
-            const years=['2026','2025','2024','2023'].filter(y=>jurosFiltered.some(row=>row[y]!=null));
+            const years=DATA_YEARS.filter(y=>jurosFiltered.some(row=>row[y]!=null));
             const total=years.reduce((s,y)=>s+(r[y]||0),0);
             const retPct=r.valor>0?(total/r.valor*100):null;
             return h('tr',{key:i},
@@ -2493,7 +2520,7 @@ function PatrimonioPage({wealth,pos,cfg}){
             h('td'),
             (()=>{
               const totalValor=jurosFiltered.reduce((s,r)=>s+(r.valor||0),0);
-              const years0=['2026','2025','2024','2023'].filter(y=>jurosFiltered.some(r=>r[y]!=null));
+              const years0=DATA_YEARS.filter(y=>jurosFiltered.some(r=>r[y]!=null));
               const totalJuros=jurosFiltered.reduce((s,r)=>s+years0.reduce((t,y)=>t+(r[y]||0),0),0);
               const retPct=totalValor>0?(totalJuros/totalValor*100):null;
               return h('td',{style:{color:retPct==null?'var(--muted)':retPct>=0?'var(--green)':'var(--red)',fontWeight:700}},
@@ -2502,7 +2529,7 @@ function PatrimonioPage({wealth,pos,cfg}){
             h('td',{className:'font-bold text-[var(--gold)]'},
               '€'+(jurosFiltered.reduce((s,r)=>s+(r.valor||0),0)).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})),
             ...(()=>{
-              const years=['2026','2025','2024','2023'].filter(y=>jurosFiltered.some(r=>r[y]!=null));
+              const years=DATA_YEARS.filter(y=>jurosFiltered.some(r=>r[y]!=null));
               const grandTotal=jurosFiltered.reduce((s,r)=>s+years.reduce((t,y)=>t+(r[y]||0),0),0);
               return[
                 ...years.map(y=>h('td',{key:y,style:{fontSize:13,fontWeight:700,color:'var(--green)'}},
@@ -2985,7 +3012,8 @@ function TaxCalcPage({pos,income,qual,sold,cfg,wealth}){
         h('select',{value:year,onChange:e=>setYear(e.target.value),
           style:{background:'var(--surface)',border:'1px solid var(--border)',borderRadius:6,
                  color:'var(--text)',fontSize:13,padding:'4px 10px',cursor:'pointer'}},
-          [String(CUR_YEAR),...YEARS.filter(y=>y!==String(CUR_YEAR))].map(y=>h('option',{key:y,value:y},y)),
+          // Next year is always listed (ready for the coming tax year); the current year stays the default.
+          [...new Set([String(CUR_YEAR+1),String(CUR_YEAR),...YEARS])].sort((a,b)=>b-a).map(y=>h('option',{key:y,value:y},y)),
           h('option',{value:'ALL'},'Todos os Anos')
         )
       )
@@ -3648,19 +3676,15 @@ function StockSignals({q}){
     const maxG=Math.max(g1,g5,.01);
     const barW1=Math.min(Math.abs(g1)/maxG*100,100);
     const barW5=Math.min(Math.abs(g5)/maxG*100,100);
+    // One line per period: label · bar · value.
+    const row=(label,w,val,col,bar,bold,last)=>h('div',{style:{display:'flex',alignItems:'center',gap:10,fontSize:12,color:col,marginBottom:last?0:10}},
+      h('span',{style:{width:22,flexShrink:0}},label),
+      h('div',{style:{flex:1,position:'relative',height:7,background:'var(--s2)',borderRadius:4,overflow:'hidden'}},
+        h('div',{style:{position:'absolute',left:0,top:0,height:'100%',width:w+'%',...bar,borderRadius:4}})),
+      h('span',{style:{width:52,flexShrink:0,textAlign:'right',fontWeight:bold?700:400}},val));
     return h('div',{style:{padding:'4px 0 8px'}},
-      h('div',{style:{display:'flex',justifyContent:'space-between',fontSize:12,color:'var(--muted)',marginBottom:4}},
-        h('span',null,'5Y'),h('span',{style:{color:'var(--muted)'}},fp(g5))
-      ),
-      h('div',{style:{position:'relative',height:7,background:'var(--s2)',borderRadius:4,overflow:'hidden',marginBottom:8}},
-        h('div',{style:{position:'absolute',left:0,top:0,height:'100%',width:barW5+'%',background:'var(--blue)',opacity:.45,borderRadius:4}})
-      ),
-      h('div',{style:{display:'flex',justifyContent:'space-between',fontSize:12,color:decelTone(g1,g5),marginBottom:4}},
-        h('span',null,'1Y'),h('span',{style:{fontWeight:700}},fp(g1))
-      ),
-      h('div',{style:{position:'relative',height:7,background:'var(--s2)',borderRadius:4,overflow:'hidden'}},
-        h('div',{style:{position:'absolute',left:0,top:0,height:'100%',width:barW1+'%',background:decelTone(g1,g5),borderRadius:4}})
-      )
+      row('5Y',barW5,fp(g5),'var(--muted)',{background:'var(--blue)',opacity:.45},false,false),
+      row('1Y',barW1,fp(g1),decelTone(g1,g5),{background:decelTone(g1,g5)},true,true)
     );
   })();
   return h('div',null,
@@ -3745,11 +3769,13 @@ function StockModal({ticker,pos,sold,income,qual,cfg,onClose}){
   const unrealizedPLp=avCost>0?(curPrice-avCost)/avCost:0;
   const realizedPL=fifo.sells.reduce((s,sl)=>s+sl.realPL,0);
   const cumDiv=isSold?getSoldDivTotal(p):getIncome(income,p.t);
-  const totalReturn=isSold?(realizedPL+cumDiv):(unrealizedPL+cumDiv);
+  // Open positions: shares held + shares already sold + dividends, over the cost of every buy.
+  const openTR=isSold?null:positionTotalReturn(p,income);
+  const totalReturn=isSold?(realizedPL+cumDiv):openTR.total;
    // for sold, p.n now 0, use original avg cost × original qty via transactions
   const soldQty=p.transactions?.filter(t=>t.type==='buy').reduce((s,t)=>s+t.n,0)||p.n||0;
   const soldCostBasis=soldQty*avCost;
-  const totalReturnPct=isSold?(soldCostBasis>0?totalReturn/soldCostBasis:0):(costBasis>0?totalReturn/costBasis:0);
+  const totalReturnPct=isSold?(soldCostBasis>0?totalReturn/soldCostBasis:0):openTR.pct;
 
   // ── Section 4: Income & Dividends ──
   const dy=q.dy;
@@ -4524,7 +4550,7 @@ function App(){
     });
 
     // ── Sheet 10: Wealth — Juros ──────────────────────────────────────────
-    const jYears=['2026','2025','2024','2023'];
+    const jYears=DATA_YEARS;
     const jurosHeaders=row('Plataforma','Investidor','Valor','Taxa%',...jYears,'Total');
     const jurosRows=(wData.juros||[]).map(r=>{
       const tot=jYears.reduce((s,y)=>s+(r[y]||0),0);
@@ -4887,6 +4913,8 @@ function PriceWatchlist({pos,cfg}){
   );
 }
 function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
+  // The main portfolio is named after its owner (Config → portfolioOwner), like the other owners' investments.
+  const portLabel='Investimentos '+((cfg?.portfolioOwner||'').trim()||'Eu');
   /* ── Valuation snapshot history ──────────────────────────────────────────
      Blocker documented in the Performance Metrics tooltip: a true chain-linked
      TWR and historical-rate FX conversion both need a time series of portfolio
@@ -4930,7 +4958,7 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
     const{tv,tc,iu,ie,ietf,valUSD,valEUR,valEtfEq,valEtfBo,costUSD,costEUR,costETF,plUSD,plEUR,plEtfEq,plEtfBo,sm,smPL}=agg;
     const pl=tv-tc,plp=tc>0?pl/tc:0;
     const sectors=Object.entries(sm).sort((a,b)=>b[1]-a[1]);
-    const top10=calcs.map(({p,c})=>({...p,...c,histInc:getIncome(income,p.t),totalReturn:c.pl+getIncome(income,p.t),trp:c.cost>0?(c.pl+getIncome(income,p.t))/c.cost:0})).sort((a,b)=>b.val-a.val).slice(0,10);
+    const top10=calcs.map(({p,c})=>({...p,...c,histInc:getIncome(income,p.t),totalReturn:positionTotalReturn(p,income).total,trp:positionTotalReturn(p,income).pct})).sort((a,b)=>b.val-a.val).slice(0,10);
     // Weighted yield uses cx() which already applies dy from qualMap
     // H1 FIX: compute avgYield from actual received/estimated income across ALL positions
     // Previously only positions with qualMap dy > 0 were included — understated yield
@@ -5092,43 +5120,37 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
   })();
 
   return h('div',null,
-    h('div',{className:'kpi-grid grid-r5 grid grid-cols-2 gap-3',style:{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:12,marginBottom:24}},
-      h(Kpi,{label:'Portfolio Value',value:'$'+fn(m.valUSD)+' · €'+fn(m.valEUR+m.valEtfEq+m.valEtfBo),accent:'bl',sub:'Investido: $'+fn(m.costUSD)+'  ·  €'+fn(m.costEUR+m.costETF)}),
+    // Left 8/12: KPI cards (3 per row), Performance Metrics, PADI, then Alocação + Net Worth side by side.
+    // Right 4/12: Cotações da carteira, from the top of the page.
+    h('div',{className:'dash-main mb-4'},
+     h('div',{className:'dash-left'},
+      h('div',{className:'kpi-grid dash-kpis'},
+      h(Kpi,{label:portLabel,value:'$'+fn(m.valUSD)+' · €'+fn(m.valEUR+m.valEtfEq+m.valEtfBo),accent:'bl',sub:'Investido: $'+fn(m.costUSD)+'  ·  €'+fn(m.costEUR+m.costETF)}),
       h(Kpi,{label:'Total P&L',value:(m.pl>=0?'+€':'-€')+fn(Math.abs(m.pl)),accent:'bl',sub:(()=>{const eurTotal=m.plEUR+m.plEtfEq+m.plEtfBo;return 'P&L: '+(m.plUSD>=0?'+':'-')+'$'+fn(Math.abs(m.plUSD))+' · '+(eurTotal>=0?'+':'-')+'€'+fn(Math.abs(eurTotal));})()} ),
       h(Kpi,{label:'Average Yield',value:fp(m.avgYield),accent:'bl',sub:'Yield on Cost '+fp(m.avgYoc)}),
       h(Kpi,{label:'Dividendos Totais',value:'$'+fn(m.grandDivUSD)+' · €'+fn(m.grandDivEUR),accent:'bl',sub:(()=>{const fx=cfg?.fxEurUsd||1.08;const months=(perfMetrics?.totalYears||0)*12;const totalEUR=m.grandDivEUR+(m.grandDivUSD/fx);const mly=months>0?totalEUR/months:0;return 'Média: €'+fn(mly)+'/mês';})()}),
-      /* Investments outside the portfolio (all owners) */
-      (()=>{
-        const invs=wealthInvestments(wealth);
-        if(!invs.length)return null;
-        const lots=invs.flatMap(w=>wealth[w.key].investimentos||[]);
+      /* Investments outside the portfolio: one card per owner (wealth <owner>Investimentos) */
+      ...wealthInvestments(wealth).map(w=>{
+        const lots=wealth[w.key].investimentos||[];
         const sum=investmentsSummary(lots,pos,cfg);
-        const clCost=lots.reduce((s,r)=>s+(r.valorInvestido||0),0);
-        const clPL=sum.value-clCost;
-        const clPlp=clCost>0?clPL/clCost:0;
-        return h(Kpi,{label:invs.length===1?invs[0].label:'Outros investimentos',
-          value:'€'+fn(sum.value),
-          accent:'bl',
-          sub:'P&L: '+(clPL>=0?'+':'-')+'€'+fn(Math.abs(clPL))+' ('+fp(clPlp)+')'});
-      })(),
-    ),
-    // Left 8/12: Performance Metrics, PADI, then Alocação + Net Worth side by side.
-    // Right 4/12: Cotações da carteira.
-    h('div',{className:'dash-main mb-4'},
-     h('div',{className:'dash-left'},
+        const plp=sum.cost>0?sum.pl/sum.cost:0;
+        return h(Kpi,{key:w.key,label:w.label,value:'€'+fn(sum.value),accent:'bl',
+          sub:'P&L: '+(sum.pl>=0?'+':'-')+'€'+fn(Math.abs(sum.pl))+' ('+fp(plp)+')'});
+      })
+      ),
         /* ── Performance Metrics ── */
         (()=>{
           const pm=perfMetrics;
           const fmt=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(2)+'%';
           const col=v=>v==null?'var(--muted)':v>=0?'var(--green)':'var(--red)';
-          return h('div',{className:'card'},
+          return h('div',{className:'card-sm'},
             h('div',{className:'flex items-center gap-2.5 mb-3.5'},
               h('h3',{className:'font-bold text-[13px] tracking-[.06em] uppercase whitespace-nowrap text-slate-200'},'Performance Metrics'),
               h(InfoTooltip,{text:'Dividendos incluídos a partir de totais anuais (data aproximada: 30 Jun de cada ano) · Câmbio USD→EUR usa taxa actual para todo o histórico',side:'right'}),
               h('div',{className:'flex-1 h-px bg-[var(--border)]'}),
               h('span',{className:'font-mono text-[10px] text-slate-500'},'Desde '+(pm?.firstDate?.toISOString().slice(0,10)||'—'))
             ),
-            h('div',{className:'grid grid-cols-2 gap-3 sm:grid-cols-5 mb-3'},
+            h('div',{className:'grid grid-cols-2 gap-3 sm:grid-cols-5'},
               [
                 {key:'CAGR1Y',label:'CAGR 1Y',full:'CAGR Anualizado — 1 Ano',val:pm?.cagr1y,
                   desc:'CAGR anualizado dos últimos 12 meses. Só é calculado quando existem cash flows desde há pelo menos 1 ano; sem dados suficientes aparece —. Como não há valorizações históricas do portfolio no início do período, o saldo inicial é aproximado pelo capital líquido investido antes do corte. Inclui dividendos e usa o câmbio actual para valores históricos em USD.'},
@@ -5206,14 +5228,11 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
                     MicroLabel('PADI',{size:9,tag:'span',spacing:'.08em'})
                   ),
                   h('div',{style:{fontSize:22,fontWeight:700,color:'var(--gold)'}},
-                    '€'+fn(cur)+'/ano'),
-                  h('div',{style:{fontSize:12,color:'var(--muted)',marginTop:3}},
-                    '$'+fn(padiUSD)+' + €'+fn(padiEUR)+'  ·  ~€'+fn(monthlyEUR)+'/mês')
+                    '€'+fn(cur)+'/ano')
                 ),
                 h('div',{className:'text-right'},
                   MicroLabel('Meta · Despesas Anuais',{size:9,spacing:'.08em',mb:4}),
-                  h('div',{style:{fontSize:13,fontWeight:700,color}},'€'+GOAL+'/ano'),
-                  h('div',{style:{fontSize:12,color,fontWeight:700}},pctAnnual.toFixed(1)+'% atingido')
+                  h('div',{style:{fontSize:13,fontWeight:700,color}},'€'+GOAL+'/ano')
                 )
               ),
 
@@ -5274,7 +5293,7 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
           if(!grandTotal)return null;
           const nwc=wealth?.netWorthColors||{};
           const items=[
-            {label:'Portfolio Value',val:portTotal,col:nwc.portfolio||'var(--green)'},
+            {label:portLabel,val:portTotal,col:nwc.portfolio||'var(--green)'},
             {label:'PPR',val:pprTotal,col:nwc.ppr||'var(--gold)'},
             {label:'Certificados de Aforro',val:aferroTotal,col:nwc.aforro||'var(--blue)'},
             {label:'Depósitos a Prazo',val:depositosTotal,col:nwc.depositos||'#a78bfa'},
@@ -5834,14 +5853,6 @@ function Port({pos,setPos,income,qual,setQual,cfg,sold,setSold}){
             h('td',{className:'text-[var(--muted)]'},fp(holdTotals.peso))
           ))
         )
-      ),
-
-      // Holdings Performance, 3/12 columns (Income Recovery moved to the Dividends page).
-      h('div',{className:'hold-row mt-4'},
-        h('div',{className:'card-sm hold-perf'},
-          h(Shdr,{title:'Holdings Performance'}),
-          h(HoldingsPerf,{pos,income})
-        )
       )
     ),
 
@@ -6023,7 +6034,7 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
       id&&h('input',{className:'ed',type:'password',autoComplete:'off',placeholder:'Chave API '+PRICE_PROVIDERS[id].name,style:{flex:'2 1 160px',minWidth:0,fontSize:12},value:keys[id]||'',disabled:running,
         onChange:e=>setKey(id,e.target.value)})
     ),
-    id&&h('div',{style:{fontSize:11,color:'var(--muted)',marginTop:3,lineHeight:1.5}},PRICE_PROVIDERS[id].note+' Chave gratuita em '+PRICE_PROVIDERS[id].site+'.')
+    id&&h('div',{style:{fontSize:11,color:'var(--muted)',marginTop:3,lineHeight:1.5}},PRICE_PROVIDERS[id].note)
   );
   const opts=exclude=>Object.entries(PRICE_PROVIDERS).filter(([id])=>id!==exclude).map(([id,p])=>h('option',{key:id,value:id},p.name));
   return h('div',{className:'input-row',ref:panelRef,style:{scrollMarginTop:64}},
@@ -6301,7 +6312,7 @@ function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onR
         ...( ()=>{
           function ST(title,rows){
             const maxPts=Math.max(...rows.map(r=>r[1]));
-            return h('div',null,
+            return h('div',{key:title,'data-tiers':rows.length},
               h('div',{className:'flex justify-between items-center mb-1'},
                 h('span',{style:{fontSize:12,fontWeight:700,color:'var(--gold)',textTransform:'uppercase',letterSpacing:'.05em'}},title),
                 h('span',{className:'mono-xs-muted'},`máx ${maxPts} pts`)
@@ -6319,6 +6330,8 @@ function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onR
               )
             );
           }
+          // Most tiers first, so metrics with a similar number of rows share a grid row.
+          const byTiers=(...items)=>items.map((el,i)=>[el,i]).sort((a,b)=>(b[0].props['data-tiers']-a[0].props['data-tiers'])||(a[1]-b[1])).map(x=>x[0]);
 
           return [
             h('div',{className:'grid grid-cols-1 gap-4'},
@@ -6347,7 +6360,7 @@ function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onR
               /* ── 📈 Growth ── */
               h('div',{className:'card-sm'},
                 h(Shdr,{title:'Growth',hint:'41 pts'}),
-                h('div',{className:'score-cats'},
+                h('div',{className:'score-cats'},...byTiers(
                   ST('DivGr 3A',[
                     ['< 0%',0,'#1a0a0a','var(--red)'],['0-2%',2,'#2a1010','var(--red)'],
                     ['2-5%',4,'#3a1c08','var(--tier-warn)'],['5-8%',6,'#3a2810','var(--tier-ok)'],
@@ -6372,13 +6385,12 @@ function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onR
                     ['< 0%',0,'#1a0a0a','var(--red)'],['0-2%',1,'#2a1010','var(--red)'],
                     ['2-5%',3,'#3a1c08','var(--tier-warn)'],['5-10%',6,'#1a3010','var(--green)'],
                     ['> 10%',8,'#052e16','var(--green)'],
-                  ])
-                )
+                  ])))
               ),
               /* ── 🔬 Quality ── */
               h('div',{className:'card-sm'},
                 h(Shdr,{title:'Quality',hint:'38 pts'}),
-                h('div',{className:'score-cats'},
+                h('div',{className:'score-cats'},...byTiers(
                   ST('ROIC',[
                     ['< 2%',   1,'#1a0a0a','var(--red)'],['2-6%',  3,'#2a1010','var(--red)'],
                     ['6-9%',   5,'#3a1c08','var(--tier-warn)'],['9-12%', 7,'#3a2810','var(--tier-ok)'],
@@ -6398,8 +6410,7 @@ function Conf({wealth,cfg,setCfg,pos,setPos,sold,setSold,income,qual,setQual,onR
                     ['> 5.0x',0,'#1a0a0a','var(--red)'],['3.5-5.0x',1,'#3a1c08','var(--tier-warn)'],
                     ['2.5-3.5x',4,'#3a2810','var(--tier-ok)'],['1.5-2.5x',5,'#1a3010','var(--green)'],
                     ['< 1.5x',6,'#052e16','var(--green)'],
-                  ])
-                )
+                  ])))
               )
             )
           ];
@@ -7113,7 +7124,7 @@ function TableSection({grp,tots,sm,label,headerBg,qualMap:qm,displayYears,income
   );
 }
 function Income({pos,setPos,income,qual,setQual,sold,cfg,initialTab}){
-  const[sf,setSf]=useState('2025');
+  const[sf,setSf]=useState(String(CUR_YEAR-1));   // last full year
   const[sd,setSd]=useState('desc');
   const qualMap=useMemo(()=>buildQualMap(qual||[]),[qual]);
   // Years shown in "Rendimento por Ano" — derived from years that actually have
@@ -7702,10 +7713,8 @@ function AnalyticsPage({pos,qual,income,sold,cfg,wealth}){
   },[pos,qualMap,cfg]);
 
   return h('div',null,
-    h(Shdr,{title:'Analytics'}),
-
     /* ── Custo TER — ETFs + Despesas Cobertas pelos Dividendos — 6/6 cols ── */
-    h('div',{className:'grid grid-cols-1 sm:grid-cols-2 gap-5 mt-4'},
+    h('div',{className:'grid grid-cols-1 sm:grid-cols-2 gap-5'},
 
       h('div',null,
         h(Shdr,{title:'Custo TER — ETFs'}),
@@ -7746,7 +7755,8 @@ function AnalyticsPage({pos,qual,income,sold,cfg,wealth}){
                 h('tbody',null,
                   ...rows.map(r=>h('tr',{key:r.key,style:{borderBottom:'1px solid var(--s2)'}},
                     h('td',{style:{padding:'8px 12px',fontWeight:600}},r.t,
-                      r.note&&h('div',{style:{fontSize:11,fontWeight:400,color:'var(--muted)'}},r.note),
+                      // Owners of ETFs held outside the portfolio, as a tooltip next to the ticker.
+                      r.note&&h('span',{className:'info-tip',tabIndex:0,'data-tip':r.note,'aria-label':r.note},'ⓘ'),
                       r.ter===0&&h('div',{style:{fontSize:11,fontWeight:400,color:'var(--gold)'}},'TER em falta (Config)')),
                     h('td',{style:{padding:'8px 10px',textAlign:'right',color:'var(--muted)'}}, '€'+fn(r.val)),
                     h('td',{style:{padding:'8px 10px',textAlign:'right',color:'var(--muted)'}},(r.ter*100).toFixed(2)+'%'),
@@ -7867,9 +7877,10 @@ function AnalyticsPage({pos,qual,income,sold,cfg,wealth}){
                   opacity:hov&&hov!==sl.t?.2:1,
                   style:{cursor:'pointer',transition:'opacity .15s'},
                   onMouseEnter:()=>setHov(sl.t),onMouseLeave:()=>setHov(null)})),
-                h('text',{x:CX,y:CY-8,textAnchor:'middle',fontSize:12,fontWeight:700,fill:'var(--muted)'},hovSlice?hovSlice.t:'Stocks'),
-                h('text',{x:CX,y:CY+10,textAnchor:'middle',fontSize:hovSlice?18:11,fontWeight:700,fill:hovSlice?hovSlice.col:'var(--blue)'},
-                  hovSlice?(hovSlice.pct*100).toFixed(1)+'%':(stocks.length+' posições'))
+                // Centre: same look as the Alocação por Posição donut (big number, small label below).
+                h('text',{x:CX,y:CY-4,textAnchor:'middle',fontSize:hovSlice?22:28,fontFamily:'var(--sans)',fontWeight:800,fill:hovSlice?hovSlice.col:'#e2e8f0'},
+                  hovSlice?(hovSlice.pct*100).toFixed(1)+'%':stocks.length),
+                h('text',{x:CX,y:CY+18,textAnchor:'middle',fontSize:10,fill:'var(--muted)'},hovSlice?hovSlice.t:'acções')
               )
             ),
             /* legend: same grid as Alocação por Posição (row by row) */
@@ -8244,76 +8255,6 @@ function AnalyticsPage({pos,qual,income,sold,cfg,wealth}){
   );
 }
 
-const HoldingsPerf=memo(function HoldingsPerf({pos,income}){
-  const[flt,setFlt]=useState('All');
-  const calcs=useMemo(()=>pos.map(p=>{
-    const cost=p.n*getAv(p),val=p.n*p.cv,pl=val-cost;
-    const plp=cost>0?pl/cost:0;
-    const div=getIncome(income,p.t);
-    const totalReturn=pl+div;
-    const trp=cost>0?totalReturn/cost:0;
-    return{t:p.t,plp,trp,div,cat:p.cat};
-  }),[pos,income]);
-  const filtered=useMemo(()=>calcs.filter(x=>{
-    if(flt==='Gainers')return x.plp>0;
-    if(flt==='Losers')return x.plp<0;
-    return true;
-  }).sort((a,b)=>b.trp-a.trp),[calcs,flt]);
-
-  const maxAbs=Math.max(...filtered.map(x=>Math.abs(x.trp)),.01);
-  const rowH=26;
-  const btnStyle=(f)=>({
-    padding:'3px 10px',
-    border:'1px solid',
-    borderRadius:6,
-    fontSize:12,
-    cursor:'pointer',
-    fontWeight:flt===f?700:400,
-    background:flt===f?'var(--gold)':'transparent',
-    color:flt===f?'#000':'var(--muted)',
-    borderColor:flt===f?'var(--gold)':'var(--border)',
-  });
-
-  return h('div',{className:'w-full'},
-    h('div',{style:{display:'flex',gap:6,marginBottom:10,flexWrap:'wrap'}},
-      ['All','Gainers','Losers'].map(f=>
-        h('button',{key:f,style:btnStyle(f),onClick:()=>setFlt(f)},f)
-      )
-    ),
-    h('div',null,
-      filtered.map(x=>{
-        const pct=x.trp*100;
-        const isPos=pct>=0;
-        const barW=Math.min(Math.abs(x.trp)/maxAbs*100,100);
-        const color=isPos?'var(--green)':'var(--red)';
-        return h('div',{key:x.t,style:{
-          display:'flex',alignItems:'center',gap:6,
-          height:rowH+'px',marginBottom:2,
-        }},
-          h('div',{style:{
-            fontSize:12,
-            color:'var(--muted)',width:38,textAlign:'right',
-            flexShrink:0,fontWeight:600,
-          }},x.t),
-          h('div',{style:{flex:1,position:'relative',height:10,background:'var(--s2)',borderRadius:6,overflow:'hidden'}},
-            h('div',{style:{
-              position:'absolute',left:0,top:0,
-              width:barW+'%',height:'100%',
-              background:color,borderRadius:6,opacity:.85,
-              transition:'width .3s',
-            }})
-          ),
-          h('div',{style:{
-            fontSize:12,
-            color:color,fontWeight:700,
-            minWidth:52,textAlign:'right',flexShrink:0,paddingRight:30,
-          }},(isPos?'+':'')+pct.toFixed(1)+'%')
-        );
-      })
-    )
-  );
-});
-
 // One ticker's income-by-year row in the Dividendos "Rendimento por Posição" table.
 // Hoisted to top level — was previously defined inside DividendosPage's render
 // body and used as a JSX component, forcing a full unmount/remount of every
@@ -8422,8 +8363,8 @@ function ChowderRuleCard({pos,qualMap,income}){
           h('table',{style:{width:'100%',borderCollapse:'collapse',fontSize:13}},
             h('thead',null,h('tr',null,
               h('th',{className:'text-left'},'Ticker'),
-              h('th',{className:'text-right'},'Dividend Yield'),
-              h('th',{className:'text-right'},'Dividend Growth 5Y'),
+              h('th',{className:'text-right'},'Yield %'),
+              h('th',{className:'text-right'},'DGR 5Y'),
               h('th',{className:'text-right'},'Chowder Rule'),
               h('th',{className:'text-left'},'Sinal')
             )),
@@ -8618,7 +8559,6 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
       const totDivNet2=divStocks2.reduce((s,p)=>s+((getQual(qualMap,p.t)?.dy||0)*p.cv*p.n)*(1-effRate(p)),0);
       const avgYldNet2=totVal2>0?totDivNet2/totVal2:0;
       const avgYocNet2=totCost2>0?totDivNet2/totCost2:0;
-      const taxEff2=totDiv2>0?1-totDivNet2/totDiv2:0;
       /* CAGR calculations using yearly income totals */
       const sBy2=buildSoldByYear(sold||[]);
       const tU2=mkTotals(stocksUSD_div,income);const tE2=mkTotals(stocksEUR_div,income);
@@ -8661,8 +8601,7 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
         h(Kpi,{label:'Avg Yield',value:fp(avgYld2),accent:'bl',sub:[
           h('div',{key:'yoc'},'Yield on Cost: '+fp(avgYoc2)),
           h('div',{key:'net',title:'Depois da retenção na fonte e do IRS em Portugal ('+(ptRate*100).toFixed(0)+'%, com crédito da retenção)'},
-            'Yield After Tax: '+fp(avgYldNet2)+' · YoC: '+fp(avgYocNet2)),
-          h('div',{key:'rate'},'Imposto efectivo: '+(taxEff2*100).toFixed(1)+'%')
+            'Yield After Tax: '+fp(avgYldNet2)+' · YoC: '+fp(avgYocNet2))
         ]}),
         /* Dividend CAGR, 1Y · 3Y · 5Y (fp already adds the sign) */
         ...[['1Y',cagr1,prev1Y],['3Y',cagr3,prev3Yr],['5Y',cagr5,prev5Yr]].map(([k,v,base])=>
@@ -9075,37 +9014,40 @@ function TesesScorecard({items,total}){
 }
 // ── SWOT (thesis.swot = { strengths, weaknesses, opportunities, threats }: 4 × {title, note}) ──
 const SWOT_Q={
-  strengths:{label:'Forças',bg:'#f4bf5f'},
-  weaknesses:{label:'Fraquezas',bg:'#5fa4a3'},
-  opportunities:{label:'Oportunidades',bg:'#5aaed8'},
-  threats:{label:'Ameaças',bg:'#eb6f5a'},
+  strengths:{label:'Forças',letter:'S',col:'var(--green)',sub:'Interna · útil'},
+  weaknesses:{label:'Fraquezas',letter:'W',col:'var(--tier-warn)',sub:'Interna · prejudicial'},
+  opportunities:{label:'Oportunidades',letter:'O',col:'var(--proj)',sub:'Externa · útil'},
+  threats:{label:'Ameaças',letter:'T',col:'var(--red)',sub:'Externa · prejudicial'},
 };
 function TesesSwot({swot}){
   if(!swot||!['strengths','weaknesses','opportunities','threats'].some(k=>(swot[k]||[]).length))return null;
   const item=(it,i)=>{
     const title=typeof it==='string'?it:it?.title;
     const note=typeof it==='string'?null:it?.note;
-    return h('div',{key:i},
-      h('div',{style:{fontSize:13,fontWeight:800,lineHeight:1.25}},title),
-      note&&h('div',{style:{fontSize:12,lineHeight:1.35,marginTop:2,opacity:.85}},note)
+    return h('div',{key:i,className:'swot-item'},
+      h('div',{style:{minWidth:0}},
+        h('div',{style:{fontSize:13,fontWeight:700,lineHeight:1.3,color:'var(--text)'}},title),
+        note&&h('div',{style:{fontSize:12,lineHeight:1.4,marginTop:2,color:'var(--muted)'}},note))
     );
   };
   const quad=k=>{
     const q=SWOT_Q[k];
-    return h('div',{key:k,className:'swot-q',style:{background:q.bg}},
-      h('div',{style:{fontSize:20,fontWeight:800,textAlign:'center',letterSpacing:'-.01em'}},q.label),
-      h('div',{className:'swot-items'},(swot[k]||[]).slice(0,4).map((it,i)=>item(it,i)))
+    const items=(swot[k]||[]).slice(0,4);
+    return h('div',{key:k,className:'swot-q',style:{'--q':q.col}},
+      h('div',{className:'swot-q-head'},
+        h('span',{className:'swot-badge'},q.letter),
+        h('div',{style:{flex:1,minWidth:0}},
+          h('div',{style:{fontSize:14,fontWeight:800,letterSpacing:'.04em',textTransform:'uppercase',color:q.col}},q.label),
+          h('div',{style:{fontSize:11,color:'var(--muted)'}},q.sub)),
+        h('span',{className:'mono-xs-muted'},items.length)),
+      items.length?h('div',{className:'swot-items'},items.map(item))
+        :h('div',{style:{fontSize:12,color:'var(--muted)',fontStyle:'italic'}},'Sem dados')
     );
   };
-  const head=(a,b)=>h('div',{className:'swot-head'},h('div',{style:{fontSize:13,fontWeight:700}},a),h('div',{style:{fontSize:12,opacity:.8}},b));
-  const side=(a,b)=>h('div',{className:'swot-side'},h('div',null,h('div',{style:{fontSize:14,fontWeight:700}},a),h('div',{style:{fontSize:11,opacity:.8}},b)));
   return h('div',{className:'card mb-4'},
     h(Shdr,{title:'Análise SWOT',hint:'Forças e fraquezas: internas · oportunidades e ameaças: externas'}),
-    h('div',{className:'swot',style:{marginTop:10}},
-      h('div',{className:'swot-corner'}),head('Útil','para atingir o objectivo'),head('Prejudicial','para atingir o objectivo'),
-      side('Origem interna','atributos da empresa'),quad('strengths'),quad('weaknesses'),
-      side('Origem externa','atributos do contexto'),quad('opportunities'),quad('threats')
-    )
+    h('div',{className:'swot',style:{marginTop:4}},
+      quad('strengths'),quad('weaknesses'),quad('opportunities'),quad('threats'))
   );
 }
 function TesesList(items,color){
@@ -9234,7 +9176,7 @@ function TesesPage({pos,teses,qual}){
   const curSymT=(typeof m.currency==='string'&&m.currency)||(((pos||[]).find(x=>x.t===ticker)||{}).cat==='USD'?'$':'€');   // moeda: meta.currency (ex.: '£') ou a da posição
   const showFactT=!isEtfT&&!!factorsQ&&factorsQ.sc!=null;
   const showSigT=!!factorsQ&&factorsQ.g1!=null;
-  const convStars=n=>'★'.repeat(n||0)+'☆'.repeat(5-(n||0));
+  const convStars=n=>'★'.repeat(n||0)+'☆'.repeat(5-(n||0));   // Moat rating (1-5)
   const ratingColor=(r)=>{
     if(!r)return'var(--muted)';
     const s=r.toUpperCase();
@@ -9258,38 +9200,36 @@ function TesesPage({pos,teses,qual}){
     !ticker&&h('div',{style:{textAlign:'center',padding:60,color:'var(--muted)'}},'Sem posições activas na carteira.'),
 
     ticker&&h('div',null,
-      h('div',{className:'card',style:{marginBottom:20}},
+      // Thesis card (summary + Factores) with Sinais on its right.
+      h('div',{className:showSigT?'split-8-4 mb-4':'mb-4'},
+      h('div',{className:showSigT?'split-8':''},h('div',{className:'card',style:{height:'100%'}},
         h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexWrap:'wrap',gap:12}},
           h('div',null,
             h('div',{style:{fontSize:12,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.06em'}},'Tese de Investimento'),
             h('div',{style:{fontSize:22,fontWeight:800,marginTop:2}},(t.name||ticker)+' — '+ticker),
-            h('div',{style:{fontSize:12,color:'var(--muted)',marginTop:4}},m.date?('Investment thesis · '+m.date):'Ainda sem tese registada para este ticker')
+            h('div',{style:{fontSize:12,color:'var(--muted)',marginTop:4}},m.date?m.date:'Ainda sem tese registada para este ticker')
           ),
           h('div',{style:{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}},
             m.rating&&h('span',{style:{fontSize:14,fontWeight:800,padding:'6px 14px',borderRadius:8,
               background:'var(--s2)',color:ratingColor(m.rating),border:'1px solid '+ratingColor(m.rating)}},m.rating)
           )
         ),
-        h('div',{className:'summary-grid-6',style:{marginTop:16}},
+        h('div',{className:'summary-grid-4',style:{marginTop:16}},
           [
             ['Cotação de referência',m.price!=null?curSymT+m.price:'—'],
             ['Dividend Yield',m.yield!=null?(m.yield*100).toFixed(2)+'%':'—'],
             ['Dividendo anual',m.annualDividend!=null?curSymT+m.annualDividend:'—'],
-            ['Fair Value (base)',m.fairValue!=null?'~'+curSymT+m.fairValue:'—'],
             ['Score',m.score!=null?m.score+' / 100':'—'],
-            ['Convicção',m.conviction!=null?convStars(m.conviction):'—'],
           ].map(([label,val])=>h('div',{key:label,style:{background:'var(--s2)',borderRadius:8,padding:'8px 10px'}},
             h('div',{style:{fontSize:11,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.05em'}},label),
             h('div',{style:{fontSize:13,fontWeight:700,marginTop:2}},val)
           ))
-        )
-      ),
-
-      (showFactT||showSigT)&&h('div',{className:showFactT&&showSigT?'split-8-4 mb-4':'mb-4'},
-        showFactT&&h('div',{className:'split-8'},h('div',{className:'card',style:{height:'100%'}},
-          h(Shdr,{title:'Factores'}),
-          h('div',{style:{marginTop:10}},h(StockFactors,{q:factorsQ}))
-        )),
+        ),
+        // Factores (formerly its own card), inside the thesis card.
+        showFactT&&h('div',{style:{marginTop:18,paddingTop:14,borderTop:'1px dashed var(--border)'}},
+          h('div',{style:{fontSize:12,fontWeight:700,letterSpacing:'.08em',textTransform:'uppercase',color:'var(--muted)',marginBottom:10}},'Factores'),
+          h(StockFactors,{q:factorsQ}))
+      )),
         showSigT&&h('div',{className:'split-4'},h('div',{className:'card',style:{height:'100%'}},
           h(Shdr,{title:'Sinais',hint:'DGR 1Y vs 5Y'}),
           h('div',{style:{marginTop:10}},h(StockSignals,{q:factorsQ}))
