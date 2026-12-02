@@ -8618,7 +8618,6 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
       const totDivNet2=divStocks2.reduce((s,p)=>s+((getQual(qualMap,p.t)?.dy||0)*p.cv*p.n)*(1-effRate(p)),0);
       const avgYldNet2=totVal2>0?totDivNet2/totVal2:0;
       const avgYocNet2=totCost2>0?totDivNet2/totCost2:0;
-      const taxEff2=totDiv2>0?1-totDivNet2/totDiv2:0;
       /* CAGR calculations using yearly income totals */
       const sBy2=buildSoldByYear(sold||[]);
       const tU2=mkTotals(stocksUSD_div,income);const tE2=mkTotals(stocksEUR_div,income);
@@ -8661,8 +8660,7 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
         h(Kpi,{label:'Avg Yield',value:fp(avgYld2),accent:'bl',sub:[
           h('div',{key:'yoc'},'Yield on Cost: '+fp(avgYoc2)),
           h('div',{key:'net',title:'Depois da retenção na fonte e do IRS em Portugal ('+(ptRate*100).toFixed(0)+'%, com crédito da retenção)'},
-            'Yield After Tax: '+fp(avgYldNet2)+' · YoC: '+fp(avgYocNet2)),
-          h('div',{key:'rate'},'Imposto efectivo: '+(taxEff2*100).toFixed(1)+'%')
+            'Yield After Tax: '+fp(avgYldNet2)+' · YoC: '+fp(avgYocNet2))
         ]}),
         /* Dividend CAGR, 1Y · 3Y · 5Y (fp already adds the sign) */
         ...[['1Y',cagr1,prev1Y],['3Y',cagr3,prev3Yr],['5Y',cagr5,prev5Yr]].map(([k,v,base])=>
