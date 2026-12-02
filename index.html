@@ -370,6 +370,10 @@ a{color:var(--blue);text-decoration:none;}
 .cfg-pair{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));}
 .cfg-pair-cell{display:flex;flex-direction:column;margin:0;}
 .cfg-pair-cell>button,.cfg-pair-cell>div:last-child{margin-top:auto;}
+.info-tip{position:relative;display:inline-block;margin-left:6px;font-size:12px;font-weight:400;color:var(--muted);cursor:help;outline:none;}
+.info-tip:hover,.info-tip:focus{color:var(--accent);}
+.info-tip::after{content:attr(data-tip);position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;padding:4px 8px;border-radius:6px;background:var(--s2);border:1px solid var(--border);color:var(--text);font-size:11px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .12s;z-index:20;}
+.info-tip:hover::after,.info-tip:focus::after{opacity:1;}
 /* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
@@ -7746,7 +7750,8 @@ function AnalyticsPage({pos,qual,income,sold,cfg,wealth}){
                 h('tbody',null,
                   ...rows.map(r=>h('tr',{key:r.key,style:{borderBottom:'1px solid var(--s2)'}},
                     h('td',{style:{padding:'8px 12px',fontWeight:600}},r.t,
-                      r.note&&h('div',{style:{fontSize:11,fontWeight:400,color:'var(--muted)'}},r.note),
+                      // Owners of ETFs held outside the portfolio, as a tooltip next to the ticker.
+                      r.note&&h('span',{className:'info-tip',tabIndex:0,'data-tip':r.note,'aria-label':r.note},'ⓘ'),
                       r.ter===0&&h('div',{style:{fontSize:11,fontWeight:400,color:'var(--gold)'}},'TER em falta (Config)')),
                     h('td',{style:{padding:'8px 10px',textAlign:'right',color:'var(--muted)'}}, '€'+fn(r.val)),
                     h('td',{style:{padding:'8px 10px',textAlign:'right',color:'var(--muted)'}},(r.ter*100).toFixed(2)+'%'),
