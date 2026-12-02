@@ -5133,14 +5133,14 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
           const pm=perfMetrics;
           const fmt=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(2)+'%';
           const col=v=>v==null?'var(--muted)':v>=0?'var(--green)':'var(--red)';
-          return h('div',{className:'card'},
+          return h('div',{className:'card-sm'},
             h('div',{className:'flex items-center gap-2.5 mb-3.5'},
               h('h3',{className:'font-bold text-[13px] tracking-[.06em] uppercase whitespace-nowrap text-slate-200'},'Performance Metrics'),
               h(InfoTooltip,{text:'Dividendos incluídos a partir de totais anuais (data aproximada: 30 Jun de cada ano) · Câmbio USD→EUR usa taxa actual para todo o histórico',side:'right'}),
               h('div',{className:'flex-1 h-px bg-[var(--border)]'}),
               h('span',{className:'font-mono text-[10px] text-slate-500'},'Desde '+(pm?.firstDate?.toISOString().slice(0,10)||'—'))
             ),
-            h('div',{className:'grid grid-cols-2 gap-3 sm:grid-cols-5 mb-3'},
+            h('div',{className:'grid grid-cols-2 gap-3 sm:grid-cols-5'},
               [
                 {key:'CAGR1Y',label:'CAGR 1Y',full:'CAGR Anualizado — 1 Ano',val:pm?.cagr1y,
                   desc:'CAGR anualizado dos últimos 12 meses. Só é calculado quando existem cash flows desde há pelo menos 1 ano; sem dados suficientes aparece —. Como não há valorizações históricas do portfolio no início do período, o saldo inicial é aproximado pelo capital líquido investido antes do corte. Inclui dividendos e usa o câmbio actual para valores históricos em USD.'},
