@@ -9,7 +9,7 @@ Income Factory: a personal dividend-portfolio PWA, published from `master` by Gi
 ## Architecture
 
 - **One file app.** `index.html` holds everything: minified React 18 and Tailwind inlined at the top (do not edit those), then the app code in plain JavaScript using `h=React.createElement` (no JSX, no build step, no npm).
-- **State and storage.** `App()` owns the state (`pos`, `sold`, `qual`, `cfg`, `wealth`, `teses`) and autosaves each to localStorage under `if_fp`, `if_fs`, `if_fq`, `if_fc`, `if_fw`, `if_ft`; valuation history is `if_vh`; the Finnhub earnings/news cache is `if_fh`. API keys are `if_pricekey_<provider>`.
+- **State and storage.** `App()` owns the state (`pos`, `sold`, `qual`, `cfg`, `wealth`, `teses`) and autosaves each to localStorage under `if_fp`, `if_fs`, `if_fq`, `if_fc`, `if_fw`, `if_ft`; valuation history is `if_vh`; the Finnhub earnings-dates cache is `if_fh`. API keys are `if_pricekey_<provider>`.
 - **Pages** (top tabs, rendered in `App`): `Dash`, `Port` (Holdings), `DividendosPage`, `TransactionsPage`, `AnalyticsPage`, `TesesPage`, `PatrimonioPage`, `TaxCalcPage`, `Conf` (Config).
 - **Find code by name, not line number** (the file is ~9 000 lines). Key places:
   - defaults: `DCFG`; scoring: `calcScore`, `cleanQuality`; FIFO: `fifoEngine`
