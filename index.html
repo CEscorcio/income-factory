@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-03.8';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-03.9';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -427,6 +427,10 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .dst-badge.open{color:var(--green);border-color:var(--green);}
 .dst-name{display:flex;align-items:center;font-size:12px;color:var(--muted);margin-top:2px;}
 .dst-name-txt{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tese-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;}
+.tese-list>li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.55;}
+.tese-dot{flex:0 0 6px;width:6px;height:6px;border-radius:50%;margin-top:.55em;opacity:.85;}
+.tese-list strong{font-weight:700;color:var(--text);}
 /* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
@@ -9470,10 +9474,28 @@ function TesesSwot({swot}){
       quad('strengths'),quad('weaknesses'),quad('opportunities'),quad('threats'))
   );
 }
+// Thesis text as bullet points: an array is used as is; a string is split into paragraphs,
+// then into sentences (a full stop, ! or ? followed by a space and a capital letter).
+function thesisPoints(text){
+  if(Array.isArray(text))return text.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim());
+  if(typeof text!=='string')return[];
+  // A piece ending in an initial ("T.") or a common abbreviation is joined to the next one.
+  const noBreak=/(?:^|\s)(?:[A-Z]|p\.ex|ex|aprox|vs|Inc|Co|Corp|Sr|Sra|Dr|n\.º|nº)\.$/i;
+  return text.split(/\n+/).flatMap(par=>par.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý"“(])/).reduce((acc,piece)=>{
+    if(acc.length&&noBreak.test(acc[acc.length-1]))acc[acc.length-1]+=' '+piece;else acc.push(piece);
+    return acc;
+  },[])).map(x=>x.trim()).filter(Boolean);
+}
+// Bullet list for the thesis sections. A point that starts with "Label: " shows the label in bold.
 function TesesList(items,color){
   if(!items||!items.length)return h('div',{style:{fontSize:12,color:'var(--muted)',fontStyle:'italic',padding:'4px 0'}},'Sem dados');
-  return h('ul',{style:{margin:0,paddingLeft:18,display:'flex',flexDirection:'column',gap:4}},
-    items.map((it,i)=>h('li',{key:i,style:{fontSize:13,color:color||'var(--text)'}},it))
+  return h('ul',{className:'tese-list'},
+    items.map((it,i)=>{
+      const m=typeof it==='string'&&/^([^:.]{3,60}):\s+(.+)$/s.exec(it);
+      return h('li',{key:i,style:{color:color||'var(--text)'}},
+        h('span',{className:'tese-dot',style:{background:color||'var(--accent)'}}),
+        h('span',null,m?h(React.Fragment,null,h('strong',null,m[1]+':'),' '+m[2]):it));
+    })
   );
 }
 // ── Teses: cartão "Dividends" (histórico anual FY: DPS, yield, payout) ──────────────
@@ -9674,7 +9696,7 @@ function TesesPage({pos,teses,qual}){
 
       h('div',{className:'card mb-4'},
         h(Shdr,{title:'1. A Tese em Poucas Palavras'}),
-        h('p',{style:{fontSize:14,lineHeight:1.6,marginTop:8,whiteSpace:'pre-wrap'}},t.thesis||'Por preencher.')
+        h('div',{style:{marginTop:8}},t.thesis?TesesList(thesisPoints(t.thesis)):h('p',{style:{fontSize:14,color:'var(--muted)'}},'Por preencher.'))
       ),
 
       h('div',{className:'card mb-4'},

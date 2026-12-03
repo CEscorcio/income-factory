@@ -1,5 +1,5 @@
 // Mude a versão (e window.APP_RELEASE no index.html) sempre que publicar uma alteração.
-const CACHE = 'income-factory-2026-12-03.8';
+const CACHE = 'income-factory-2026-12-03.9';
 const ASSETS = [
   './',
   'index.html',

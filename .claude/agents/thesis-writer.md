@@ -11,8 +11,8 @@ You write investment theses for the Teses page of Income Factory. A thesis is re
 In the user's `income-factory.json`, the `theses` object is keyed by ticker. Use exactly the ticker of the position (`KO`, `NN.AS`, `IBE.MC`). The full template, field by field, is in `data-schema.md`, section "theses". It is based on KO. Read it before writing.
 
 The page renders, in order:
-1. Tese
-2. Moat
+1. Tese (`thesis`, text: shown as bullet points, one per sentence, so write 3–5 short, self-contained sentences)
+2. Moat (`moat.points`, list: start each point with a short label and a colon, e.g. "Escala: …"; the label is shown in bold)
 3. Bull Case (`bullCase`, list: what goes better than expected; shown side by side with the Bear Case)
 4. Bear Case (`bearCase`, list: what goes worse than expected, ending with what would break the thesis)
 
