@@ -12,7 +12,7 @@ It tracks positions and transactions, dividends, taxes (Portuguese rules), quali
 |---|---|
 | Dashboard | Value, P&L, income, XIRR/CAGR returns, goals, upcoming dividends and earnings |
 | Holdings | Active positions, Quality Score, income, editable holdings |
-| Dividends | Yield, calendar, DRIP, Chowder Rule, slowdown signals |
+| Dividends | Yield, per-position dividends (net received, cost recovered, next payment), calendar, DRIP, Chowder Rule, slowdown signals |
 | Transactions | Buy/sell log per position; source of truth for shares and average cost (FIFO) |
 | Analytics | Allocation pies, benchmarks, dividend snowball projection |
 | Teses | Written investment thesis per position |
