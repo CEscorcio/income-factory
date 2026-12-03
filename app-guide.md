@@ -11,7 +11,7 @@ Single-file React app (`index.html`), installable as a PWA. Data lives in the br
 | **Dividends** | Yield per ticker, **Dividendos por Posição**, income per position, closed-position dividends, dividend calendar, **DRIP**, **Chowder Rule** and **Desaceleração** (slowdown) tables. |
 | **Transactions** | Full buy/sell log, with a Broker column. This is the source of truth for shares and average cost. |
 | **Analytics** | Allocation pies (asset, stock/ETF, currency, country, sector, broker), benchmarks and the **Dividend Snowball Projection**. |
-| **Teses** | Written investment thesis per active position, plus Factores / Sinais / Qualidade do Dividendo / Fundamentais blocks. |
+| **Teses** | Written investment thesis per active position, plus Factores / Sinais / Qualidade do Dividendo / Fundamentais blocks. The thesis text is shown as bullet points (one per sentence); list points that start with "Label:" show the label in bold. |
 | **Net Worth** (`patrimonio`) | PPR, Certificados de Aforro, term deposits, interest and the investments held outside the portfolio (`<owner>Investimentos` sections), by owner. |
 | **Tax** | Capital Gains (FIFO), Dividend Tax, Juros, Tax Harvesting, double-taxation refund, holding-period reduction, withholding by country, tax paid per year. |
 | **Config** | Tax rate, monthly capital, target yield, expenses, WHT-by-country table, EUR/USD (with the **BCE** button), **Cotações online**, import/export of `income-factory.json`. |
