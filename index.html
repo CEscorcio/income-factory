@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-03.6';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-03.7';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -4930,7 +4930,7 @@ const DonutChart=memo(function DonutChart({pos,cfg,compact=false,half=false}){
 // { earnings:{TICKER:{at,items}} }, `at` in ms.
 const FH_CACHE_KEY='if_fh';
 const FH_EARNINGS_TTL=24*3600e3;
-const FEED_HORIZON_DAYS=90;
+const FEED_HORIZON_DAYS=45;
 const MONTH_ABBR_PT=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 const isoDay=d=>d.toISOString().slice(0,10);
 const addDays=(d,n)=>new Date(d.getTime()+n*86400000);
@@ -5028,14 +5028,12 @@ function upcomingDividendEvents(pos,cfg,qualMap,today,days){
       return;
     }
     if(ev.length>=2){
-      const last=ev.slice(-5),pays=last.map(e=>new Date(payDate(e)));
-      const gaps=pays.slice(1).map((d,i)=>(d-pays[i])/86400000).sort((a,b)=>a-b);
-      const gap=gaps[Math.floor(gaps.length/2)];
-      if(gap>=20){
-        let next=new Date(pays[pays.length-1]);
-        while(isoDay(next)<today)next=addDays(next,gap);
-        const iso=isoDay(next);
-        if(iso<=end)out.push({date:iso,t:p.t,kind:'pay',amount:last[last.length-1].amount*p.n,cur,estimated:true});
+      // Estimated from the usual gap between payments; the ex-date from the usual pay − ex gap.
+      const nx=nextDividendOf(p,ev,today);
+      if(nx&&!nx.monthOnly){
+        const amount=nx.amount!=null?nx.amount*p.n:null;
+        if(nx.ex&&nx.ex>=today&&nx.ex<=end)out.push({date:nx.ex,t:p.t,kind:'ex',amount,cur,estimated:true});
+        if(nx.pay<=end)out.push({date:nx.pay,t:p.t,kind:'pay',amount,cur,estimated:true});
       }
       return;
     }
@@ -5072,7 +5070,7 @@ function FeedStatus({feed,label}){
     !status?.busy&&h('button',{className:'feed-btn',onClick:()=>refresh(true)},'Actualizar')
   );
 }
-function UpcomingEventsCard({pos,cfg,qual,feed}){
+function UpcomingEventsCard({pos,cfg,setCfg,qual,feed}){
   const[filter,setFilter]=useState('all');
   const today=isoDay(new Date());
   const events=useMemo(()=>{
@@ -5114,7 +5112,9 @@ function UpcomingEventsCard({pos,cfg,qual,feed}){
           h('div',{className:'feed-when'},e.monthOnly?(e.date.slice(0,7)===today.slice(0,7)?'este mês':'em '+MONTH_ABBR_PT[d.getUTCMonth()]):whenLabel(e.date,today)));
       }))),
     h('div',{className:'feed-foot'},
-      h('div',{className:'feed-note'},'Dividendos: datas do Alpha Vantage (Dividendos → Actualizar datas) ou estimadas.'),
+      h('div',{className:'feed-note feed-status'},
+        h('span',null,'Ex-dividendo e pagamento: datas do Alpha Vantage (acções dos EUA); sem datas, estimados.'),
+        setCfg&&h(DividendDatesButton,{pos,cfg,setCfg})),
       h(FeedStatus,{feed,label:'as datas de resultados'}))
   );
 }
@@ -5516,7 +5516,7 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
         ),
       h('div',{className:'dash-pair'},
         // Próximos eventos takes the height of the Net Worth card next to it; its list scrolls.
-        h(UpcomingEventsCard,{pos,cfg,qual,feed}),
+        h(UpcomingEventsCard,{pos,cfg,setCfg,qual,feed}),
         /* ── Net Worth Overview ── */
         (()=>{
           // PPR: latest non-null valorInvestido per product
