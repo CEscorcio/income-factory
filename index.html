@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-03';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-03.1';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -5643,8 +5643,8 @@ function QualityScoreTable({qual,pos}){
       h(DgCell,{key:'g5',q:m,field:'g5'}),
       h(DgCell,{key:'g10',q:m,field:'g10'}),
       numCell('py',m.py!=null?(m.py>=0.5&&m.py<=0.8?'var(--green)':m.py>0.8?'var(--red)':'var(--tier-ok)'):'var(--muted)',m.py!=null?(m.py*100).toFixed(1)+'%':'—'),
-      yieldCell(m.dy),
       chowderCell(m.chowder),
+      yieldCell(m.dy),
       numCell('yoc',yocCol,m.yoc!=null?(m.yoc*100).toFixed(2)+'%':'—'),
       badgeCell('buyback',yieldTier(m.buyback),m.buyback!=null?(m.buyback*100).toFixed(1)+'%':'—',m.buyback==null?'Dados insuficientes':m.buyback>0.08?'Acima de 8% — valor invulgarmente alto':'Escala do Shareholder Yield (score)'),
       badgeCell('sy',yieldTier(m.sy),m.sy!=null?(m.sy*100).toFixed(1)+'%':'—',m.sy==null?'Dados insuficientes':m.sy>0.08?'Acima de 8% — atenção a possível yield trap':'Escala do Shareholder Yield (score)'),
@@ -5691,7 +5691,7 @@ function QualityScoreTable({qual,pos}){
         h('thead',null,
           h('tr',null,
             // Headers of the right-aligned number columns are right-aligned too.
-            ['Ticker','Score','DivGr 1A','DivGr 3A','DivGr 5A','DivGr 10A','Payout %','Yield%','Chowder','YoC%','Buyback %','Sh.Yield%','EPS Gr%','Debt x','ROIC %','FCF %','Rev Gr%','Op Mar%'].map(x=>h('th',{key:x,style:['Payout %','YoC%','EPS Gr%','Debt x','ROIC %','FCF %','Rev Gr%','Op Mar%'].includes(x)?{textAlign:'right'}:undefined,title:x==='Sh.Yield%'?'Shareholder Yield':x==='Chowder'?'Chowder Rule: Yield + DivGr 5A (>12% cumpre)':undefined},x))
+            ['Ticker','Score','DivGr 1A','DivGr 3A','DivGr 5A','DivGr 10A','Payout %','Chowder','Yield%','YoC%','Buyback %','Sh.Yield%','EPS Gr%','Debt x','ROIC %','FCF %','Rev Gr%','Op Mar%'].map(x=>h('th',{key:x,style:['Payout %','YoC%','EPS Gr%','Debt x','ROIC %','FCF %','Rev Gr%','Op Mar%'].includes(x)?{textAlign:'right'}:undefined,title:x==='Sh.Yield%'?'Shareholder Yield':x==='Chowder'?'Chowder Rule: Yield + DivGr 5A (>12% cumpre)':undefined},x))
           )
         ),
         h('tbody',null,metricRows.map(({q,m})=>{
