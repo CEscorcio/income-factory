@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-02.4';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-03.9';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -376,11 +376,6 @@ a{color:var(--blue);text-decoration:none;}
 .info-tip::after{content:attr(data-tip);position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;padding:4px 8px;border-radius:6px;background:var(--s2);border:1px solid var(--border);color:var(--text);font-size:11px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .12s;z-index:20;}
 .info-tip:hover::after,.info-tip:focus::after{opacity:1;}
 .dash-pair{align-items:stretch;}
-.dash-donut-card{display:flex;flex-direction:column;}
-.dash-donut-fill{flex:1;position:relative;min-height:300px;}
-.dash-donut-abs{position:absolute;inset:0;}
-.dash-donut-abs>div,.dash-donut-abs>div>div{height:100%;min-height:0;}
-.dash-donut-abs svg{width:100% !important;height:100% !important;max-width:none !important;}
 .tese-top{display:grid;gap:18px;margin-top:16px;grid-template-columns:minmax(0,1fr);}
 @media(min-width:1100px){.tese-top.with-sig{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;}
   .tese-top.with-sig .tese-sig{border-left:1px dashed var(--border);padding-left:24px;}}
@@ -391,9 +386,9 @@ a{color:var(--blue);text-decoration:none;}
 tr.total-row,tfoot tr.total-row{background:transparent;border-top:2px solid var(--border);font-weight:700;}
 tr.total-row>td{border-top:2px solid var(--border);}
 .total-label{color:var(--text);font-weight:700;}
-/* Dashboard: Próximos eventos | Notícias da carteira (equal height, side by side from 900px). */
-.dash-feed{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);}
-@media(min-width:900px){.dash-feed{grid-template-columns:repeat(2,minmax(0,1fr));}}
+/* Dashboard Próximos eventos: as tall as the Net Worth card beside it; the list scrolls. */
+.feed-fill{flex:1;position:relative;min-height:300px;}
+.feed-fill>.feed-list,.feed-fill>.feed-empty{position:absolute;inset:0;overflow-y:auto;}
 .feed-card{display:flex;flex-direction:column;min-width:0;}
 .feed-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px;}
 .feed-chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;}
@@ -407,16 +402,35 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .feed-est{font-size:11px;color:var(--muted);font-style:italic;cursor:help;}
 .feed-detail{font-size:12px;color:var(--muted);margin-top:2px;}
 .feed-when{font-size:12px;color:var(--muted);white-space:nowrap;text-align:right;}
-.feed-news{padding:9px 0;border-bottom:1px solid var(--s2);min-width:0;}
-.feed-tick{font-size:11px;font-weight:700;color:var(--blue);}
-.feed-head{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;font-weight:600;color:var(--text);line-height:1.35;text-decoration:none;}
-.feed-head:hover{text-decoration:underline;}
 .feed-empty{font-size:13px;color:var(--muted);padding:16px 0;}
-.feed-more{align-self:flex-start;margin-top:10px;font-size:12px;color:var(--blue);background:none;border:none;cursor:pointer;padding:0;}
-.feed-foot{margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:4px;}
+.feed-foot{margin-top:auto;padding-top:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;}
 .feed-note{font-size:11px;color:var(--muted);}
 .feed-status{display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .feed-btn{font-size:11px;color:var(--text);background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:3px 10px;cursor:pointer;white-space:nowrap;}
+/* Dividends page: Dividendos por Posição. */
+.dst-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:10px;}
+.dst-bar .shdr-title{margin:0;}
+.dst-bar>div:first-child{margin-bottom:0;}
+.dst-hint{font-size:12px;color:var(--muted);flex:1 1 220px;}
+.dst-search{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--text);width:200px;max-width:100%;}
+.dst-table td,.dst-table th{text-align:right;white-space:nowrap;}
+.dst-th{cursor:pointer;user-select:none;vertical-align:middle;}
+.dst-hl{display:inline-flex;align-items:center;gap:6px;}
+.dst-th:not(:first-child) .dst-hl{justify-content:flex-end;}
+.dst-th .dst-hl>span:nth-child(2){display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.15;}
+.dst-arrow{font-size:9px;color:var(--muted);opacity:.45;letter-spacing:-2px;}
+.dst-arrow.on{opacity:1;color:var(--accent);letter-spacing:0;}
+.dst-sub{display:block;font-size:11px;font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0;}
+.dst-row{cursor:pointer;}
+.dst-row:hover td{background:var(--s2);}
+.dst-badge{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:1px 6px;border-radius:4px;border:1px solid var(--border);color:var(--muted);}
+.dst-badge.open{color:var(--green);border-color:var(--green);}
+.dst-name{display:flex;align-items:center;font-size:12px;color:var(--muted);margin-top:2px;}
+.dst-name-txt{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tese-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;}
+.tese-list>li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.55;}
+.tese-dot{flex:0 0 6px;width:6px;height:6px;border-radius:50%;margin-top:.55em;opacity:.85;}
+.tese-list strong{font-weight:700;color:var(--text);}
 /* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
@@ -3924,7 +3938,7 @@ function StockModal({ticker,pos,sold,income,qual,cfg,onClose}){
         h('div',null,...(cols=>isSold?pruneEmptySections(cols):cols)([
           SectionHead('Fiscalidade (IRS)'),
           SMRow('WHT tratado ('+country+')',fp(whtRate)),
-          isSold&&SMRow('Escalão de detenção',tierLabel),
+          isSold&&SMRow('Tempo de detenção',tierLabel),
           isSold&&SMRow('Taxa Mais-Valias PT',fp(cgRate)),
           ...sharesByTier.map(t=>SMRow('Acções '+t.label+' · mais-valias '+fp(t.rate),fn(t.n,2))),
           isSold&&SMRow('P&L realizado total',sym+fn(realizedPL),pnlColor(realizedPL)),
@@ -3970,7 +3984,7 @@ function StockModal({ticker,pos,sold,income,qual,cfg,onClose}){
                 h('th',{className:'text-right'},'Preço'),
                 h('th',{className:'text-right'},'Valor'),
                 h('th',{className:'text-right'},'Fee'),
-                h('th',{className:'text-right'},'Escalão de detenção'),
+                h('th',{className:'text-right'},'Tempo de detenção'),
                 h('th',{className:'text-right'},'Divs (est.)'),
                 h('th',{className:'text-right'},'P&L Realizado'),
               )),
@@ -3991,7 +4005,7 @@ function StockModal({ticker,pos,sold,income,qual,cfg,onClose}){
                     h('td',{style:{textAlign:'right',fontFamily:'var(--mono)',color:'var(--muted)'}},tx.fee?sym+fn(tx.fee):'—'),
                     h('td',{style:{textAlign:'right',fontFamily:'var(--mono)',whiteSpace:'nowrap'}},
                       tx.type==='buy'&&holdingYearsByBuy[index]!=null
-                        ?holdingYearsByBuy[index].toFixed(2)+' anos · '+holdingTierLabel(holdingYearsByBuy[index])
+                        ?holdingYearsByBuy[index].toFixed(2)+' anos '+holdingTierLabel(holdingYearsByBuy[index])
                         :'—'),
                     h('td',{style:{textAlign:'right',fontFamily:'var(--mono)',color:'var(--gold)'}},
                       tx.type==='buy'&&dividendByBuy[index]!=null?sym+fn(dividendByBuy[index]):'—'),
@@ -4747,7 +4761,7 @@ function App(){
       tab==='portfolio'&&h(Port,{pos:safePos,setPos,income:safeInc,qual:safeQual,setQual,cfg,sold:safeSold,setSold}),
       tab==='transactions'&&h(TransactionsPage,{cfg,pos:safePos,setPos,sold:safeSold,setSold,income:safeInc,qual:safeQual,setQual}),
       tab==='config'&&h(Conf,{wealth,cfg,setCfg,pos:safePos,setPos,sold:safeSold,setSold,income:safeInc,qual:safeQual,setQual,onReset:handleReset,exportCSV,importData,exportData}),
-      tab==='dividendos'&&h(DividendosPage,{pos:safePos,income:safeInc,qual:safeQual,sold:safeSold,cfg,setCfg}),
+      tab==='dividendos'&&h(DividendosPage,{pos:safePos,income:safeInc,qual:safeQual,sold:safeSold,cfg,setCfg,teses}),
       tab==='analytics'&&h(AnalyticsPage,{pos:safePos,qual:safeQual,income:safeInc,sold:safeSold,cfg,wealth}),
       tab==='teses'&&h(TesesPage,{pos:safePos,teses,qual:safeQual}),
       tab==='patrimonio'&&h(PatrimonioPage,{wealth,pos:safePos,cfg}),
@@ -4914,22 +4928,20 @@ const DonutChart=memo(function DonutChart({pos,cfg,compact=false,half=false}){
 });
 
 
-// ── Dashboard: upcoming events and portfolio news ───────────────────────────
-// Earnings dates and news come from Finnhub (free plan: US listings only). They are a
-// cache, not portfolio data, so they live in localStorage (if_fh) and never in the data
-// file: { earnings:{TICKER:{at,items}}, news:{TICKER:{at,items}} }, `at` in ms.
+// ── Dashboard: upcoming events ──────────────────────────────────────────────
+// Earnings dates come from Finnhub (free plan: US listings only). They are a cache, not
+// portfolio data, so they live in localStorage (if_fh) and never in the data file:
+// { earnings:{TICKER:{at,items}} }, `at` in ms.
 const FH_CACHE_KEY='if_fh';
 const FH_EARNINGS_TTL=24*3600e3;
-const FH_NEWS_TTL=3*3600e3;
-const FEED_HORIZON_DAYS=90;
+const FEED_HORIZON_DAYS=45;
 const MONTH_ABBR_PT=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 const isoDay=d=>d.toISOString().slice(0,10);
 const addDays=(d,n)=>new Date(d.getTime()+n*86400000);
 const isIsoDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'');
-const safeUrl=u=>/^https?:\/\//i.test(String(u||''))?String(u):null;
 function readFhCache(){
-  try{const c=JSON.parse(localStorage.getItem(FH_CACHE_KEY)||'{}');return{earnings:c.earnings||{},news:c.news||{}};}
-  catch(e){return{earnings:{},news:{}};}
+  try{const c=JSON.parse(localStorage.getItem(FH_CACHE_KEY)||'{}');return{earnings:c.earnings||{}};}
+  catch(e){return{earnings:{}};}
 }
 function writeFhCache(c){try{localStorage.setItem(FH_CACHE_KEY,JSON.stringify(c));}catch(e){/* cache only */}}
 // Active positions listed in the US, with the symbol Finnhub knows them by.
@@ -4956,14 +4968,7 @@ function parseEarnings(json){
     q:Number.isInteger(e.quarter)?e.quarter:null,y:Number.isInteger(e.year)?e.year:null,
   })).sort((a,b)=>a.date.localeCompare(b.date));
 }
-function parseNews(json){
-  return(Array.isArray(json)?json:[]).filter(n=>n&&n.headline&&safeUrl(n.url)&&Number.isFinite(n.datetime))
-    .sort((a,b)=>b.datetime-a.datetime).slice(0,5).map(n=>({
-      at:n.datetime*1000,url:safeUrl(n.url),headline:String(n.headline).slice(0,300),
-      source:String(n.source||'').slice(0,60),summary:String(n.summary||'').slice(0,500),
-    }));
-}
-// Loads earnings dates and news for the US positions whose cache is stale, one request
+// Loads earnings dates for the US positions whose cache is stale, one request
 // at a time at Finnhub's pace. Leaving the page stops it; what was loaded is kept.
 function useFinnhubFeed(pos,cfg){
   const[cache,setCache]=useState(readFhCache);
@@ -4980,8 +4985,7 @@ function useFinnhubFeed(pos,cfg){
     const c=readFhCache(),now=Date.now();
     const jobs=[];
     tickers.forEach(x=>{
-      if(force||!(now-(c.earnings[x.t]?.at||0)<FH_EARNINGS_TTL))jobs.push({kind:'earnings',...x});
-      if(force||!(now-(c.news[x.t]?.at||0)<FH_NEWS_TTL))jobs.push({kind:'news',...x});
+      if(force||!(now-(c.earnings[x.t]?.at||0)<FH_EARNINGS_TTL))jobs.push(x);
     });
     if(!jobs.length){setStatus(null);return;}
     const today=new Date();
@@ -4990,15 +4994,10 @@ function useFinnhubFeed(pos,cfg){
       setStatus({busy:true,done:i,total:jobs.length});
       const j=jobs[i];
       try{
-        if(j.kind==='earnings'){
-          const json=await finnhubGet(`calendar/earnings?from=${isoDay(today)}&to=${isoDay(addDays(today,FEED_HORIZON_DAYS+30))}&symbol=${enc(j.symbol)}`,key);
-          c.earnings[j.t]={at:Date.now(),items:parseEarnings(json)};
-        }else{
-          const json=await finnhubGet(`company-news?symbol=${enc(j.symbol)}&from=${isoDay(addDays(today,-7))}&to=${isoDay(today)}`,key);
-          c.news[j.t]={at:Date.now(),items:parseNews(json)};
-        }
+        const json=await finnhubGet(`calendar/earnings?from=${isoDay(today)}&to=${isoDay(addDays(today,FEED_HORIZON_DAYS+30))}&symbol=${enc(j.symbol)}`,key);
+        c.earnings[j.t]={at:Date.now(),items:parseEarnings(json)};
         writeFhCache(c);
-        if(run.current===id)setCache({earnings:{...c.earnings},news:{...c.news}});
+        if(run.current===id)setCache({earnings:{...c.earnings}});
       }catch(e){
         if(run.current===id)setStatus({error:maskKey(e.message||'Erro ao contactar o Finnhub.',key)});
         return;
@@ -5014,12 +5013,6 @@ const daysUntil=(iso,today)=>Math.round((new Date(iso)-new Date(today))/86400000
 function whenLabel(iso,today){
   const d=daysUntil(iso,today);
   return d<=0?'hoje':d===1?'amanhã':'em '+d+' dias';
-}
-function agoLabel(ms){
-  const m=Math.max(0,Math.round((Date.now()-ms)/60000));
-  if(m<60)return'há '+m+' min';
-  const hrs=Math.round(m/60);
-  return hrs<24?'há '+hrs+' h':'há '+Math.round(hrs/24)+(Math.round(hrs/24)===1?' dia':' dias');
 }
 // Dividend events in the next `days`: the dates declared in cfg.dividendEvents (Alpha
 // Vantage); otherwise the next payment estimated from the usual gap between the last
@@ -5039,14 +5032,12 @@ function upcomingDividendEvents(pos,cfg,qualMap,today,days){
       return;
     }
     if(ev.length>=2){
-      const last=ev.slice(-5),pays=last.map(e=>new Date(payDate(e)));
-      const gaps=pays.slice(1).map((d,i)=>(d-pays[i])/86400000).sort((a,b)=>a-b);
-      const gap=gaps[Math.floor(gaps.length/2)];
-      if(gap>=20){
-        let next=new Date(pays[pays.length-1]);
-        while(isoDay(next)<today)next=addDays(next,gap);
-        const iso=isoDay(next);
-        if(iso<=end)out.push({date:iso,t:p.t,kind:'pay',amount:last[last.length-1].amount*p.n,cur,estimated:true});
+      // Estimated from the usual gap between payments; the ex-date from the usual pay − ex gap.
+      const nx=nextDividendOf(p,ev,today);
+      if(nx&&!nx.monthOnly){
+        const amount=nx.amount!=null?nx.amount*p.n:null;
+        if(nx.ex&&nx.ex>=today&&nx.ex<=end)out.push({date:nx.ex,t:p.t,kind:'ex',amount,cur,estimated:true});
+        if(nx.pay<=end)out.push({date:nx.pay,t:p.t,kind:'pay',amount,cur,estimated:true});
       }
       return;
     }
@@ -5073,19 +5064,18 @@ const FEED_KINDS={
 };
 const EARN_HOUR={bmo:'antes da abertura',amc:'após o fecho',dmh:'durante a sessão'};
 function FeedStatus({feed,label}){
-  const{status,hasKey,refresh,tickers}=feed;
+  const{status,hasKey,refresh}=feed;
   if(!hasKey)return h('div',{className:'feed-note'},'Para ver '+label+', adicione a chave gratuita do Finnhub em Config → Cotações online.');
   return h('div',{className:'feed-note feed-status'},
     h('span',{style:status?.error?{color:'var(--red)'}:null},
       status?.busy?'A actualizar… '+status.done+'/'+status.total
       :status?.error?status.error
-      :'Finnhub · '+tickers.length+' acções dos EUA (o plano grátis não cobre outras bolsas)'),
-    !status?.busy&&h('button',{className:'feed-btn',onClick:()=>refresh(true)},'Actualizar')
+      :''),
+    !status?.busy&&h('button',{className:'feed-btn',title:'Datas de resultados (Finnhub)',onClick:()=>refresh(true)},'Actualizar resultados')
   );
 }
-function UpcomingEventsCard({pos,cfg,qual,feed}){
+function UpcomingEventsCard({pos,cfg,setCfg,qual,feed}){
   const[filter,setFilter]=useState('all');
-  const[all,setAll]=useState(false);
   const today=isoDay(new Date());
   const events=useMemo(()=>{
     const qm=buildQualMap(qual||[]);
@@ -5098,14 +5088,13 @@ function UpcomingEventsCard({pos,cfg,qual,feed}){
     const order={earn:0,ex:1,pay:2};
     return[...div,...earn].sort((a,b)=>a.date.localeCompare(b.date)||order[a.kind]-order[b.kind]||a.t.localeCompare(b.t));
   },[pos,cfg,qual,feed.cache,feed.tickers,today]);
-  const shown=events.filter(e=>filter==='all'||(filter==='earn'?e.kind==='earn':e.kind!=='earn'));
-  const LIMIT=10;
-  const rows=all?shown:shown.slice(0,LIMIT);
+  const rows=events.filter(e=>filter==='all'||(filter==='earn'?e.kind==='earn':e.kind!=='earn'));
   return h('div',{className:'card feed-card'},
     h(Shdr,{title:'Próximos eventos',hint:'próximos '+FEED_HORIZON_DAYS+' dias'}),
     h('div',{className:'feed-chips'},
       [['all','Todos'],['div','Dividendos'],['earn','Resultados']].map(([k,l])=>
-        h('button',{key:k,className:'feed-chip'+(filter===k?' on':''),onClick:()=>{setFilter(k);setAll(false);}},l))),
+        h('button',{key:k,className:'feed-chip'+(filter===k?' on':''),onClick:()=>setFilter(k)},l))),
+    h('div',{className:'feed-fill'},
     rows.length===0
       ?h('div',{className:'feed-empty'},filter==='earn'&&!feed.hasKey?'Sem chave do Finnhub.':'Sem eventos nos próximos '+FEED_HORIZON_DAYS+' dias.')
       :h('div',{className:'feed-list'},rows.map((e,i)=>{
@@ -5125,45 +5114,12 @@ function UpcomingEventsCard({pos,cfg,qual,feed}){
               e.estimated&&h('span',{className:'feed-est',title:e.monthOnly?'Mês habitual de pagamento; sem data conhecida':'Estimado a partir do intervalo entre os últimos pagamentos'},'estimado')),
             detail&&h('div',{className:'feed-detail'},detail)),
           h('div',{className:'feed-when'},e.monthOnly?(e.date.slice(0,7)===today.slice(0,7)?'este mês':'em '+MONTH_ABBR_PT[d.getUTCMonth()]):whenLabel(e.date,today)));
-      })),
-    shown.length>LIMIT&&h('button',{className:'feed-more',onClick:()=>setAll(v=>!v)},all?'Mostrar menos':'Mostrar todos ('+shown.length+')'),
+      }))),
     h('div',{className:'feed-foot'},
-      h('div',{className:'feed-note'},'Dividendos: datas do Alpha Vantage (Dividendos → Actualizar datas) ou estimadas.'),
+      setCfg&&h(DividendDatesButton,{pos,cfg,setCfg}),
       h(FeedStatus,{feed,label:'as datas de resultados'}))
   );
 }
-function PortfolioNewsCard({feed}){
-  const[sel,setSel]=useState('all');
-  const[all,setAll]=useState(false);
-  const items=useMemo(()=>{
-    const byUrl=new Map();
-    feed.tickers.forEach(x=>(feed.cache.news[x.t]?.items||[]).forEach(n=>{
-      const cur=byUrl.get(n.url);
-      if(cur){if(!cur.tickers.includes(x.t))cur.tickers.push(x.t);}
-      else byUrl.set(n.url,{...n,tickers:[x.t]});
-    }));
-    return[...byUrl.values()].sort((a,b)=>b.at-a.at);
-  },[feed.cache,feed.tickers]);
-  const withNews=[...new Set(items.flatMap(n=>n.tickers))].sort();
-  const shown=sel==='all'?items:items.filter(n=>n.tickers.includes(sel));
-  const LIMIT=8;
-  const rows=all?shown:shown.slice(0,LIMIT);
-  return h('div',{className:'card feed-card'},
-    h(Shdr,{title:'Notícias da carteira',hint:'últimos 7 dias'}),
-    withNews.length>1&&h('div',{className:'feed-chips'},
-      ['all',...withNews].map(t=>h('button',{key:t,className:'feed-chip'+(sel===t?' on':''),onClick:()=>{setSel(t);setAll(false);}},t==='all'?'Todas':t))),
-    rows.length===0
-      ?h('div',{className:'feed-empty'},feed.hasKey?(feed.status?.busy?'A carregar notícias…':'Sem notícias nos últimos 7 dias.'):'Sem chave do Finnhub.')
-      :h('div',{className:'feed-list'},rows.map(n=>h('div',{key:n.url,className:'feed-news'},
-        h('div',{style:{display:'flex',gap:6,flexWrap:'wrap',marginBottom:3}},
-          n.tickers.slice(0,4).map(t=>h(TickerLink,{key:t,t,className:'feed-tick'}))),
-        h('a',{className:'feed-head',href:n.url,target:'_blank',rel:'noopener noreferrer',title:n.summary||n.headline},n.headline),
-        h('div',{className:'feed-detail'},[n.source,agoLabel(n.at)].filter(Boolean).join(' · '))))),
-    shown.length>LIMIT&&h('button',{className:'feed-more',onClick:()=>setAll(v=>!v)},all?'Mostrar menos':'Mostrar mais ('+shown.length+')'),
-    h('div',{className:'feed-foot'},h(FeedStatus,{feed,label:'notícias'}))
-  );
-}
-
 // Dashboard watchlist: every active position with current price, average price and the
 // difference between them, in the position's currency. Sorted worst to best (Δ vs average).
 function PriceWatchlist({pos,cfg}){
@@ -5561,11 +5517,8 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
           })()
         ),
       h('div',{className:'dash-pair'},
-        // The donut fills whatever height the Net Worth card next to it has.
-        h('div',{className:'card dash-donut-card'},
-          h(Shdr,{title:'Alocação por Posição'}),
-          h('div',{className:'dash-donut-fill'},h('div',{className:'dash-donut-abs'},h(DonutChart,{pos,cfg,half:true})))
-        ),
+        // Próximos eventos takes the height of the Net Worth card next to it; its list scrolls.
+        h(UpcomingEventsCard,{pos,cfg,setCfg,qual,feed}),
         /* ── Net Worth Overview ── */
         (()=>{
           // PPR: latest non-null valorInvestido per product
@@ -5626,10 +5579,6 @@ function Dash({pos,qual,income,sold,cfg,setCfg,wealth}){
      ),
      h(PriceWatchlist,{pos,cfg})
     ),
-    /* Upcoming dividends and earnings | portfolio news */
-    h('div',{className:'dash-feed mb-4'},
-      h(UpcomingEventsCard,{pos,cfg,qual,feed}),
-      h(PortfolioNewsCard,{feed}))
   );
 }
 
@@ -5716,8 +5665,8 @@ function QualityScoreTable({qual,pos}){
       h(DgCell,{key:'g5',q:m,field:'g5'}),
       h(DgCell,{key:'g10',q:m,field:'g10'}),
       numCell('py',m.py!=null?(m.py>=0.5&&m.py<=0.8?'var(--green)':m.py>0.8?'var(--red)':'var(--tier-ok)'):'var(--muted)',m.py!=null?(m.py*100).toFixed(1)+'%':'—'),
-      yieldCell(m.dy),
       chowderCell(m.chowder),
+      yieldCell(m.dy),
       numCell('yoc',yocCol,m.yoc!=null?(m.yoc*100).toFixed(2)+'%':'—'),
       badgeCell('buyback',yieldTier(m.buyback),m.buyback!=null?(m.buyback*100).toFixed(1)+'%':'—',m.buyback==null?'Dados insuficientes':m.buyback>0.08?'Acima de 8% — valor invulgarmente alto':'Escala do Shareholder Yield (score)'),
       badgeCell('sy',yieldTier(m.sy),m.sy!=null?(m.sy*100).toFixed(1)+'%':'—',m.sy==null?'Dados insuficientes':m.sy>0.08?'Acima de 8% — atenção a possível yield trap':'Escala do Shareholder Yield (score)'),
@@ -5763,7 +5712,8 @@ function QualityScoreTable({qual,pos}){
       h('table',null,
         h('thead',null,
           h('tr',null,
-            ['Ticker','Score','DivGr 1A','DivGr 3A','DivGr 5A','DivGr 10A','Payout %','Yield%','Chowder','YoC%','Buyback %','Sh.Yield%','EPS Gr%','Debt x','ROIC %','FCF %','Rev Gr%','Op Mar%'].map(x=>h('th',{key:x,title:x==='Sh.Yield%'?'Shareholder Yield':x==='Chowder'?'Chowder Rule: Yield + DivGr 5A (>12% cumpre)':undefined},x))
+            // Headers of the right-aligned number columns are right-aligned too.
+            ['Ticker','Score','DivGr 1A','DivGr 3A','DivGr 5A','DivGr 10A','Payout %','Chowder','Yield%','YoC%','Buyback %','Sh.Yield%','EPS Gr%','Debt x','ROIC %','FCF %','Rev Gr%','Op Mar%'].map(x=>h('th',{key:x,style:['Payout %','YoC%','EPS Gr%','Debt x','ROIC %','FCF %','Rev Gr%','Op Mar%'].includes(x)?{textAlign:'right'}:undefined,title:x==='Sh.Yield%'?'Shareholder Yield':x==='Chowder'?'Chowder Rule: Yield + DivGr 5A (>12% cumpre)':undefined},x))
           )
         ),
         h('tbody',null,metricRows.map(({q,m})=>{
@@ -8706,9 +8656,8 @@ function DecelerationCard({pos,qualMap}){
       const rows=[...slowing.slice(0,DECEL_ROWS),...all.filter(x=>x.g1>=x.g5).slice(0,Math.max(0,DECEL_ROWS-slowing.length))];
       if(!slowing.length)return null;
       const maxG=Math.max(...rows.map(x=>Math.max(x.g1,x.g5)),.01);
-      const extra=rows.length-Math.min(slowing.length,DECEL_ROWS);
       return h('div',{className:'card',style:{height:'100%'}},
-        h(Shdr,{title:'Desaceleração',hint:'1Y DGR abaixo do 5Y DGR — '+Math.min(slowing.length,DECEL_ROWS)+' a desacelerar'+(extra?' · '+extra+' a acelerar':'')}),
+        h(Shdr,{title:'Desaceleração',hint:'1Y DGR abaixo do 5Y DGR'}),
         h('div',{style:{display:'flex',gap:14,flexWrap:'wrap',fontSize:11,color:'var(--muted)',marginBottom:6}},
           h('span',null,h('span',{style:{display:'inline-block',width:14,height:6,borderRadius:3,background:'var(--blue)',opacity:.45,marginRight:5}}),'5Y (referência)'),
           ...[['var(--red)','1Y < ⅓ do 5Y'],['var(--tier-warn)','⅓–⅔'],['var(--tier-ok)','⅔–1×'],['var(--green)','a acelerar']].map(([c,l])=>
@@ -8743,7 +8692,189 @@ function DecelerationCard({pos,qualMap}){
       );
 }
 
-function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
+// ── Dividends page: Dividendos por Posição ─────────────────────────────────
+// One row per ticker (open positions and tickers sold in full). Money columns are net of
+// tax: each dividend loses max(WHT of the country, cfg.taxRate), as in the Avg Yield card.
+const DIV_FREQ_LABEL={12:'mensal',4:'trimestral',2:'semestral',1:'anual'};
+// Next payment of a position: a declared date from cfg.dividendEvents, else the last payment
+// plus the usual gap (ex-date moved by the usual pay−ex gap), else the next divMonths month.
+function nextDividendOf(p,events,today){
+  const ev=events||[];
+  const declared=ev.filter(e=>payDate(e)>=today).sort((a,b)=>payDate(a).localeCompare(payDate(b)))[0];
+  if(declared)return{pay:payDate(declared),ex:declared.ex,amount:declared.amount,estimated:false};
+  if(ev.length>=2){
+    const last=ev.slice(-5),pays=last.map(e=>new Date(payDate(e)));
+    const gaps=pays.slice(1).map((d,i)=>(d-pays[i])/86400000).sort((a,b)=>a-b);
+    const gap=gaps[Math.floor(gaps.length/2)];
+    if(gap>=20){
+      let next=new Date(pays[pays.length-1]);
+      while(isoDay(next)<today)next=addDays(next,gap);
+      const lags=last.filter(e=>e.pay).map(e=>(new Date(e.pay)-new Date(e.ex))/86400000).sort((a,b)=>a-b);
+      const lag=lags.length?lags[Math.floor(lags.length/2)]:null;
+      return{pay:isoDay(next),ex:lag!=null?isoDay(addDays(next,-lag)):null,amount:last[last.length-1].amount,estimated:true};
+    }
+  }
+  const months=paymentMonthsFor(p,ev,today);
+  if(!months.length)return null;
+  const t0=new Date(today);
+  for(let k=0;k<=12;k++){
+    const y=t0.getUTCFullYear()+Math.floor((t0.getUTCMonth()+k)/12),mo=(t0.getUTCMonth()+k)%12+1;
+    if(months.includes(mo)&&(k>0||t0.getUTCDate()<=20))
+      return{pay:y+'-'+String(mo).padStart(2,'0')+'-15',ex:null,amount:null,estimated:true,monthOnly:true};
+  }
+  return null;
+}
+function buildDividendSummaryRows({pos,sold,income,qualMap,cfg,teses}){
+  const today=isoDay(new Date());
+  const fx=cfg?.fxEurUsd||1.08;
+  const fxL=makeFxLookup(cfg);
+  const ptRate=cfg?.taxRate??0.28;
+  const effRate=country=>Math.max(ptRate,whtRateForCountry(cfg,country||'🌐'));
+  const nameOf=p=>p.name||teses?.[p.t]?.name||teses?.[normTicker(p.t)]?.name||'';
+  // Net dividends received, in the position's currency and in EUR (USD at each year's ECB average).
+  const received=(t,cat,rate)=>{
+    const byYear=incomeByYear(income,t)||{};
+    let local=0,eur=0;
+    Object.entries(byYear).forEach(([y,v])=>{
+      if(!(v>0)||!(YEARS.includes(y)||YEARS.includes(parseInt(y))))return;
+      const net=v*(1-rate);
+      local+=net;eur+=cat==='USD'?net/fxL.avg(String(y)):net;
+    });
+    return{local,eur};
+  };
+  const buyCost=p=>{
+    if(!p.transactions||!p.transactions.length)return(p.n||0)*(p.av||getAv(p));
+    return fifoEngine(p.transactions).lots.reduce((s,l)=>s+l.n*l.price,0);
+  };
+  const rows=[];
+  const held=new Set();
+  (pos||[]).filter(p=>p.t&&p.n>0&&hasDividend(p,qualMap,income)).forEach(p=>{
+    held.add(p.t);
+    const q=getQual(qualMap,p.t)||{};
+    const rate=effRate(p.country);
+    const usd=p.cat==='USD',toEur=v=>usd?v/fx:v;
+    const rec=received(p.t,p.cat,rate);
+    const cost=buyCost(p),av=getAv(p);
+    const events=cfg?.dividendEvents?.[p.t]?.events;
+    // Payments per year: the configured months, else those seen in the last 12 months of dates.
+    const freq=[...new Set((p.divMonths||[]).filter(m=>Number.isInteger(m)&&m>=1&&m<=12))].length||paymentMonthsFor(p,events,today).length||null;
+    const next=nextDividendOf(p,events,today);
+    const dy=q.dy>0?q.dy:null;
+    // Per share: the declared/last paid amount, else the current yield split by frequency.
+    const perShare=next?.amount??(dy&&p.cv>0&&freq?dy*p.cv/freq:null);
+    rows.push({t:p.t,name:nameOf(p),country:p.country,open:true,sym:usd?'$':'€',
+      net:rec.eur,yoc:dy&&av>0&&p.cv>0?dy*p.cv/av:null,dy,recup:cost>0?rec.local/cost:null,
+      perShare,perShareEst:next?.amount==null,freq,g5:q.g5??null,
+      proj:dy&&p.cv>0?toEur(dy*p.n*p.cv)*(1-rate):null,
+      nextAmt:perShare!=null?toEur(perShare*p.n)*(1-rate):null,next});
+  });
+  // Tickers no longer held: their dividends and buy cost, summed over every sold record.
+  const closed={};
+  (sold||[]).forEach(p=>{
+    if(!p.t||held.has(p.t))return;
+    const c=closed[p.t]||(closed[p.t]={p,cost:0});
+    c.cost+=p.transactions&&p.transactions.length?buyCost(p):getSoldSummary(p).costBasis;
+  });
+  Object.values(closed).forEach(({p,cost})=>{
+    const rate=effRate(p.country);
+    const rec=received(p.t,p.cat,rate);
+    if(!(rec.local>0))return;
+    rows.push({t:p.t,name:nameOf(p),country:p.country,open:false,sym:p.cat==='USD'?'$':'€',
+      net:rec.eur,yoc:null,dy:null,recup:cost>0?rec.local/cost:null,perShare:null,freq:null,
+      g5:getQual(qualMap,p.t)?.g5??null,proj:null,nextAmt:null,next:null});
+  });
+  return rows;
+}
+const DST_COLS=[
+  {k:'net',label:'Líquido',tip:'Dividendos recebidos desde sempre, depois de impostos (retenção do país ou taxa PT, a maior), em €. USD ao câmbio médio BCE de cada ano.'},
+  {k:'yoc',label:'Yield',sub:'sobre o custo',tip:'Yield on cost: dividendo anual actual (yield × preço) ÷ preço médio de compra. Bruto.'},
+  {k:'dy',label:'Yield',tip:'Dividend yield actual (Quality Score). Bruto.'},
+  {k:'recup',label:'Recup.',tip:'Capital recuperado: dividendos líquidos recebidos ÷ total investido em compras, na moeda da posição.'},
+  {k:'g5',label:'DGR 5Y',tip:'Crescimento anual do dividendo nos últimos 5 anos (Quality Score).'},
+  {k:'perShare',label:'Dividendo',sub:'por acção',tip:'Último dividendo por acção declarado ou pago (datas do Alpha Vantage). Sem datas: yield × preço ÷ pagamentos por ano (~ = estimado).'},
+  {k:'proj',label:'Proj.',tip:'Dividendo anual projectado em €, líquido: yield × acções × preço, menos impostos.'},
+  {k:'nextAmt',label:'Próx. Pag.',tip:'Valor líquido do próximo pagamento em €: dividendo por acção × acções, menos impostos.'},
+  {k:'nextDate',label:'Data Pag.',tip:'Data do próximo pagamento e data ex-dividendo. ~ = estimada pelo intervalo habitual ou pelos meses de pagamento.'},
+];
+function DividendSummaryTable({pos,sold,income,qual,cfg,teses}){
+  const[filter,setFilter]=useState('all');
+  const[query,setQuery]=useState('');
+  const[sort,setSort]=useState({k:'net',dir:'desc'});
+  const openTicker=useContext(TickerCtx);
+  const qualMap=useMemo(()=>buildQualMap(qual),[qual]);
+  const rows=useMemo(()=>buildDividendSummaryRows({pos,sold,income,qualMap,cfg,teses}),[pos,sold,income,qualMap,cfg,teses]);
+  const ql=query.trim().toLowerCase();
+  const val=(r,k)=>k==='nextDate'?(r.next?.pay||null):k==='ticker'?r.t:r[k];
+  const shown=rows
+    .filter(r=>filter==='all'||(filter==='open'?r.open:!r.open))
+    .filter(r=>!ql||r.t.toLowerCase().includes(ql)||r.name.toLowerCase().includes(ql))
+    .sort((a,b)=>{
+      const va=val(a,sort.k),vb=val(b,sort.k);
+      if(va==null&&vb==null)return a.t.localeCompare(b.t);
+      if(va==null)return 1;if(vb==null)return-1;
+      const c=typeof va==='string'?va.localeCompare(vb):va-vb;
+      return(sort.dir==='asc'?c:-c)||a.t.localeCompare(b.t);
+    });
+  const clickSort=k=>setSort(s=>s.k===k?{k,dir:s.dir==='desc'?'asc':'desc'}:{k,dir:k==='ticker'||k==='nextDate'?'asc':'desc'});
+  const arrow=k=>h('span',{className:'dst-arrow'+(sort.k===k?' on':'')},sort.k===k?(sort.dir==='desc'?'▼':'▲'):'▲▼');
+  const pct=(v,d)=>v==null?'—':fn(v*100,d??2)+'%';
+  const ddmm=iso=>iso?iso.slice(8,10).replace(/^0/,'')+'/'+iso.slice(5,7):'';
+  const g5Col=v=>v==null?'var(--muted)':v>=0.08?'var(--green)':v>=0.04?'var(--tier-ok)':v>=0?'var(--tier-warn)':'var(--red)';
+  const tot=k=>shown.reduce((s,r)=>s+(r[k]||0),0);
+  const counts={all:rows.length,open:rows.filter(r=>r.open).length,closed:rows.filter(r=>!r.open).length};
+  return h('div',{className:'mb-4'},
+    h('div',{className:'dst-bar'},
+      h(Shdr,{title:'Dividendos por Posição',noRule:true}),
+      h('div',{style:{display:'flex',gap:6}},
+        [['all','Todas'],['open','Abertas'],['closed','Fechadas']].map(([k,l])=>
+          h('button',{key:k,className:'fb'+(filter===k?' on':''),onClick:()=>setFilter(k)},l+' ('+counts[k]+')'))),
+      h('span',{className:'dst-hint'},'Clica numa linha para ver o detalhe · o cabeçalho ordena'),
+      h('input',{className:'dst-search',type:'search',placeholder:'Pesquisar…',value:query,onChange:e=>setQuery(e.target.value),'aria-label':'Pesquisar ticker ou nome'})),
+    h('div',{className:'card-table sticky-head dst-table'},
+      h('table',null,
+        h('thead',null,h('tr',null,
+          h('th',{className:'dst-th',style:{textAlign:'left'},onClick:()=>clickSort('ticker')},h('span',{className:'dst-hl'},'Ticker',arrow('ticker'))),
+          ...DST_COLS.map(c=>h('th',{key:c.k,className:'dst-th',onClick:()=>clickSort(c.k)},
+            h('span',{className:'dst-hl'},
+              h('span',{onClick:e=>e.stopPropagation()},h(InfoTooltip,{text:c.tip,side:'left'})),
+              h('span',null,c.label,c.sub&&h('span',{className:'dst-sub'},c.sub)),arrow(c.k))))
+        )),
+        h('tbody',null,
+          shown.length===0&&h('tr',null,h('td',{colSpan:DST_COLS.length+1,style:{textAlign:'center',color:'var(--muted)',padding:16}},'Sem resultados.')),
+          ...shown.map(r=>h('tr',{key:r.t,className:'dst-row',onClick:()=>openTicker(r.t)},
+            h('td',{style:{textAlign:'left'}},
+              h('div',{style:{display:'flex',alignItems:'center',gap:8}},
+                h('span',{style:{fontWeight:700,color:'var(--text)'}},r.t),
+                h('span',{className:'dst-badge'+(r.open?' open':'')},r.open?'Aberta':'Fechada')),
+              h('div',{className:'dst-name'},r.name&&h('span',{className:'dst-name-txt'},r.name),r.country&&h('span',{style:{marginLeft:r.name?6:0}},r.country))),
+            h('td',{style:{color:'var(--green)',fontWeight:700}},r.net>0?'+€'+fn(r.net):'—'),
+            h('td',null,pct(r.yoc)),
+            h('td',null,pct(r.dy)),
+            h('td',null,pct(r.recup)),
+            h('td',{style:{color:g5Col(r.g5),fontWeight:600}},r.g5==null?'—':(r.g5>=0?'+':'')+pct(r.g5)),
+            h('td',null,r.perShare==null?'—':h(React.Fragment,null,
+              h('div',{style:{fontWeight:700,color:'var(--text)'}},(r.perShareEst?'~':'')+r.sym+fn(r.perShare,3)),
+              r.freq&&h('div',{className:'dst-sub'},DIV_FREQ_LABEL[r.freq]||r.freq+'×/ano'))),
+            h('td',{style:{color:'var(--green)',fontWeight:700}},r.proj!=null?'€'+fn(r.proj):'—'),
+            h('td',{style:{color:'var(--green)',fontWeight:700}},r.nextAmt!=null?'€'+fn(r.nextAmt):'—'),
+            h('td',null,!r.next?'—':h(React.Fragment,null,
+              h('div',{style:{fontWeight:700,color:'var(--text)'},title:r.next.estimated?'Data estimada':undefined},
+                r.next.monthOnly?'~'+MONTH_ABBR_PT[parseInt(r.next.pay.slice(5,7))-1]:(r.next.estimated?'~':'')+ddmm(r.next.pay)),
+              r.next.ex&&h('div',{className:'dst-sub'},'ex-div: '+(r.next.estimated?'~':'')+ddmm(r.next.ex))))
+          ))
+        ),
+        shown.length>0&&h('tfoot',null,h('tr',{className:'total-row'},
+          h('td',{className:'total-label',style:{textAlign:'left'}},'TOTAL'),
+          h('td',{style:{color:'var(--green)'}},'+€'+fn(tot('net'))),
+          h('td'),h('td'),h('td'),h('td'),h('td'),
+          h('td',{style:{color:'var(--green)'}},'€'+fn(tot('proj'))),
+          h('td'),h('td')))
+      )
+    )
+  );
+}
+
+function DividendosPage({pos,income,qual,sold,cfg,setCfg,teses}){
   const[incTab,setIncTab]=useState('posicoes');
   const[incSortField,setIncSortField]=useState('total');
   const[incSortDir,setIncSortDir]=useState('desc');
@@ -8982,6 +9113,9 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
     h(DividendosEstPorPosicaoPie,{pos,qualMap,cfg,standalone:true})
     ),
 
+    /* ── Dividendos por Posição: one row per ticker, open and closed ── */
+    h(DividendSummaryTable,{pos,sold,income,qual,cfg,teses}),
+
     /* ── Income Tabs ── */
     h('div',{style:{display:'flex',gap:6,marginBottom:16,borderBottom:'1px solid var(--border)',paddingBottom:8}},
       h('button',{className:'fb'+(incTab==='todas'?' on':''),onClick:()=>setIncTab('todas')},'Todas'),
@@ -9010,7 +9144,7 @@ function DividendosPage({pos,income,qual,sold,cfg,setCfg}){
       return h('div',{className:'mb-4'},
         h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}},
           h(Shdr,{title:all?'Rendimento por Posição — activas e vendidas':'Rendimento por Posição'}),
-          h('span',{style:{fontSize:11,color:'var(--muted)',fontStyle:'italic'}},'Est. '+CUR_YEAR+' = yield × posições × preço · Est. '+(CUR_YEAR+1)+' = Est. '+CUR_YEAR+' × '+GROWTH.toFixed(3))
+          h('span',{style:{fontSize:11,color:'var(--muted)',fontStyle:'italic'}},'Est. ano actual = yield × acções × preço · Est. próximo ano = Est. ano actual × '+GROWTH.toFixed(3))
         ),
         h('div',{className:'card-table sticky-head'},
           h('table',null,
@@ -9340,10 +9474,28 @@ function TesesSwot({swot}){
       quad('strengths'),quad('weaknesses'),quad('opportunities'),quad('threats'))
   );
 }
+// Thesis text as bullet points: an array is used as is; a string is split into paragraphs,
+// then into sentences (a full stop, ! or ? followed by a space and a capital letter).
+function thesisPoints(text){
+  if(Array.isArray(text))return text.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim());
+  if(typeof text!=='string')return[];
+  // A piece ending in an initial ("T.") or a common abbreviation is joined to the next one.
+  const noBreak=/(?:^|\s)(?:[A-Z]|p\.ex|ex|aprox|vs|Inc|Co|Corp|Sr|Sra|Dr|n\.º|nº)\.$/i;
+  return text.split(/\n+/).flatMap(par=>par.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý"“(])/).reduce((acc,piece)=>{
+    if(acc.length&&noBreak.test(acc[acc.length-1]))acc[acc.length-1]+=' '+piece;else acc.push(piece);
+    return acc;
+  },[])).map(x=>x.trim()).filter(Boolean);
+}
+// Bullet list for the thesis sections. A point that starts with "Label: " shows the label in bold.
 function TesesList(items,color){
   if(!items||!items.length)return h('div',{style:{fontSize:12,color:'var(--muted)',fontStyle:'italic',padding:'4px 0'}},'Sem dados');
-  return h('ul',{style:{margin:0,paddingLeft:18,display:'flex',flexDirection:'column',gap:4}},
-    items.map((it,i)=>h('li',{key:i,style:{fontSize:13,color:color||'var(--text)'}},it))
+  return h('ul',{className:'tese-list'},
+    items.map((it,i)=>{
+      const m=typeof it==='string'&&/^([^:.]{3,60}):\s+(.+)$/s.exec(it);
+      return h('li',{key:i,style:{color:color||'var(--text)'}},
+        h('span',{className:'tese-dot',style:{background:color||'var(--accent)'}}),
+        h('span',null,m?h(React.Fragment,null,h('strong',null,m[1]+':'),' '+m[2]):it));
+    })
   );
 }
 // ── Teses: cartão "Dividends" (histórico anual FY: DPS, yield, payout) ──────────────
@@ -9544,7 +9696,7 @@ function TesesPage({pos,teses,qual}){
 
       h('div',{className:'card mb-4'},
         h(Shdr,{title:'1. A Tese em Poucas Palavras'}),
-        h('p',{style:{fontSize:14,lineHeight:1.6,marginTop:8,whiteSpace:'pre-wrap'}},t.thesis||'Por preencher.')
+        h('div',{style:{marginTop:8}},t.thesis?TesesList(thesisPoints(t.thesis)):h('p',{style:{fontSize:14,color:'var(--muted)'}},'Por preencher.'))
       ),
 
       h('div',{className:'card mb-4'},
