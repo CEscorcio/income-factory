@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-03.3';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-03.4';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -8654,9 +8654,8 @@ function DecelerationCard({pos,qualMap}){
       const rows=[...slowing.slice(0,DECEL_ROWS),...all.filter(x=>x.g1>=x.g5).slice(0,Math.max(0,DECEL_ROWS-slowing.length))];
       if(!slowing.length)return null;
       const maxG=Math.max(...rows.map(x=>Math.max(x.g1,x.g5)),.01);
-      const extra=rows.length-Math.min(slowing.length,DECEL_ROWS);
       return h('div',{className:'card',style:{height:'100%'}},
-        h(Shdr,{title:'Desaceleração',hint:'1Y DGR abaixo do 5Y DGR — '+Math.min(slowing.length,DECEL_ROWS)+' a desacelerar'+(extra?' · '+extra+' a acelerar':'')}),
+        h(Shdr,{title:'Desaceleração',hint:'1Y DGR abaixo do 5Y DGR'}),
         h('div',{style:{display:'flex',gap:14,flexWrap:'wrap',fontSize:11,color:'var(--muted)',marginBottom:6}},
           h('span',null,h('span',{style:{display:'inline-block',width:14,height:6,borderRadius:3,background:'var(--blue)',opacity:.45,marginRight:5}}),'5Y (referência)'),
           ...[['var(--red)','1Y < ⅓ do 5Y'],['var(--tier-warn)','⅓–⅔'],['var(--tier-ok)','⅔–1×'],['var(--green)','a acelerar']].map(([c,l])=>
