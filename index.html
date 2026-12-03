@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-03.7';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-03.8';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -403,7 +403,7 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .feed-detail{font-size:12px;color:var(--muted);margin-top:2px;}
 .feed-when{font-size:12px;color:var(--muted);white-space:nowrap;text-align:right;}
 .feed-empty{font-size:13px;color:var(--muted);padding:16px 0;}
-.feed-foot{margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:4px;}
+.feed-foot{margin-top:auto;padding-top:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;}
 .feed-note{font-size:11px;color:var(--muted);}
 .feed-status{display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .feed-btn{font-size:11px;color:var(--text);background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:3px 10px;cursor:pointer;white-space:nowrap;}
@@ -5060,14 +5060,14 @@ const FEED_KINDS={
 };
 const EARN_HOUR={bmo:'antes da abertura',amc:'após o fecho',dmh:'durante a sessão'};
 function FeedStatus({feed,label}){
-  const{status,hasKey,refresh,tickers}=feed;
+  const{status,hasKey,refresh}=feed;
   if(!hasKey)return h('div',{className:'feed-note'},'Para ver '+label+', adicione a chave gratuita do Finnhub em Config → Cotações online.');
   return h('div',{className:'feed-note feed-status'},
     h('span',{style:status?.error?{color:'var(--red)'}:null},
       status?.busy?'A actualizar… '+status.done+'/'+status.total
       :status?.error?status.error
-      :'Finnhub · '+tickers.length+' acções dos EUA (o plano grátis não cobre outras bolsas)'),
-    !status?.busy&&h('button',{className:'feed-btn',onClick:()=>refresh(true)},'Actualizar')
+      :''),
+    !status?.busy&&h('button',{className:'feed-btn',title:'Datas de resultados (Finnhub)',onClick:()=>refresh(true)},'Actualizar resultados')
   );
 }
 function UpcomingEventsCard({pos,cfg,setCfg,qual,feed}){
@@ -5112,9 +5112,7 @@ function UpcomingEventsCard({pos,cfg,setCfg,qual,feed}){
           h('div',{className:'feed-when'},e.monthOnly?(e.date.slice(0,7)===today.slice(0,7)?'este mês':'em '+MONTH_ABBR_PT[d.getUTCMonth()]):whenLabel(e.date,today)));
       }))),
     h('div',{className:'feed-foot'},
-      h('div',{className:'feed-note feed-status'},
-        h('span',null,'Ex-dividendo e pagamento: datas do Alpha Vantage (acções dos EUA); sem datas, estimados.'),
-        setCfg&&h(DividendDatesButton,{pos,cfg,setCfg})),
+      setCfg&&h(DividendDatesButton,{pos,cfg,setCfg}),
       h(FeedStatus,{feed,label:'as datas de resultados'}))
   );
 }
