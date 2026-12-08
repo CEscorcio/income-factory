@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-03.9';</script>
+<script>/* Atualizar a cada release (AAAA-MM-DD ou AAAA-MM-DD.N para várias no mesmo dia), junto com CACHE em sw.js */window.APP_RELEASE='2026-12-08';</script>
 <meta name="theme-color" content="#0a0a0b">
 <meta name="description" content="Income Factory: painel de carteira e renda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1931,6 +1931,8 @@ const PRICE_PROVIDERS={
   twelvedata:{
     name:'Twelve Data',site:'twelvedata.com',delayMs:8000,dailyLimit:800,
     note:'Grátis: 8 pedidos/minuto, 800/dia, só bolsas dos EUA. Devolve a moeda de cada cotação.',
+    // Free plan is US-only: other exchanges are skipped without a request.
+    exchanges:['US'],
     url:(s,key)=>`https://api.twelvedata.com/quote?symbol=${enc(s.base)}${s.exchange.mic?'&mic_code='+s.exchange.mic:''}&apikey=${enc(key)}`,
     parse:json=>{
       if(json.status==='error'||json.code){
@@ -6221,19 +6223,22 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
     for(const pass of passes){
       const info=PRICE_PROVIDERS[pass.id];
       const idx=pass.pick();
-      let limited=false;
+      let limited=false,asked=0;
       for(let k=0;k<idx.length;k++){
         if(cancel.current)break;
         const i=idx[k];
         if(limited){next[i]={...next[i],status:'error',error:info.name+': '+RATE_LIMIT_MESSAGE+' Tenta amanhã.',apply:false};continue;}
-        if(k>0)await new Promise(r=>setTimeout(r,info.delayMs));
+        // Exchanges the provider doesn't cover: no request and no wait.
+        if(!providerCovers(pass.id,next[i].symbol)){
+          next[i]={...next[i],status:'error',error:info.name+' não cobre esta bolsa.',apply:false};
+          setRows([...next]);continue;
+        }
+        if(asked++>0)await new Promise(r=>setTimeout(r,info.delayMs));
         if(cancel.current)break;
         setMessage(`${info.name}: ${next[i].symbol} (${k+1}/${idx.length})…`);
         const prevError=next[i].error;
         next[i]={...next[i],status:'loading'};setRows([...next]);
-        if(!providerCovers(pass.id,next[i].symbol)){
-          next[i]={...next[i],status:'error',error:info.name+' não cobre esta bolsa.',apply:false};
-        }else{
+        {
           try{next[i]={...next[i],...(await ask(i,pass.id))};}
           catch(error){
             next[i]={...next[i],status:'error',error:(prevError&&pass.id!==provider?prevError+' / ':'')+info.name+': '+error.message,apply:false};
