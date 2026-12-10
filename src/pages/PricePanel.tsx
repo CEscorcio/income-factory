@@ -1,4 +1,26 @@
-// @ts-nocheck
+import type { CSSProperties, ReactNode } from 'react';
+import type { AppData, Position, RefPrice } from '../types';
+import { errMessage } from '../lib/utils';
+
+// One ticker in the price review table.
+interface PriceRow {
+  t: string;
+  ref: boolean;
+  symbol: string;
+  target: string;
+  current: number | null;
+  status: 'pending' | 'loading' | 'ok' | 'error' | 'applied';
+  via?: string;
+  raw?: number;
+  rawCurrency?: string | null;
+  price?: number;
+  date?: string;
+  diff?: number | null;
+  warn?: boolean;
+  apply?: boolean;
+  error?: string | null;
+}
+type PricedItem = Pick<Position, 't' | 'cat' | 'country'> & { cv: number | null; ref?: boolean };
 import { useState, useEffect, useRef } from 'react';
 import { MicroLabel } from '../components/ui';
 import { dividendEventsToFetch, fetchDividendEventsBatch } from '../lib/dividendEvents';
@@ -8,28 +30,34 @@ import { PRICE_EXCHANGES, PRICE_PROVIDERS, convertPrice, defaultPriceSymbol, pos
 
 // ── Cotações online: test every ticker against a provider (plus an optional fallback
 // for the tickers it can't price), then apply the ones you confirm ──
-export function PricePanel({ cfg, setCfg, pos, setPos, wealth }) {
-  const [provider, setProvider] = useState(
+export function PricePanel({
+  cfg,
+  setCfg,
+  pos,
+  setPos,
+  wealth,
+}: Pick<AppData, 'cfg' | 'setCfg' | 'pos' | 'setPos' | 'wealth'>) {
+  const [provider, setProvider] = useState<string>(
     cfg?.priceProvider && PRICE_PROVIDERS[cfg.priceProvider] ? cfg.priceProvider : "twelvedata",
   );
-  const [fallback, setFallback] = useState(
+  const [fallback, setFallback] = useState<string>(
     cfg?.priceFallback === ""
       ? ""
       : cfg?.priceFallback && PRICE_PROVIDERS[cfg.priceFallback]
         ? cfg.priceFallback
         : "alphavantage",
   );
-  const [fallback2, setFallback2] = useState(
+  const [fallback2, setFallback2] = useState<string>(
     cfg?.priceFallback2 === ""
       ? ""
       : cfg?.priceFallback2 && PRICE_PROVIDERS[cfg.priceFallback2]
         ? cfg.priceFallback2
         : "finnhub",
   );
-  const [keys, setKeys] = useState(() =>
+  const [keys, setKeys] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.keys(PRICE_PROVIDERS).map((id) => [id, readPriceKey(id)])),
   );
-  const [rows, setRows] = useState([]);
+  const [rows, setRows] = useState<PriceRow[]>([]);
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState("");
   const [divMessage, setDivMessage] = useState("");
@@ -44,8 +72,8 @@ export function PricePanel({ cfg, setCfg, pos, setPos, wealth }) {
     [],
   );
   // 2. "↻ Cotações" in the top bar: start a run (on mount if it opened Config, or by event).
-  const panelRef = useRef(null);
-  const runRef = useRef(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const runRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     const go = () => {
       if (!window.__priceRunRequested) return;
@@ -68,40 +96,40 @@ export function PricePanel({ cfg, setCfg, pos, setPos, wealth }) {
   const fallbacks = [fb, fb2].filter(Boolean);
   // Active positions plus reference tickers (e.g. an ETF held in a wealth <owner>Investimentos section),
   // whose price is stored in cfg.refPrices instead of a position. They are in EUR.
-  const active = [
+  const active: PricedItem[] = [
     ...(pos || []).filter((p) => (p.n == null || p.n > 0) && p.t),
     ...referenceTickers(wealth, pos, cfg).map((t) => ({
       t,
-      cat: "EUR",
+      cat: "EUR" as const,
       cv: cfg?.refPrices?.[t]?.cv || null,
       ref: true,
     })),
   ];
-  const symbolFor = (p) => (cfg?.priceSymbols && cfg.priceSymbols[p.t]) || defaultPriceSymbol(p);
-  const setKey = (id, value) => {
+  const symbolFor = (p: PricedItem) => (cfg?.priceSymbols && cfg.priceSymbols[p.t]) || defaultPriceSymbol(p);
+  const setKey = (id: string, value: string) => {
     const v = value.trim();
     setKeys((k) => ({ ...k, [id]: v }));
     writePriceKey(id, v);
   };
-  const changeProvider = (id) => {
+  const changeProvider = (id: string) => {
     setProvider(id);
     setRows([]);
     setMessage("");
     setCfg((c) => ({ ...c, priceProvider: id }));
   };
-  const changeFallback = (id) => {
+  const changeFallback = (id: string) => {
     setFallback(id);
     setRows([]);
     setMessage("");
     setCfg((c) => ({ ...c, priceFallback: id }));
   };
-  const changeFallback2 = (id) => {
+  const changeFallback2 = (id: string) => {
     setFallback2(id);
     setRows([]);
     setMessage("");
     setCfg((c) => ({ ...c, priceFallback2: id }));
   };
-  const changeSymbol = (p, value) => {
+  const changeSymbol = (p: PricedItem, value: string) => {
     const symbol = value.trim().toUpperCase();
     setCfg((c) => {
       const symbols = { ...(c?.priceSymbols || {}) };
@@ -118,7 +146,7 @@ export function PricePanel({ cfg, setCfg, pos, setPos, wealth }) {
     cancel.current = false;
     setRunning(true);
     setMessage("A obter taxas de câmbio do BCE…");
-    const next = active.map((p) => ({
+    const next: PriceRow[] = active.map((p): PriceRow => ({
       t: p.t,
       ref: !!p.ref,
       symbol: symbolFor(p),
@@ -127,16 +155,17 @@ export function PricePanel({ cfg, setCfg, pos, setPos, wealth }) {
       status: "pending",
     }));
     setRows([...next]);
-    let rates = null;
+    let rates: Record<string, number> | null = null;
     try {
       rates = (await fetchEcbRates()).rates;
     } catch (e) {
-      setMessage(e.message + " Só as cotações já na moeda da posição podem ser aplicadas.");
+      setMessage(errMessage(e) + " Só as cotações já na moeda da posição podem ser aplicadas.");
     }
-    const ask = async (i, id) => {
+    const ask = async (i: number, id: string): Promise<Partial<PriceRow>> => {
       const q = await fetchQuote(id, next[i].symbol, keys[id]);
       const price = convertPrice(q.price, q.currency, next[i].target, rates);
-      const diff = next[i].current > 0 ? price / next[i].current - 1 : null;
+      const cur = next[i].current;
+      const diff = cur != null && cur > 0 ? price / cur - 1 : null;
       const warn = diff !== null && Math.abs(diff) > 0.25;
       return {
         status: "ok",
@@ -152,7 +181,7 @@ export function PricePanel({ cfg, setCfg, pos, setPos, wealth }) {
       };
     };
     // Pass 1: main provider for every ticker. Pass 2: fallback for the ones that failed and it covers.
-    const passes = [{ id: provider, pick: () => next.map((_, i) => i) }];
+    const passes: { id: string; pick: () => number[] }[] = [{ id: provider, pick: () => next.map((_, i) => i) }];
     fallbacks
       .filter((id) => keys[id])
       .forEach((id) =>
@@ -160,7 +189,7 @@ export function PricePanel({ cfg, setCfg, pos, setPos, wealth }) {
           id,
           pick: () =>
             next
-              .map((r, i) => i)
+              .map((_r, i) => i)
               .filter((i) => next[i].status === "error" && providerCovers(id, next[i].symbol)),
         }),
       );
@@ -209,10 +238,10 @@ export function PricePanel({ cfg, setCfg, pos, setPos, wealth }) {
                 (prevError && pass.id !== provider ? prevError + " / " : "") +
                 info.name +
                 ": " +
-                error.message,
+                errMessage(error),
               apply: false,
             };
-            if (error.message === RATE_LIMIT_MESSAGE) limited = true;
+            if (errMessage(error) === RATE_LIMIT_MESSAGE) limited = true;
           }
         }
         setRows([...next]);
@@ -284,23 +313,23 @@ export function PricePanel({ cfg, setCfg, pos, setPos, wealth }) {
         return r
           ? {
               ...p,
-              cv: Math.round(r.price * 10000) / 10000,
+              cv: Math.round((r.price as number) * 10000) / 10000,
               cvAsOf: r.date || today,
-              cvSource: PRICE_PROVIDERS[r.via].name,
+              cvSource: PRICE_PROVIDERS[r.via as string].name,
             }
           : p;
       }),
     );
-    const sources = [...new Set(toApply.map((r) => PRICE_PROVIDERS[r.via].name))].join(" + ");
+    const sources = [...new Set(toApply.map((r) => PRICE_PROVIDERS[r.via as string].name))].join(" + ");
     setCfg((c) => {
-      const refPrices = { ...(c?.refPrices || {}) };
+      const refPrices: Record<string, RefPrice> = { ...(c?.refPrices || {}) };
       toApply
         .filter((r) => r.ref)
         .forEach((r) => {
           refPrices[r.t] = {
-            cv: Math.round(r.price * 10000) / 10000,
+            cv: Math.round((r.price as number) * 10000) / 10000,
             asOf: r.date || today,
-            source: PRICE_PROVIDERS[r.via].name,
+            source: PRICE_PROVIDERS[r.via as string].name,
           };
         });
       return {
@@ -316,15 +345,15 @@ export function PricePanel({ cfg, setCfg, pos, setPos, wealth }) {
     setMessage(`${toApply.length} cotações aplicadas.`);
     setRows(rows.map((r) => (r.status === "ok" && r.apply ? { ...r, status: "applied", apply: false } : r)));
   };
-  const fmt = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : "—");
-  const cell = {
+  const fmt = (v: number | null | undefined, d = 2) => (v != null && Number.isFinite(v) ? v.toFixed(d) : "—");
+  const cell: CSSProperties = {
     padding: "4px 6px",
     fontSize: 12,
     borderBottom: "1px solid var(--border)",
     whiteSpace: "nowrap",
   };
-  const short = { twelvedata: "TD", alphavantage: "AV", finnhub: "FH" };
-  const providerRow = (label, id, onChange, options) => (
+  const short: Record<string, string> = { twelvedata: "TD", alphavantage: "AV", finnhub: "FH" };
+  const providerRow = (label: string, id: string, onChange: (id: string) => void, options: ReactNode) => (
     <div style={{ marginBottom: 6 }}>
       <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 3 }}>{label}</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -364,7 +393,7 @@ export function PricePanel({ cfg, setCfg, pos, setPos, wealth }) {
       )}
     </div>
   );
-  const opts = (exclude) =>
+  const opts = (exclude?: string) =>
     Object.entries(PRICE_PROVIDERS)
       .filter(([id]) => id !== exclude)
       .map(([id, p]) => (
@@ -527,22 +556,22 @@ export function PricePanel({ cfg, setCfg, pos, setPos, wealth }) {
                     </td>
                     <td style={cell}>
                       {r.raw != null
-                        ? fmt(r.raw, r.raw < 10 ? 4 : 2) + " " + r.rawCurrency + " · " + short[r.via]
+                        ? fmt(r.raw, r.raw < 10 ? 4 : 2) + " " + r.rawCurrency + " · " + short[r.via || ""]
                         : ""}
                     </td>
                     <td style={{ ...cell, color: "var(--gold)" }}>
                       {r.price != null ? fmt(r.price, r.price < 10 ? 4 : 2) + " " + r.target : ""}
                     </td>
-                    <td style={cell}>{fmt(r.current, r.current < 10 ? 4 : 2)}</td>
+                    <td style={cell}>{fmt(r.current, (r.current ?? 0) < 10 ? 4 : 2)}</td>
                     <td style={{ ...cell, color: r.warn ? "var(--red)" : "var(--muted)" }}>
                       {r.diff != null ? (r.diff * 100).toFixed(1) + "%" : ""}
                     </td>
                     <td
                       title={
                         r.status === "error"
-                          ? r.error
+                          ? r.error || undefined
                           : r.date
-                            ? "Cotação de " + r.date + " (" + PRICE_PROVIDERS[r.via].name + ")"
+                            ? "Cotação de " + r.date + " (" + PRICE_PROVIDERS[r.via || ""]?.name + ")"
                             : ""
                       }
                       style={{
