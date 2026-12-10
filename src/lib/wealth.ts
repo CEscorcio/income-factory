@@ -24,6 +24,11 @@ export function wealthInvestments(
       };
     });
 }
+// Lots of one owner's section (wealth.<owner>Investimentos.investimentos).
+export function investmentsOf(wealth: Wealth | null | undefined, key: string): InvestmentLotRow[] {
+  const section = wealth?.[key] as InvestmentsSection | undefined;
+  return Array.isArray(section?.investimentos) ? section.investimentos : [];
+}
 // One lot: units = invested / purchase price; current value needs a price
 // (referencePrice). Without a price the value falls back to the amount invested.
 export function investmentLot(r: InvestmentLotRow, pos: Position[] | null | undefined, cfg: Config | null | undefined) {
