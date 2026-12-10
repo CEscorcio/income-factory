@@ -2010,7 +2010,7 @@ const PRICE_PROVIDERS={
       const info=json.Note||json.Information;
       if(info){
         if(/premium/i.test(info))throw new Error('Só disponível em plano pago deste fornecedor.');
-        if(/rate limit|requests per|per day|per minute/i.test(info))throw new Error(RATE_LIMIT_MESSAGE);
+        if(/rate limit|requests per|per day|per minute/i.test(info)){avCount(AV_DAILY_LIMIT);throw new Error(RATE_LIMIT_MESSAGE);}
         throw new Error(String(info).slice(0,100));
       }
       if(json['Error Message'])throw new Error('Símbolo não encontrado.');
@@ -2105,11 +2105,11 @@ function StaleDot({p}){
 // S&P 500 ≈ SPY, MSCI World ≈ URTH (both US-listed ETFs, so after their small fees).
 const BENCHMARKS=[{key:'sp500',symbol:'SPY',label:'S&P 500'},{key:'msciWorld',symbol:'URTH',label:'MSCI World'}];
 async function fetchMonthlyAdjusted(symbol,key){
+  avCount();
   const res=await fetch(`https://www.alphavantage.co/query?function=TIME_SERIES_MONTHLY_ADJUSTED&symbol=${enc(symbol)}&apikey=${enc(key)}`);
   if(!res.ok)throw new Error('HTTP '+res.status);
   const json=await res.json();
-  const info=json.Note||json.Information||json['Error Message'];
-  if(info)throw new Error(maskKey(/rate limit|requests per/i.test(info)?RATE_LIMIT_MESSAGE:String(info).slice(0,100),key));
+  avCheck(json,key);
   const ts=json['Monthly Adjusted Time Series'];
   if(!ts)throw new Error('Resposta sem série mensal para '+symbol+'.');
   return Object.entries(ts).map(([date,v])=>({date,adj:parseFloat(v['5. adjusted close'])}))
@@ -2157,6 +2157,25 @@ function writePriceKey(provider,key){
   catch(e){console.error('save price key failed',e);}
 }
 const RATE_LIMIT_MESSAGE='Limite de pedidos atingido.';
+// Alpha Vantage requests made in this browser today (free plan: 25 a day for quotes, dividend
+// dates and benchmarks together). Kept in localStorage if_avday = {day, n}; a rate-limit answer
+// marks the day as used up. Lets the price update spend only what is left on dividend dates.
+const AV_DAILY_LIMIT=25;
+function avUsedToday(){
+  try{const v=JSON.parse(localStorage.getItem('if_avday')||'null');return v&&v.day===isoDay(new Date())?v.n:0;}
+  catch(e){return 0;}
+}
+function avCount(n){
+  try{localStorage.setItem('if_avday',JSON.stringify({day:isoDay(new Date()),n:n==null?avUsedToday()+1:n}));}
+  catch(e){/* storage full or blocked: the counter is only a hint */}
+}
+function avCheck(json,key){
+  const info=json.Note||json.Information||json['Error Message'];
+  if(!info)return;
+  const limited=/rate limit|requests per/i.test(info);
+  if(limited)avCount(AV_DAILY_LIMIT);
+  throw new Error(maskKey(limited?RATE_LIMIT_MESSAGE:String(info).slice(0,100),key));
+}
 // Providers sometimes echo the API key in their messages; never show it.
 function maskKey(message,key){return key&&key.length>3?String(message).split(key).join('•••'):String(message);}
 async function fetchQuote(providerId,symbol,key){
@@ -2167,6 +2186,7 @@ async function fetchQuoteRaw(providerId,symbol,key){
   const provider=PRICE_PROVIDERS[providerId];
   const s=parsePriceSymbol(symbol);
   let res;
+  if(providerId==='alphavantage')avCount();
   try{res=await fetch(provider.url(s,key));}
   catch(e){throw new Error('Pedido bloqueado pelo browser ou sem rede.');}
   let json=null;
@@ -2190,11 +2210,11 @@ async function fetchQuoteRaw(providerId,symbol,key){
 // in the listing currency. Only US listings are covered by the free plan.
 const DIV_EVENTS_SINCE='2019-01-01';
 async function fetchDividendEvents(symbol,key){
+  avCount();
   const res=await fetch(`https://www.alphavantage.co/query?function=DIVIDENDS&symbol=${enc(symbol)}&apikey=${enc(key)}`);
   if(!res.ok)throw new Error('HTTP '+res.status);
   const json=await res.json();
-  const info=json.Note||json.Information||json['Error Message'];
-  if(info)throw new Error(maskKey(/rate limit|requests per/i.test(info)?RATE_LIMIT_MESSAGE:String(info).slice(0,100),key));
+  avCheck(json,key);
   const iso=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:null;
   return(json.data||[]).map(e=>({ex:iso(e.ex_dividend_date),pay:iso(e.payment_date),amount:parseFloat(e.amount)}))
     .filter(e=>e.ex&&e.ex>=DIV_EVENTS_SINCE&&Number.isFinite(e.amount)&&e.amount>0)
@@ -2210,40 +2230,55 @@ function paymentMonthsFor(p,events,date){
   }
   return[...new Set((p.divMonths||[]).filter(m=>Number.isInteger(m)&&m>=1&&m<=12))].sort((a,b)=>a-b);
 }
+// Active US tickers whose dividend dates are missing or older than 30 days: missing first,
+// then the oldest. Only US listings are covered by Alpha Vantage's free plan.
+function dividendEventsToFetch(pos,cfg){
+  const today=new Date();
+  const fetched=t=>cfg?.dividendEvents?.[t]?.fetchedAt||'';
+  const stale=t=>{const f=fetched(t);return!f||(today-new Date(f))/86400000>30;};
+  const isUS=p=>p.cat==='USD'&&parsePriceSymbol((cfg?.priceSymbols||{})[p.t]||defaultPriceSymbol(p)).code==='US';
+  return[...new Set((pos||[]).filter(p=>(p.n==null||p.n>0)&&isUS(p)&&stale(p.t)).map(p=>p.t))]
+    .sort((x,y)=>fetched(x).localeCompare(fetched(y))||x.localeCompare(y));
+}
+// Fetches the dividend dates of `list` one at a time (Alpha Vantage pace) and saves each one
+// into cfg.dividendEvents as it arrives, so leaving the page keeps what was already fetched.
+async function fetchDividendEventsBatch(list,key,setCfg,{onProgress,cancelled}){
+  let done=0,errorMsg=null;
+  for(let i=0;i<list.length&&!cancelled();i++){
+    const t=list[i];
+    if(i>0)await new Promise(r=>setTimeout(r,13000));
+    if(cancelled())break;
+    onProgress(t,i,list.length);
+    try{
+      const entry={fetchedAt:new Date().toISOString().slice(0,10),events:await fetchDividendEvents(t,key)};
+      setCfg(c=>({...c,dividendEvents:{...(c?.dividendEvents||{}),[t]:entry}}));
+      done++;
+    }catch(e){errorMsg=e.message;if(e.message===RATE_LIMIT_MESSAGE)break;}
+  }
+  return{done,errorMsg,limited:errorMsg===RATE_LIMIT_MESSAGE};
+}
 // "Actualizar datas": real dividend dates and amounts per share for the active US
 // positions (Alpha Vantage), stored in cfg.dividendEvents and used by the dividend calendar.
 function DividendDatesButton({pos,cfg,setCfg}){
   const[status,setStatus]=useState(null);
   const cancel=useRef(false);
   useEffect(()=>()=>{cancel.current=true;},[]);
-  // Active US tickers whose dates are missing or older than 30 days.
-  const toFetch=()=>{
-    const today=new Date();
-    const stale=t=>{const f=cfg?.dividendEvents?.[t]?.fetchedAt;return!f||(today-new Date(f))/86400000>30;};
-    const isUS=p=>p.cat==='USD'&&parsePriceSymbol((cfg?.priceSymbols||{})[p.t]||defaultPriceSymbol(p)).code==='US';
-    return[...new Set((pos||[]).filter(p=>(p.n==null||p.n>0)&&isUS(p)&&stale(p.t)).map(p=>p.t))];
-  };
   const refresh=async()=>{
     const key=readPriceKey('alphavantage');
     if(!key){setStatus({error:true,text:'Falta a chave do Alpha Vantage (Config → Cotações online).'});return;}
-    const list=toFetch().slice(0,20);
+    const all=dividendEventsToFetch(pos,cfg);
+    const list=all.slice(0,20);
     if(!list.length){setStatus({text:'Datas já actualizadas.'});return;}
     cancel.current=false;
-    const got={};let done=0,errorMsg=null;
-    for(let i=0;i<list.length&&!cancel.current;i++){
-      const t=list[i];
-      if(i>0)await new Promise(r=>setTimeout(r,13000));
-      if(cancel.current)break;
-      setStatus({loading:true,text:`A obter datas de ${t} (${i+1}/${list.length})…`});
-      try{got[t]={fetchedAt:new Date().toISOString().slice(0,10),events:await fetchDividendEvents(t,key)};done++;}
-      catch(e){errorMsg=e.message;if(e.message===RATE_LIMIT_MESSAGE)break;}
-    }
-    if(done)setCfg(c=>({...c,dividendEvents:{...(c?.dividendEvents||{}),...got}}));
-    const left=Math.max(0,toFetch().length-done);
-    const limited=errorMsg===RATE_LIMIT_MESSAGE;
-    setStatus({error:!!errorMsg&&!done,text:`${done} tickers actualizados.`+
-      (left>0?(limited?` Faltam ${left}: o Alpha Vantage atingiu o limite diário, tenta amanhã.`:` Faltam ${left}: carrega outra vez (máx. 20 por vez; o plano grátis permite 25 pedidos por dia).`):'')+
-      (errorMsg&&!limited?' '+errorMsg:'')});
+    const r=await fetchDividendEventsBatch(list,key,setCfg,{
+      cancelled:()=>cancel.current,
+      onProgress:(t,i,n)=>setStatus({loading:true,text:`A obter datas de ${t} (${i+1}/${n})…`}),
+    });
+    if(cancel.current)return;
+    const left=Math.max(0,all.length-r.done);
+    setStatus({error:!!r.errorMsg&&!r.done,text:`${r.done} tickers actualizados.`+
+      (left>0?(r.limited?` Faltam ${left}: o Alpha Vantage atingiu o limite diário (25 pedidos, partilhados com as cotações), tenta amanhã.`:` Faltam ${left}: carrega outra vez (máx. 20 por vez; o plano grátis permite 25 pedidos por dia).`):'')+
+      (r.errorMsg&&!r.limited?' '+r.errorMsg:'')});
   };
   return h('div',{style:{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}},
     h('button',{className:'btn-secondary ml-0',style:{fontSize:12,padding:'5px 10px'},disabled:status&&status.loading,onClick:refresh,
@@ -6229,6 +6264,7 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
   const[rows,setRows]=useState([]);
   const[running,setRunning]=useState(false);
   const[message,setMessage]=useState('');
+  const[divMessage,setDivMessage]=useState('');
   const cancel=useRef(false);
   const readAllKeys=()=>Object.fromEntries(Object.keys(PRICE_PROVIDERS).map(id=>[id,readPriceKey(id)]));
   // 1. Leaving Config stops a running test (it would keep spending the daily quota).
@@ -6327,6 +6363,27 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
     const note=fallbacks.filter(id=>!keys[id]).map(id=>' Sem chave para '+PRICE_PROVIDERS[id].name+': não usado.').join('');
     setMessage(cancel.current?'Cancelado.':`${ok} de ${next.length} tickers com cotação. Revê e aplica.`+note);
     setRunning(false);
+    if(!cancel.current)refreshDividendDates();
+  };
+  // After the quotes: dividend dates of the US positions (Alpha Vantage), using only the
+  // requests left today, so the quotes keep priority. Runs while the quotes are reviewed.
+  const refreshDividendDates=async()=>{
+    const key=keys.alphavantage;
+    if(!key)return;
+    const all=dividendEventsToFetch(pos,cfg);
+    if(!all.length){setDivMessage('');return;}
+    const budget=Math.max(0,AV_DAILY_LIMIT-avUsedToday());
+    if(!budget){setDivMessage(`Datas de dividendos: faltam ${all.length} tickers, mas o Alpha Vantage já não tem pedidos hoje. Ficam para a próxima actualização.`);return;}
+    const list=all.slice(0,budget);
+    const r=await fetchDividendEventsBatch(list,key,setCfg,{
+      cancelled:()=>cancel.current,
+      onProgress:(t,i,n)=>setDivMessage(`Datas de dividendos (Alpha Vantage): ${t} (${i+1}/${n})…`),
+    });
+    if(cancel.current)return;
+    const left=all.length-r.done;
+    setDivMessage(`Datas de dividendos: ${r.done} ticker${r.done===1?'':'s'} actualizado${r.done===1?'':'s'}.`+
+      (left>0?` Faltam ${left}, ficam para a próxima actualização (limite diário do Alpha Vantage).`:'')+
+      (r.errorMsg&&!r.limited?' '+r.errorMsg:''));
   };
   runRef.current=()=>{if(!running)run();};
   const toApply=rows.filter(r=>r.status==='ok'&&r.apply);
@@ -6380,6 +6437,7 @@ function PricePanel({cfg,setCfg,pos,setPos,wealth}){
       h('button',{className:'btn-secondary ml-0 flex-1',onClick:apply,disabled:running||!toApply.length},'Aplicar ('+toApply.length+')')
     ),
     message&&h('div',{style:{fontSize:12,color:'var(--muted)',marginTop:6}},message),
+    divMessage&&h('div',{style:{fontSize:12,color:'var(--muted)',marginTop:4}},divMessage),
     rows.length>0&&h('div',{style:{overflowX:'auto',marginTop:8}},
       h('table',{style:{width:'100%',borderCollapse:'collapse'}},
         h('thead',null,h('tr',null,['','Ticker','Fornecedor','Novo','Actual','Δ','Estado'].map(x=>h('th',{key:x,style:{...cell,color:'var(--muted)',textAlign:'left',fontWeight:700}},x)))),
