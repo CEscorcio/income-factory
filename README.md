@@ -16,6 +16,7 @@ It tracks positions and transactions, dividends, taxes (Portuguese rules), quali
 | Transactions | Buy/sell log per position; source of truth for shares and average cost (FIFO) |
 | Analytics | Allocation pies, benchmarks, dividend snowball projection |
 | Teses | Written investment thesis per position |
+| Análise | Four valuation calculators (Gordon, historical yield, fair P/E, DCF); the saved forecast appears as Previsão on the Dashboard |
 | Net Worth | PPR, Certificados de Aforro, deposits, interest, by owner |
 | Tax | Capital gains (FIFO, holding-period rates), dividend tax, tax harvesting |
 | Config | Settings, EUR/USD from the ECB, online prices, import/export |

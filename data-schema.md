@@ -12,6 +12,7 @@ All app data lives in **one file, `income-factory.json`** (Config → Importar /
   "config":    { ... },                              // thresholds and preferences
   "wealth":    { ... } | null,                       // PPR, Certificados de Aforro, deposits, interest
   "theses":    { "<TICKER>": Thesis, ... } | null,   // one written thesis per ticker
+  "analysis":  { "<TICKER>": Analysis, ... } | null, // saved forecast per ticker (Análise page), optional
   "history":   { "valuations": [ Valuation, ... ] }, // daily portfolio value snapshots
   "secrets":   { "priceKeys": { "twelvedata": "…", "alphavantage": "…" } }  // optional
 }
@@ -261,6 +262,34 @@ Conventions used so far:
 - Text is in European Portuguese. Numbers in strings use a decimal comma (`$2,12`, `2,41%`). Numeric fields (`price`, `yield`, `history`) use JSON numbers with a decimal point.
 - Currency symbols in the strings match the listing currency (USD `$`, EUR `€`, GBP `£`).
 - `scorecard` scores are strings in the form `"x / max"`.
+
+---
+
+## 5b. `analysis` (optional)
+
+Written by the **Análise** page (button *Guardar previsão*). One entry per ticker; the forecast is shown in the **Previsão** column of *Cotações da carteira* on the Dashboard. A file without this section imports fine.
+
+```jsonc
+"analysis": {
+  "KO": {
+    "forecast": 90.05,               // required, > 0: mean of the included models, per share
+    "date": "2026-12-10",            // required: day of the analysis
+    "currency": "USD",               // position currency (USD, or EUR for EUR/ETF positions)
+    "priceAtAnalysis": 97.4,         // price per share when saved
+    "inputs": {
+      "r": 0.09,                                 // discount rate
+      "ddm":   { "d": 2.64, "g": 0.0476 },       // Gordon: dividend per share, growth
+      "yield": { "d": 2.64, "y": 0.0295 },       // dividend per share, average historical yield
+      "pe":    { "eps": 2.75, "pe": 33 },        // EPS, fair P/E
+      "dcf":   { "fcf": null, "g": 0.1, "gT": 0.025 } // FCF per share, growth years 1–5, terminal growth
+    },
+    "use":    { "ddm": false, "yield": true, "pe": true, "dcf": true }, // models included in the mean
+    "values": { "ddm": 65.22, "yield": 89.35, "pe": 90.75, "dcf": null } // each model's value (null = not computable)
+  }
+}
+```
+
+Only `forecast` and `date` are checked on import; the rest is kept as written.
 
 ---
 
