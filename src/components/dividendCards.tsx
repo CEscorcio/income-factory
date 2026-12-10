@@ -1,4 +1,32 @@
-// @ts-nocheck
+import type { ReactNode } from 'react';
+import type { Config, DividendEvent, IncomeMap, Position, QualityItem, Theses } from '../types';
+import type { QualMap } from '../lib/portfolio';
+
+export interface NextDividend {
+  pay: string;
+  ex: string | null;
+  amount: number | null;
+  estimated: boolean;
+  monthOnly?: boolean;
+}
+export interface DividendSummaryRow {
+  t: string;
+  name: string;
+  country?: string;
+  open: boolean;
+  sym: string;
+  net: number;
+  yoc: number | null;
+  dy: number | null;
+  recup: number | null;
+  perShare: number | null;
+  perShareEst?: boolean;
+  freq: number | null;
+  g5: number | null;
+  proj: number | null;
+  nextAmt: number | null;
+  next: NextDividend | null;
+}
 import { useState, useMemo, useContext } from 'react';
 import { InfoTooltip, Shdr, TickerCtx, TickerLink } from './ui';
 import { CUR_YEAR, YEARS } from '../lib/constants';
@@ -15,12 +43,26 @@ import { whtRateForCountry } from '../lib/tax';
 // row on every re-render.
 // Estimated annual dividend of an active position: yield × shares × current price
 // (same as the current-year estimate in the annual bar charts). Null when unknown.
-export function positionEstAnnual(p, qualMap) {
+export function positionEstAnnual(p: Position, qualMap: QualMap): number | null {
   if (p._closed) return null; // sold position shown in the "Todas" tab
   const dy = getQual(qualMap, p.t)?.dy || 0;
   return dy > 0 && p.n > 0 && p.cv > 0 ? dy * p.n * p.cv : null;
 }
-export function IncRow({ p, sm, qualMap, income, DISP_YEARS, GROWTH }) {
+export function IncRow({
+  p,
+  sm,
+  qualMap,
+  income,
+  DISP_YEARS,
+  GROWTH,
+}: {
+  p: Position;
+  sm: string;
+  qualMap: QualMap;
+  income: IncomeMap | null | undefined;
+  DISP_YEARS: number[];
+  GROWTH: number;
+}) {
   // Est. this year = yield × shares × price; Est. next year = that × (1 + divGrowth)
   const est = positionEstAnnual(p, qualMap);
   const estNext = est != null ? est * GROWTH : null;
@@ -79,12 +121,26 @@ export function GroupSection({
   sortField,
   sortDir,
   sortVal,
+}: {
+  grp: Position[];
+  sm: string;
+  label: ReactNode;
+  headerBg: string;
+  labelColor: string;
+  qualMap: QualMap;
+  income: IncomeMap | null | undefined;
+  DISP_YEARS: number[];
+  GROWTH: number;
+  sortField?: string | null;
+  sortDir?: 'asc' | 'desc';
+  sortVal?: ((p: Position, field: string) => number | string) | null;
 }) {
   const sortedGrp = useMemo(() => {
     if (!sortField || !sortVal) return grp;
     const withVal = grp.map((p) => ({ p, v: sortVal(p, sortField) }));
     withVal.sort((a, b) => {
-      if (typeof a.v === "string") return sortDir === "asc" ? a.v.localeCompare(b.v) : b.v.localeCompare(a.v);
+      if (typeof a.v === "string" || typeof b.v === "string")
+        return sortDir === "asc" ? String(a.v).localeCompare(String(b.v)) : String(b.v).localeCompare(String(a.v));
       return sortDir === "asc" ? a.v - b.v : b.v - a.v;
     });
     return withVal.map((x) => x.p);
@@ -146,7 +202,15 @@ export function GroupSection({
   );
 }
 // ── Chowder Rule (dividend yield + 5Y dividend growth) — shown on the Dividends page ──
-export function ChowderRuleCard({ pos, qualMap, income }) {
+export function ChowderRuleCard({
+  pos,
+  qualMap,
+  income,
+}: {
+  pos: Position[];
+  qualMap: QualMap;
+  income: IncomeMap | null | undefined;
+}) {
   const chowderRows = useMemo(
     () =>
       pos
@@ -328,7 +392,7 @@ export function ChowderRuleCard({ pos, qualMap, income }) {
 export const DECEL_ROWS = 19;
 // Colour of the 1Y bar by how much growth slowed versus 5Y (ratio 1Y/5Y):
 // accelerating green · mild slowdown yellow · marked orange · sharp red.
-export function decelTone(g1, g5) {
+export function decelTone(g1: number | null | undefined, g5: number | null | undefined) {
   if (g1 == null || g5 == null) return "var(--muted)";
   if (g1 < 0) return "var(--red)";
   const r = g5 > 0 ? g1 / g5 : 1;
@@ -340,14 +404,14 @@ export function decelTone(g1, g5) {
         ? "var(--tier-warn)"
         : "var(--red)";
 }
-export function DecelerationCard({ pos, qualMap }) {
+export function DecelerationCard({ pos, qualMap }: { pos: Position[]; qualMap: QualMap }) {
   const all = pos
     .filter((p) => p.cat !== "ETF" && p.n > 0)
     .map((p) => {
       const q = getQual(qualMap, p.t);
       return { t: p.t, name: p.name, g1: q?.g1, g5: q?.g5 };
     })
-    .filter((x) => x.g1 != null && x.g5 != null && x.g1 > 0 && x.g5 > 0)
+    .filter((x): x is { t: string; name: string | undefined; g1: number; g5: number } => x.g1 != null && x.g5 != null && x.g1 > 0 && x.g5 > 0)
     .sort((a, b) => a.g1 / a.g5 - b.g1 / b.g5);
   const slowing = all.filter((x) => x.g1 < x.g5);
   const rows = [
@@ -492,10 +556,14 @@ export function DecelerationCard({ pos, qualMap }) {
 // ── Dividends page: Dividendos por Posição ─────────────────────────────────
 // One row per ticker (open positions and tickers sold in full). Money columns are net of
 // tax: each dividend loses max(WHT of the country, cfg.taxRate), as in the Avg Yield card.
-export const DIV_FREQ_LABEL = { 12: "mensal", 4: "trimestral", 2: "semestral", 1: "anual" };
+export const DIV_FREQ_LABEL: Record<number, string> = { 12: "mensal", 4: "trimestral", 2: "semestral", 1: "anual" };
 // Next payment of a position: a declared date from cfg.dividendEvents, else the last payment
 // plus the usual gap (ex-date moved by the usual pay−ex gap), else the next divMonths month.
-export function nextDividendOf(p, events, today) {
+export function nextDividendOf(
+  p: Pick<Position, 'divMonths'>,
+  events: DividendEvent[] | undefined,
+  today: string,
+): NextDividend | null {
   const ev = events || [];
   const declared = ev
     .filter((e) => payDate(e) >= today)
@@ -506,7 +574,7 @@ export function nextDividendOf(p, events, today) {
       pays = last.map((e) => new Date(payDate(e)));
     const gaps = pays
       .slice(1)
-      .map((d, i) => (d - pays[i]) / 86400000)
+      .map((d, i) => (d.getTime() - pays[i].getTime()) / 86400000)
       .sort((a, b) => a - b);
     const gap = gaps[Math.floor(gaps.length / 2)];
     if (gap >= 20) {
@@ -514,7 +582,7 @@ export function nextDividendOf(p, events, today) {
       while (isoDay(next) < today) next = addDays(next, gap);
       const lags = last
         .filter((e) => e.pay)
-        .map((e) => (new Date(e.pay) - new Date(e.ex)) / 86400000)
+        .map((e) => (new Date(e.pay as string).getTime() - new Date(e.ex).getTime()) / 86400000)
         .sort((a, b) => a - b);
       const lag = lags.length ? lags[Math.floor(lags.length / 2)] : null;
       return {
@@ -542,40 +610,54 @@ export function nextDividendOf(p, events, today) {
   }
   return null;
 }
-export function buildDividendSummaryRows({ pos, sold, income, qualMap, cfg, teses }) {
+export function buildDividendSummaryRows({
+  pos,
+  sold,
+  income,
+  qualMap,
+  cfg,
+  teses,
+}: {
+  pos: Position[];
+  sold: Position[];
+  income: IncomeMap | null | undefined;
+  qualMap: QualMap;
+  cfg: Config | null | undefined;
+  teses: Theses | null | undefined;
+}): DividendSummaryRow[] {
   const today = isoDay(new Date());
   const fx = cfg?.fxEurUsd || 1.08;
   const fxL = makeFxLookup(cfg);
   const ptRate = cfg?.taxRate ?? 0.28;
-  const effRate = (country) => Math.max(ptRate, whtRateForCountry(cfg, country || "🌐"));
-  const nameOf = (p) => p.name || teses?.[p.t]?.name || teses?.[normTicker(p.t)]?.name || "";
+  const effRate = (country: string | undefined) => Math.max(ptRate, whtRateForCountry(cfg, country || "🌐"));
+  const nameOf = (p: Position): string => p.name || teses?.[p.t]?.name || teses?.[normTicker(p.t)]?.name || "";
   // Net dividends received, in the position's currency and in EUR (USD at each year's ECB average).
-  const received = (t, cat, rate) => {
+  const received = (t: string, cat: string, rate: number) => {
     const byYear = incomeByYear(income, t) || {};
     let local = 0,
       eur = 0;
     Object.entries(byYear).forEach(([y, v]) => {
-      if (!(v > 0) || !(YEARS.includes(y) || YEARS.includes(parseInt(y)))) return;
+      if (!(v > 0) || !YEARS.includes(parseInt(y))) return;
       const net = v * (1 - rate);
       local += net;
       eur += cat === "USD" ? net / fxL.avg(String(y)) : net;
     });
     return { local, eur };
   };
-  const buyCost = (p) => {
+  const buyCost = (p: Position) => {
     if (!p.transactions || !p.transactions.length) return (p.n || 0) * (p.av || getAv(p));
     return fifoEngine(p.transactions).lots.reduce((s, l) => s + l.n * l.price, 0);
   };
-  const rows = [];
-  const held = new Set();
+  const rows: DividendSummaryRow[] = [];
+  const held = new Set<string>();
   (pos || [])
     .filter((p) => p.t && p.n > 0 && hasDividend(p, qualMap, income))
     .forEach((p) => {
       held.add(p.t);
-      const q = getQual(qualMap, p.t) || {};
+      const q: Partial<QualityItem> = getQual(qualMap, p.t) || {};
       const rate = effRate(p.country);
       const usd = p.cat === "USD",
-        toEur = (v) => (usd ? v / fx : v);
+        toEur = (v: number) => (usd ? v / fx : v);
       const rec = received(p.t, p.cat, rate);
       const cost = buyCost(p),
         av = getAv(p);
@@ -586,7 +668,7 @@ export function buildDividendSummaryRows({ pos, sold, income, qualMap, cfg, tese
         paymentMonthsFor(p, events, today).length ||
         null;
       const next = nextDividendOf(p, events, today);
-      const dy = q.dy > 0 ? q.dy : null;
+      const dy = q.dy != null && q.dy > 0 ? q.dy : null;
       // Per share: the declared/last paid amount, else the current yield split by frequency.
       const perShare = next?.amount ?? (dy && p.cv > 0 && freq ? (dy * p.cv) / freq : null);
       rows.push({
@@ -609,7 +691,7 @@ export function buildDividendSummaryRows({ pos, sold, income, qualMap, cfg, tese
       });
     });
   // Tickers no longer held: their dividends and buy cost, summed over every sold record.
-  const closed = {};
+  const closed: Record<string, { p: Position; cost: number }> = {};
   (sold || []).forEach((p) => {
     if (!p.t || held.has(p.t)) return;
     const c = closed[p.t] || (closed[p.t] = { p, cost: 0 });
@@ -680,10 +762,24 @@ export const DST_COLS = [
     tip: "Data do próximo pagamento e data ex-dividendo. ~ = estimada pelo intervalo habitual ou pelos meses de pagamento.",
   },
 ];
-export function DividendSummaryTable({ pos, sold, income, qual, cfg, teses }) {
+export function DividendSummaryTable({
+  pos,
+  sold,
+  income,
+  qual,
+  cfg,
+  teses,
+}: {
+  pos: Position[];
+  sold: Position[];
+  income: IncomeMap | null | undefined;
+  qual: QualityItem[];
+  cfg: Config;
+  teses: Theses | null;
+}) {
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState({ k: "net", dir: "desc" });
+  const [sort, setSort] = useState<{ k: string; dir: 'asc' | 'desc' }>({ k: "net", dir: "desc" });
   const openTicker = useContext(TickerCtx);
   const qualMap = useMemo(() => buildQualMap(qual), [qual]);
   const rows = useMemo(
@@ -691,7 +787,8 @@ export function DividendSummaryTable({ pos, sold, income, qual, cfg, teses }) {
     [pos, sold, income, qualMap, cfg, teses],
   );
   const ql = query.trim().toLowerCase();
-  const val = (r, k) => (k === "nextDate" ? r.next?.pay || null : k === "ticker" ? r.t : r[k]);
+  const val = (r: DividendSummaryRow, k: string): string | number | null =>
+    k === "nextDate" ? r.next?.pay || null : k === "ticker" ? r.t : ((r as unknown as Record<string, number | null>)[k] ?? null);
   const shown = rows
     .filter((r) => filter === "all" || (filter === "open" ? r.open : !r.open))
     .filter((r) => !ql || r.t.toLowerCase().includes(ql) || r.name.toLowerCase().includes(ql))
@@ -701,23 +798,23 @@ export function DividendSummaryTable({ pos, sold, income, qual, cfg, teses }) {
       if (va == null && vb == null) return a.t.localeCompare(b.t);
       if (va == null) return 1;
       if (vb == null) return -1;
-      const c = typeof va === "string" ? va.localeCompare(vb) : va - vb;
+      const c = typeof va === "string" || typeof vb === "string" ? String(va).localeCompare(String(vb)) : (va as number) - (vb as number);
       return (sort.dir === "asc" ? c : -c) || a.t.localeCompare(b.t);
     });
-  const clickSort = (k) =>
+  const clickSort = (k: string) =>
     setSort((s) =>
       s.k === k
         ? { k, dir: s.dir === "desc" ? "asc" : "desc" }
         : { k, dir: k === "ticker" || k === "nextDate" ? "asc" : "desc" },
     );
-  const arrow = (k) => (
+  const arrow = (k: string) => (
     <span className={"dst-arrow" + (sort.k === k ? " on" : "")}>
       {sort.k === k ? (sort.dir === "desc" ? "▼" : "▲") : "▲▼"}
     </span>
   );
-  const pct = (v, d) => (v == null ? "—" : fn(v * 100, d ?? 2) + "%");
-  const ddmm = (iso) => (iso ? iso.slice(8, 10).replace(/^0/, "") + "/" + iso.slice(5, 7) : "");
-  const g5Col = (v) =>
+  const pct = (v: number | null | undefined, d?: number) => (v == null ? "—" : fn(v * 100, d ?? 2) + "%");
+  const ddmm = (iso: string | null | undefined) => (iso ? iso.slice(8, 10).replace(/^0/, "") + "/" + iso.slice(5, 7) : "");
+  const g5Col = (v: number | null | undefined) =>
     v == null
       ? "var(--muted)"
       : v >= 0.08
@@ -727,7 +824,7 @@ export function DividendSummaryTable({ pos, sold, income, qual, cfg, teses }) {
           : v >= 0
             ? "var(--tier-warn)"
             : "var(--red)";
-  const tot = (k) => shown.reduce((s, r) => s + (r[k] || 0), 0);
+  const tot = (k: 'net' | 'proj' | 'nextAmt') => shown.reduce((s, r) => s + (r[k] || 0), 0);
   const counts = {
     all: rows.length,
     open: rows.filter((r) => r.open).length,
@@ -738,11 +835,13 @@ export function DividendSummaryTable({ pos, sold, income, qual, cfg, teses }) {
       <div className="dst-bar">
         <Shdr title="Dividendos por Posição" noRule={true} />
         <div style={{ display: "flex", gap: 6 }}>
-          {[
-            ["all", "Todas"],
-            ["open", "Abertas"],
-            ["closed", "Fechadas"],
-          ].map(([k, l]) => (
+          {(
+            [
+              ["all", "Todas"],
+              ["open", "Abertas"],
+              ["closed", "Fechadas"],
+            ] as const
+          ).map(([k, l]) => (
             <button key={k} className={"fb" + (filter === k ? " on" : "")} onClick={() => setFilter(k)}>
               {l + " (" + counts[k] + ")"}
             </button>

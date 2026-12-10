@@ -36,6 +36,8 @@ export interface Position {
   note?: string;
   f?: string;
   // Closed positions
+  /** Set on sold positions listed together with active ones ("Todas" tabs). */
+  _closed?: boolean;
   sv?: number;
   entry?: string;
   exit?: string;

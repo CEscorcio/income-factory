@@ -1,12 +1,20 @@
-// @ts-nocheck
+import type { Config, Position, SetState } from '../types';
 import { useState, useEffect, useRef } from 'react';
 import { dividendEventsToFetch, fetchDividendEventsBatch } from '../lib/dividendEvents';
 import { readPriceKey } from '../lib/priceApi';
 
 // "Actualizar datas": real dividend dates and amounts per share for the active US
 // positions (Alpha Vantage), stored in cfg.dividendEvents and used by the dividend calendar.
-export function DividendDatesButton({ pos, cfg, setCfg }) {
-  const [status, setStatus] = useState(null);
+export function DividendDatesButton({
+  pos,
+  cfg,
+  setCfg,
+}: {
+  pos: Position[];
+  cfg: Config;
+  setCfg: SetState<Config>;
+}) {
+  const [status, setStatus] = useState<{ error?: boolean; loading?: boolean; text: string } | null>(null);
   const cancel = useRef(false);
   useEffect(
     () => () => {
@@ -50,7 +58,7 @@ export function DividendDatesButton({ pos, cfg, setCfg }) {
       <button
         className="btn-secondary ml-0"
         style={{ fontSize: 12, padding: "5px 10px" }}
-        disabled={status && status.loading}
+        disabled={!!status?.loading}
         onClick={refresh}
         title="Datas de pagamento e valores por acção das acções dos EUA (Alpha Vantage, até 20 tickers por vez)"
       >

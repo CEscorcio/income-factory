@@ -224,7 +224,7 @@ export function getAv(p: Pick<Position, 'transactions' | 'av'> | null | undefine
   _avCache.set(p, result);
   return result;
 }
-export function cx(p: Position, dy: number | null | undefined) {
+export function cx(p: Position, dy?: number | null) {
   // dvps: dividend per share. Uses qual dy×current price; falls back to 0 (p.dv stripped on import)
   const dvps = dy != null ? dy * (p.cv || 0) : 0;
   const av = getAv(p);

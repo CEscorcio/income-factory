@@ -1,6 +1,7 @@
-// @ts-nocheck
+import type { ReactNode } from 'react';
+import type { IncomeMap, Position, QualityItem } from '../types';
+import type { QualMap } from '../lib/portfolio';
 import { memo } from 'react';
-import { DIVGR_THR } from './metricColors';
 import { TickerLink } from './ui';
 import { gc } from '../lib/charts';
 import { CUR_YEAR, YEARS } from '../lib/constants';
@@ -8,14 +9,28 @@ import { fn } from '../lib/fifo';
 import { getIncomeYear, getQual } from '../lib/portfolio';
 
 // ── Shared BarChart (used in Income + DividendosPage) ───────────────────────
-export const BarChart = memo(function BarChart({ tots, color, label, sm, estTotal, growth }) {
+export const BarChart = memo(function BarChart({
+  tots,
+  color,
+  label,
+  sm,
+  estTotal,
+  growth,
+}: {
+  tots: Record<string, number>;
+  color: string;
+  label: ReactNode;
+  sm: string;
+  estTotal?: number;
+  growth: number;
+}) {
   const CHART_YEARS = YEARS.filter((y) => y >= 2023);
   const est = estTotal || 0;
   // Next-year projection: this year's full estimate grown by cfg.divGrowth
   // (same formula as "Est. next year" in the income table).
   const nextEst = est > 0 && growth > 0 ? est * growth : 0;
   const maxV = Math.max(...CHART_YEARS.map((y) => tots[y] || 0), est, nextEst, 1);
-  const hatch = (c) =>
+  const hatch = (c: string) =>
     "repeating-linear-gradient(45deg," + c + " 0," + c + " 3px,transparent 3px,transparent 6px)";
   return (
     <div className="flex-1">
@@ -138,7 +153,15 @@ export const BarChart = memo(function BarChart({ tots, color, label, sm, estTota
 // Hoisted to top level — was previously defined inside Income's render body and
 // used as a JSX component, forcing a full unmount/remount (and losing focus
 // mid-edit) on every re-render of the parent.
-export function DgIn({ q, field, updQ }) {
+export function DgIn({
+  q,
+  field,
+  updQ,
+}: {
+  q: QualityItem;
+  field: 'g1' | 'g3' | 'g5' | 'g10';
+  updQ: (t: string, field: string, v: number | null) => void;
+}) {
   const DIVGR_THR = [0, 0.03, 0.05, 0.08];
   const v = q[field];
   const { bg, fg } = gc(v, DIVGR_THR);
@@ -155,14 +178,36 @@ export function DgIn({ q, field, updQ }) {
         defaultValue={v != null ? (v * 100).toFixed(2) : ""}
         placeholder="—"
         onBlur={(e) => updQ(q.t, field, e.target.value === "" ? null : parseFloat(e.target.value) / 100)}
-        onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       />
     </td>
   );
 }
 // Renders one currency-group section (USD/EUR+ETF) of the "Rendimento por Ano" table.
 // Hoisted to top level for the same reason as DgIn above.
-export function TableSection({ grp, tots, sm, label, headerBg, qualMap: qm, displayYears, income, upd, rowTotal }) {
+export function TableSection({
+  grp,
+  tots,
+  sm,
+  label,
+  headerBg,
+  qualMap: qm,
+  displayYears,
+  income,
+  upd,
+  rowTotal,
+}: {
+  grp: Position[];
+  tots: Record<string, number>;
+  sm: string;
+  label: string;
+  headerBg: string;
+  qualMap: QualMap;
+  displayYears: number[];
+  income: IncomeMap | null | undefined;
+  upd: (t: string, y: number, v: string) => void;
+  rowTotal: (t: string) => number;
+}) {
   const sorted = grp; // pre-sorted by caller via useMemo
   const labelColor = sm === "$" ? "var(--blue)" : "var(--green)";
   return (
@@ -206,7 +251,7 @@ export function TableSection({ grp, tots, sm, label, headerBg, qualMap: qm, disp
                     defaultValue={val > 0 ? val.toFixed(2) : ""}
                     placeholder="—"
                     onBlur={(e) => upd(p.t, y, e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                   />
                 </td>
               );
