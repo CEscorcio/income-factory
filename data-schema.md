@@ -267,29 +267,31 @@ Conventions used so far:
 
 ## 5b. `analysis` (optional)
 
-Written by the **Análise** page (button *Guardar previsão*). One entry per ticker; the forecast is shown in the **Previsão** column of *Cotações da carteira* on the Dashboard. A file without this section imports fine.
+Written by the **Análise** page (button *Guardar previsão*). One entry per ticker; `forecast` is shown in the **Previsão** column of *Cotações da carteira* on the Dashboard. A file without this section imports fine. Money values are per share in the position's currency; rates are decimals.
 
 ```jsonc
 "analysis": {
   "ABC": {
-    "forecast": 52.4,                // required, > 0: mean of the included models, per share
+    "forecast": 52.4,                // required, > 0: central value (mean of the methods that are on)
+    "low": 46.1, "high": 59.8,       // range: mean of the methods' low and high values
     "date": "2026-12-10",            // required: day of the analysis
     "currency": "USD",               // position currency (USD, or EUR for EUR/ETF positions)
     "priceAtAnalysis": 48.0,         // price per share when saved
+    "type": "defensiva",             // defensiva | crescimento | banco | ciclica | rendimento
     "inputs": {
-      "r": 0.09,                                 // discount rate
-      "ddm":   { "d": 1.92, "g": 0.04 }  ,       // Gordon: dividend per share, growth
-      "yield": { "d": 1.92, "y": 0.035 } ,       // dividend per share, average historical yield
-      "pe":    { "eps": 3.1, "pe": 17 } ,        // EPS, fair P/E
-      "dcf":   { "fcf": null, "g": 0.06, "gT": 0.025 } // FCF per share, growth years 1–5, terminal growth
+      "fcf": 2.5, "nd": 4.0, "g1": 0.05, "gt": 0.025, "r": 0.08,  // DCF: FCF and net debt per share, growth 1–5, perpetual growth, discount rate
+      "d0": 1.9, "dg": 0.04, "rd": 0.08,                         // Gordon: annual dividend, dividend growth, required return
+      "eps": 3.1, "peL": 15.3, "peM": 17, "peH": 18.7,           // forward P/E: forward EPS, low / usual / high P/E
+      "epsT": 2.95, "bv": null                                   // Graham: trailing EPS, book value per share
     },
-    "use":    { "ddm": false, "yield": true, "pe": true, "dcf": true }, // models included in the mean
-    "values": { "ddm": 39.94, "yield": 54.86, "pe": 52.7, "dcf": null } // each model's value (null = not computable)
+    "use":    { "dcf": true, "gordon": true, "pe": true, "graham": false },
+    "values": { "dcf": { "lo": 41.0, "c": 45.2, "hi": 50.1 }, "gordon": { "lo": 44.0, "c": 49.4, "hi": 56.3 },
+                "pe": { "lo": 47.4, "c": 52.7, "hi": 58.0 }, "graham": null }   // null = no reading
   }
 }
 ```
 
-Only `forecast` and `date` are checked on import; the rest is kept as written.
+Only `forecast` and `date` are checked on import; the rest is kept as written. An entry without `type` is shown with the suggested inputs.
 
 ---
 

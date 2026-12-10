@@ -431,19 +431,60 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .tese-list>li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.55;}
 .tese-dot{flex:0 0 6px;width:6px;height:6px;border-radius:50%;margin-top:.55em;opacity:.85;}
 .tese-list strong{font-weight:700;color:var(--text);}
-/* Análise page: calculators in a 2×2 grid (one column on phones). */
-.an-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
-@media (max-width:760px){.an-grid{grid-template-columns:minmax(0,1fr);}}
-.an-card.an-off{opacity:.55;}
-.an-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;}
-.an-stats{display:flex;gap:24px;align-items:flex-end;}
+/* Análise page: inputs on the left, ranges and verdict on the right (stacked on phones, results first). */
+.an-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px 32px;}
+.an-stats{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;}
 .an-lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
-.an-big{font-size:18px;font-weight:800;font-family:var(--mono);}
-.an-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--s2);font-size:13px;}
-.an-field{display:inline-flex;align-items:center;gap:4px;}
-.an-field .ed{width:92px;font-size:13px;padding:4px 6px;color:var(--text);}
+.an-num{font-family:var(--mono);white-space:nowrap;}
+.an-main{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start;}
+.an-res{min-width:0;}
+@media (max-width:900px){.an-main{grid-template-columns:minmax(0,1fr);}.an-res{order:-1;}}
+.an-grp{margin:0 0 18px;}.an-grp:last-child{margin:0;}
+.an-grp h3{font-size:13px;font-weight:700;margin:0 0 6px;color:var(--accent);}
+.an-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--s2);font-size:13px;}
+.an-field{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;}
+.an-field .ed{width:84px;font-size:13px;padding:4px 6px;color:var(--text);}
 .an-unit{width:12px;font-size:12px;color:var(--muted);}
-.an-result{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;}
+.an-hint{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.45;}
+.an-sel{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 10px;font-size:13px;cursor:pointer;}
+.an-pills{display:flex;flex-wrap:wrap;gap:6px;}
+.an-pill{border:1px solid var(--border);background:var(--s2);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;}
+.an-pill.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+.an-ff{border-top:1px solid var(--border);}
+.an-fr{display:grid;grid-template-columns:130px minmax(0,1fr) 110px;gap:12px;align-items:center;min-height:54px;border-bottom:1px solid var(--s2);}
+.an-fr.an-off{opacity:.4;}
+.an-fr.an-tot{border-bottom:0;border-top:2px solid var(--border);min-height:62px;}
+.an-nm{font-size:13px;font-weight:700;line-height:1.25;}
+.an-nm span{display:block;font-weight:400;color:var(--muted);font-size:11px;}
+.an-v{text-align:right;font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;flex-direction:column;}
+.an-v b{font-size:14px;color:var(--text);}
+.an-trk{position:relative;height:28px;}
+.an-bar{position:absolute;top:8px;height:12px;background:rgba(16,185,129,.22);border:1px solid var(--accent);border-radius:3px;}
+.an-tot .an-bar{background:var(--accent);top:6px;height:16px;}
+.an-dot{position:absolute;top:4px;width:3px;height:20px;background:var(--accent);margin-left:-1.5px;}
+.an-tot .an-dot{background:var(--text);}
+.an-price{color:#fb923c;}
+.an-pl{position:absolute;top:-6px;bottom:-6px;width:2px;background:#fb923c;margin-left:-1px;}
+.an-axis{display:grid;grid-template-columns:130px minmax(0,1fr) 110px;gap:12px;margin-top:4px;}
+.an-ticks{position:relative;height:30px;font-size:11px;color:var(--muted);font-family:var(--mono);}
+.an-ticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;}
+.an-ticks .an-pt{top:14px;color:#fb923c;font-weight:700;font-family:inherit;}
+@media (max-width:600px){.an-fr,.an-axis{grid-template-columns:84px minmax(0,1fr) 70px;gap:8px;}.an-nm span,.an-v small{display:none;}}
+.an-warns{margin-top:14px;display:grid;gap:8px;}
+.an-warns p{margin:0;background:rgba(245,196,81,.08);border-left:3px solid #f5c451;padding:8px 12px;font-size:13px;border-radius:0 6px 6px 0;}
+.an-sums p{margin:0 0 8px;font-size:13px;line-height:1.5;}
+.an-sums code{font-family:var(--mono);background:var(--s2);border:1px solid var(--border);border-radius:4px;padding:1px 5px;white-space:nowrap;}
+.an-tbl{border-collapse:collapse;width:100%;font-size:13px;font-family:var(--mono);}
+.an-tbl th,.an-tbl td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--s2);white-space:nowrap;}
+.an-tbl th{color:var(--muted);font-weight:600;}
+.an-tbl td.me{background:var(--accent);color:var(--accent-ink);font-weight:700;}
+.an-tbl td.hi{color:var(--green);}
+.an-types{font-family:inherit;}
+.an-types td,.an-types th{text-align:center;}
+.an-types td:first-child,.an-types th:first-child{text-align:left;white-space:normal;min-width:11em;}
+.an-types td.y{color:var(--accent);font-weight:700;}
+.an-types td.n{color:var(--muted);}
+.an-types tr.cur td{background:var(--s2);}
 /* Navigation centred on the page: logo left, tabs centre, prices button right. */
 @media(min-width:641px){
   .bar{display:grid;grid-template-columns:1fr auto 1fr;}
@@ -5184,7 +5225,7 @@ function PriceWatchlist({pos,cfg,analysis}){
           h('div',{key:p.t+'a',style:{...cell,...num,color:'var(--muted)'}},av>0?s+fn(av):'—'),
           h('div',{key:p.t+'d',style:{...cell,...num,color:col,fontWeight:600}},diff==null?'—':(diff>=0?'+':'')+(diff*100).toFixed(2)+'%'),
           h('div',{key:p.t+'f',style:{...cell,...num,fontWeight:600,color:up==null?'var(--muted)':up>=0?'var(--green)':'var(--red)'},
-            title:fcOk?'Análise de '+fc.date.split('-').reverse().join('/')+(up==null?'':' · '+(up>=0?'+':'')+(up*100).toFixed(1)+'% face ao preço actual'):'Sem previsão: faz a análise na página Análise'},
+            title:fcOk?'Análise de '+fc.date.split('-').reverse().join('/')+(fc.low>0&&fc.high>0?' · intervalo '+s+fn(fc.low)+' – '+s+fn(fc.high):'')+(up==null?'':' · '+(up>=0?'+':'')+(up*100).toFixed(1)+'% face ao preço actual'):'Sem previsão: faz a análise na página Análise'},
             fcOk?s+fn(fc.forecast):'—')
         ];
       })
@@ -9635,37 +9676,50 @@ function TesesEtf({t,ticker}){
     )
   );
 }
-// ── Análise: four valuation models and the saved forecast per ticker ──────────
-// Saved in the data file's `analysis` section (localStorage if_fa):
-// { TICKER: { forecast, currency, date, priceAtAnalysis, inputs, use, values } }.
-// All money values are per share in the position's currency.
-const ANALYSIS_MODELS=[
-  {k:'ddm',title:'Gordon (DDM)',desc:'Dividendo do próximo ano ÷ (taxa de desconto − crescimento). Para empresas com dividendo estável e a crescer devagar.',
-    fields:[['d','Dividendo anual por acção','money'],['g','Crescimento do dividendo (anual)','pct']]},
-  {k:'yield',title:'Yield histórico',desc:'Dividendo anual ÷ yield médio dos últimos anos: o preço a que a acção voltaria ao seu yield habitual.',
-    fields:[['d','Dividendo anual por acção','money'],['y','Yield médio histórico','pct']]},
-  {k:'pe',title:'P/E justo',desc:'Lucro por acção × múltiplo P/E que consideras justo para a empresa.',
-    fields:[['eps','Lucro por acção (EPS)','money'],['pe','P/E justo','x']]},
-  {k:'dcf',title:'DCF (FCF por acção)',desc:'Fluxo de caixa livre por acção a crescer 5 anos, a abrandar até ao crescimento terminal nos 5 seguintes, mais o valor terminal; tudo descontado à taxa de desconto.',
-    fields:[['fcf','FCF por acção','money'],['g','Crescimento anos 1–5','pct'],['gT','Crescimento terminal','pct']]},
-];
-const ANALYSIS_DEFAULT_R=0.09;
-const ANALYSIS_DEFAULT_PE=15;
+// ── Análise: fair value of one stock with four methods ───────────────────────
+// DCF (two stages), Gordon (dividends), forward P/E and Graham, each with a low–high range.
+// A stock type turns on the methods that suit it; at least two stay on. The central value
+// of the methods that are on is the forecast, saved per ticker in the data file's `analysis`
+// section (localStorage if_fa) with the date. Money values are per share in the position's currency.
+const ANALYSIS_METHODS={dcf:'DCF',gordon:'Gordon',pe:'P/E previsto',graham:'Graham'};
+const ANALYSIS_TYPES={
+  defensiva:{n:'Defensiva de dividendo',ex:'KO, PG, PEP, MCD',use:['dcf','gordon','pe'],
+    t:'Lucros e dividendos estáveis e previsíveis: DCF, Gordon e P/E funcionam. O Graham não, porque o valor da marca não está no balanço.'},
+  crescimento:{n:'Crescimento',ex:'dividendo pequeno ou nenhum',use:['dcf','pe'],
+    t:'O valor está nos fluxos de caixa futuros: DCF e P/E previsto. O Gordon não serve com dividendos pequenos e o Graham penaliza quem reinveste.'},
+  banco:{n:'Banco ou seguradora',ex:'JPM, NN',use:['pe','gordon','graham'],
+    t:'Num banco o fluxo de caixa livre não tem significado (o dinheiro dos clientes passa pelas contas), por isso o DCF fica de fora. P/E, dividendo e valor contabilístico são as medidas certas.'},
+  ciclica:{n:'Cíclica ou industrial',ex:'XOM, Corticeira',use:['pe','graham','dcf'],
+    t:'Os lucros sobem e descem com o ciclo: usa lucros e fluxos médios de 5 anos, não os do último ano. O Graham funciona porque os activos físicos estão no balanço. O Gordon engana quando o dividendo varia.'},
+  rendimento:{n:'REIT ou utility',ex:'O, VICI, Iberdrola',use:['gordon','dcf'],
+    t:'Pagam quase tudo em dividendos, que crescem devagar: Gordon e DCF. O P/E engana porque as amortizações deprimem o lucro contabilístico.'},
+};
+const ANALYSIS_NUM_FIELDS=['r','nd','fcf','g1','gt','d0','dg','rd','eps','peL','peM','peH','epsT','bv'];
+const analysisUseOf=type=>Object.fromEntries(Object.keys(ANALYSIS_METHODS).map(k=>[k,ANALYSIS_TYPES[type].use.includes(k)]));
 const clampNum=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
-// Suggested inputs from the app's data:
-// - dividend = yield × price; Gordon growth = 5Y DGR, kept between 0% and 5% (a perpetual rate);
-// - historical yield = average of the last 5 yearly yields in the thesis (unitless, so any currency);
-// - EPS = the thesis' latest EPS in the position's currency, else the bull scenario's EPS, else dividend ÷ payout;
-// - fair P/E = the multiple of the thesis' bull scenario ("EPS × P/E 14x"), else 15;
-// - DCF: FCF per share is left for the user (the data has no per-share FCF), growth = EPS growth (0–10%).
-function thesisEps(thesis,currency){
-  const rows=(thesis?.financials||[]).filter(r=>/\bEPS\b/i.test(r?.metric||'')&&Array.isArray(r.values));
-  const row=rows.find(r=>/ajustad|adjusted|core/i.test(r.metric))||rows[0];
-  const raw=String(row?.values?.[row.values.length-1]||'').trim();
-  const sym=currency==='USD'?'$':'€';
-  if(!raw.startsWith(sym))return null;
-  const v=parseFloat(raw.slice(1).replace(/\./g,'').replace(',','.'));
-  return Number.isFinite(v)&&v>0?v:null;
+const isNum=v=>typeof v==='number'&&Number.isFinite(v);
+function analysisTypeFor(q){
+  const sec=String(q?.sec||'');
+  if(/financ/i.test(sec))return'banco';
+  if(/real estate|utilit/i.test(sec))return'rendimento';
+  if(/energy|materials|industrial/i.test(sec))return'ciclica';
+  if(isNum(q?.dy)&&q.dy<0.015)return'crescimento';
+  return'defensiva';
+}
+// Thesis financials are strings like "$10,20B" or "€0,680"; only the position's currency is read.
+function parseThesisMoney(raw,currency){
+  const m=/^([$€])\s*(-?[\d.]*\d(?:,\d+)?)\s*([TBM])?$/i.exec(String(raw||'').trim());
+  if(!m||m[1]!==(currency==='USD'?'$':'€'))return null;
+  const v=parseFloat(m[2].replace(/\./g,'').replace(',','.'))*({T:1e12,B:1e9,M:1e6}[(m[3]||'').toUpperCase()]||1);
+  return Number.isFinite(v)?v:null;
+}
+function thesisMetric(thesis,re,currency){
+  for(const row of thesis?.financials||[]){
+    if(!re.test(String(row?.metric||''))||!Array.isArray(row.values))continue;
+    const v=parseThesisMoney(row.values[row.values.length-1],currency);
+    if(v!=null)return v;
+  }
+  return null;
 }
 // The thesis' bull scenario line reads "EPS €1,20 × P/E 21x = valor justo €25,2".
 function thesisBullCase(thesis,currency){
@@ -9678,51 +9732,92 @@ function thesisBullCase(thesis,currency){
   }
   return{pe:null,eps:null};
 }
+const round1=v=>Math.round(v*10)/10;
+// Suggested inputs from the quality data and the thesis (see app-guide.md 2.6f).
 function analysisDefaults(p,q,thesis){
-  const cv=p?.cv>0?p.cv:null;
-  const d=q?.dy>0&&cv?q.dy*cv:null;
-  const yields=((thesis?.dividends?.history)||[]).filter(r=>Number.isFinite(r?.yield)&&r.yield>0)
-    .sort((a,b)=>a.year-b.year).slice(-5).map(r=>r.yield);
-  const fin=v=>Number.isFinite(v)?v:null;
-  const bull=thesisBullCase(thesis,positionCurrency(p));
-  const eps=thesisEps(thesis,positionCurrency(p))??bull.eps??(d&&q?.py>=0.15?d/q.py:null);
+  const cur=positionCurrency(p);
+  const price=p?.cv>0?p.cv:null;
+  const eps=thesisMetric(thesis,/^(adjusted diluted eps|eps ajustado|eps)\b/i,cur)??thesisMetric(thesis,/\beps\b/i,cur);
+  const netIncome=thesisMetric(thesis,/^(net income|adjusted net (profit|earnings)|net result)/i,cur);
+  const shares=eps>0&&netIncome>0?netIncome/eps:null;
+  const fcfTotal=thesisMetric(thesis,/^free cash flow/i,cur);
+  const ffo=thesisMetric(thesis,/^(affo por a|affo per share|ffo per share)/i,cur);
+  const netDebt=thesisMetric(thesis,/^(adjusted )?net debt$/i,cur);
+  const bull=thesisBullCase(thesis,cur);
+  const type=analysisTypeFor(q);
+  // Cyclical earnings get a lower growth cap; the dividend growth cap keeps Gordon at least 4 p.p. under the 8% return.
+  const g1=clampNum(isNum(q?.g5)?q.g5:0.04,0,type==='ciclica'?0.04:0.07);
+  const d0=q?.dy>0&&price?q.dy*price:null;
+  const peM=bull.pe??(eps>0&&price?clampNum(round1(price/eps),8,30):15);
   return{
-    r:ANALYSIS_DEFAULT_R,
-    ddm:{d,g:fin(q?.g5)!=null?clampNum(q.g5,0,0.05):null},
-    yield:{d,y:yields.length>=2?yields.reduce((s,v)=>s+v,0)/yields.length:null},
-    pe:{eps,pe:bull.pe??ANALYSIS_DEFAULT_PE},
-    dcf:{fcf:null,g:clampNum(fin(q?.eps)??fin(q?.g5)??0.03,0,0.10),gT:0.025},
+    type,use:analysisUseOf(type),
+    r:0.08,nd:netDebt!=null&&shares?netDebt/shares:null,
+    fcf:ffo??(fcfTotal>0&&shares?fcfTotal/shares:null),g1,gt:0.025,
+    d0,dg:clampNum(isNum(q?.g5)?q.g5:0.03,0,0.04),rd:0.08,
+    eps:eps>0?eps*(1+g1):bull.eps??(d0&&q?.py>=0.15?d0/q.py:null),
+    peL:round1(peM*0.9),peM,peH:round1(peM*1.1),
+    epsT:eps>0?eps:null,bv:thesisMetric(thesis,/(book value|valor contabil|NAV per share)/i,cur),
   };
 }
-function analysisModelValue(k,inp,r){
-  const ok=v=>Number.isFinite(v);
-  if(k==='ddm'){const{d,g}=inp;return ok(d)&&d>0&&ok(g)&&ok(r)&&r>g?d*(1+g)/(r-g):null;}
-  if(k==='yield'){const{d,y}=inp;return ok(d)&&d>0&&ok(y)&&y>0?d/y:null;}
-  if(k==='pe'){const{eps,pe}=inp;return ok(eps)&&eps>0&&ok(pe)&&pe>0?eps*pe:null;}
-  if(k==='dcf'){
-    const{fcf,g,gT}=inp;
-    if(!(ok(fcf)&&fcf>0&&ok(g)&&ok(gT)&&ok(r)&&r>gT))return null;
-    let cf=fcf,pv=0;
-    for(let t=1;t<=10;t++){
-      const gt=t<=5?g:g+(gT-g)*(t-5)/5;
-      cf*=1+gt;pv+=cf/Math.pow(1+r,t);
-    }
-    return pv+cf*(1+gT)/(r-gT)/Math.pow(1+r,10);
-  }
-  return null;
+function analysisDcf(fcf,g1,gt,r,nd){
+  if(!(fcf>0)||![g1,gt,r].every(isNum)||r<=gt)return null;
+  let pv=0,f=fcf;
+  for(let t=1;t<=10;t++){f*=1+(t<=5?g1:g1/2);pv+=f/Math.pow(1+r,t);}
+  const tv=f*(1+gt)/(r-gt)/Math.pow(1+r,10);
+  return{v:pv+tv-(nd||0),pv,tv};
 }
-function analysisResult(inputs,use){
-  const values=Object.fromEntries(ANALYSIS_MODELS.map(m=>[m.k,analysisModelValue(m.k,inputs[m.k]||{},inputs.r)]));
-  const used=ANALYSIS_MODELS.filter(m=>use[m.k]!==false&&values[m.k]!=null).map(m=>values[m.k]);
-  return{values,forecast:used.length?used.reduce((s,v)=>s+v,0)/used.length:null,count:used.length};
+function analysisGordon(d0,g,r){return d0>0&&isNum(g)&&isNum(r)&&r-g>0.002?d0*(1+g)/(r-g):null;}
+// Growth in years 1–5 that makes the DCF equal today's price (reverse DCF).
+function analysisImpliedGrowth(S,price){
+  if(!(price>0)||!(S.fcf>0)||!(S.r>S.gt))return null;
+  const f=g=>analysisDcf(S.fcf,g,S.gt,S.r,S.nd).v-price;
+  let lo=-0.3,hi=0.6;
+  if(f(lo)>0||f(hi)<0)return null;
+  for(let i=0;i<60;i++){const m=(lo+hi)/2;if(f(m)>0)hi=m;else lo=m;}
+  return(lo+hi)/2;
 }
-const round6=v=>Number.isFinite(v)?Math.round(v*1e6)/1e6:null;
-function buildAnalysisEntry(p,inputs,use,today){
-  const{values,forecast}=analysisResult(inputs,use);
-  const clean=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,typeof v==='object'&&v?Object.fromEntries(Object.entries(v).map(([a,b])=>[a,round6(b)])):round6(v)]));
-  return{forecast:Math.round(forecast*100)/100,currency:positionCurrency(p),date:today,priceAtAnalysis:p.cv>0?p.cv:null,
-    inputs:clean,use:Object.fromEntries(ANALYSIS_MODELS.map(m=>[m.k,use[m.k]!==false])),
-    values:Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v==null?null:Math.round(v*100)/100]))};
+function analysisCalc(S,price){
+  const range=(lo,c,hi,extra)=>[lo,c,hi].every(v=>isNum(v)&&v>0)?{lo,c,hi,...extra}:null;
+  const D=analysisDcf(S.fcf,S.g1,S.gt,S.r,S.nd);
+  const dcfAt=r=>analysisDcf(S.fcf,S.g1,S.gt,r,S.nd)?.v;
+  const graham=S.epsT>0&&S.bv>0?Math.sqrt(22.5*S.epsT*S.bv):null;
+  const m={
+    dcf:D?range(dcfAt(S.r+0.005),D.v,dcfAt(Math.max(S.r-0.005,S.gt+0.001)),{D}):null,
+    gordon:range(analysisGordon(S.d0,S.dg-0.005,S.rd),analysisGordon(S.d0,S.dg,S.rd),analysisGordon(S.d0,S.dg+0.005,S.rd)),
+    pe:S.eps>0?range(S.eps*S.peL,S.eps*S.peM,S.eps*S.peH):null,
+    graham:graham?range(graham*0.9,graham,graham*1.1):null,
+  };
+  const on=Object.keys(ANALYSIS_METHODS).filter(k=>S.use?.[k]&&m[k]);
+  const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+  const tot=on.length?{lo:avg(on.map(k=>m[k].lo)),c:avg(on.map(k=>m[k].c)),hi:avg(on.map(k=>m[k].hi))}:null;
+  return{m,on,tot,impl:analysisImpliedGrowth(S,price)};
+}
+function analysisWarnings(S,R){
+  const w=[];const T=ANALYSIS_TYPES[S.type];const pct=v=>fn(v*100,1)+'%';
+  if(S.use.dcf&&!(S.fcf>0))w.push('O DCF não tem leitura: preenche o fluxo de caixa livre por acção.');
+  if(S.use.dcf&&S.fcf>0&&S.nd==null)w.push('Sem dívida líquida por acção: o DCF assume zero.');
+  if(isNum(S.r)&&isNum(S.gt)&&S.r-S.gt<0.03)w.push('A taxa de desconto está a menos de 3 p.p. do crescimento perpétuo: o valor terminal domina e o DCF fica muito sensível.');
+  const D=R.m.dcf?.D;
+  if(D&&D.tv/(D.pv+D.tv)>0.75)w.push(`O valor terminal é ${Math.round(D.tv/(D.pv+D.tv)*100)}% do DCF: quase tudo depende do que acontece depois do ano 10.`);
+  if(S.use.gordon&&isNum(S.rd)&&isNum(S.dg)&&S.rd-S.dg<0.02)w.push('No Gordon, o retorno exigido está a menos de 2 p.p. do crescimento do dividendo: pequenas mudanças fazem o valor disparar.');
+  const fora=Object.keys(ANALYSIS_METHODS).filter(k=>S.use[k]&&!T.use.includes(k));
+  if(fora.length)w.push(`${fora.map(k=>ANALYSIS_METHODS[k]).join(' e ')} não ${fora.length>1?'costumam':'costuma'} servir para uma acção do tipo «${T.n}».`);
+  if(S.use.graham&&!R.m.graham)w.push('O Graham não tem leitura: falta o lucro ou o valor contabilístico por acção, ou um deles é negativo.');
+  if(R.on.length<2)w.push(`Só ${R.on.length===1?'um método dá':'nenhum método dá'} valor com estes dados. Confirma as hipóteses: com menos de dois métodos não há com que comparar.`);
+  if(S.use.dcf&&isNum(R.impl)&&R.impl>S.g1+0.02)w.push(`Para justificar o preço, o fluxo de caixa teria de crescer ${pct(R.impl)} ao ano, acima dos ${pct(S.g1)} que assumes.`);
+  return w;
+}
+const round6=v=>isNum(v)?Math.round(v*1e6)/1e6:null;
+const round2=v=>isNum(v)?Math.round(v*100)/100:null;
+function buildAnalysisEntry(p,S,today){
+  const R=analysisCalc(S,p.cv);
+  return{
+    forecast:round2(R.tot.c),low:round2(R.tot.lo),high:round2(R.tot.hi),
+    currency:positionCurrency(p),date:today,priceAtAnalysis:p.cv>0?p.cv:null,type:S.type,
+    inputs:Object.fromEntries(ANALYSIS_NUM_FIELDS.map(k=>[k,round6(S[k])])),
+    use:{...S.use},
+    values:Object.fromEntries(Object.keys(ANALYSIS_METHODS).map(k=>[k,R.m[k]?{lo:round2(R.m[k].lo),c:round2(R.m[k].c),hi:round2(R.m[k].hi)}:null])),
+  };
 }
 function validateImportedAnalysis(value){
   requireJsonRecord(value,'analysis');
@@ -9735,22 +9830,19 @@ function validateImportedAnalysis(value){
   return value;
 }
 // A number field that shows percentages as 4,5 (for 0.045) and accepts a comma or a dot.
-function AnalysisField({kind,value,onChange}){
-  const show=v=>v==null||!Number.isFinite(v)?'':String(Math.round((kind==='pct'?v*100:v)*10000)/10000).replace('.',',');
-  const[text,setText]=useState(show(value));
+function AnalysisField({id,kind,value,onChange}){
+  const show=v=>v==null||!Number.isFinite(v)?'':String(Math.round((kind==='pct'?v*100:v)*100)/100).replace('.',',');
   const parse=t=>{const v=parseFloat(String(t).replace(',','.'));return Number.isFinite(v)?(kind==='pct'?v/100:v):null;};
+  const[text,setText]=useState(show(value));
   // Follow outside changes (another ticker, suggested values) without rewriting what is being typed.
   useEffect(()=>{
     const cur=parse(text);
     const same=cur==null?value==null:value!=null&&Math.abs(cur-value)<1e-9;
     if(!same)setText(show(value));
   },[value]);
-  return h('div',{className:'an-field'},
-    h('input',{className:'ed',inputMode:'decimal',value:text,placeholder:'—',
-      onChange:e=>{
-        setText(e.target.value);
-        onChange(parse(e.target.value));
-      }}),
+  return h('span',{className:'an-field'},
+    h('input',{id,className:'ed',inputMode:'decimal',value:text,placeholder:'—',
+      onChange:e=>{setText(e.target.value);onChange(parse(e.target.value));}}),
     h('span',{className:'an-unit'},kind==='pct'?'%':kind==='x'?'x':''));
 }
 function analysisUpside(value,price){return value>0&&price>0?value/price-1:null;}
@@ -9758,7 +9850,37 @@ function UpsideTag({value,price}){
   const up=analysisUpside(value,price);
   if(up==null)return null;
   return h('span',{style:{fontSize:12,fontWeight:600,fontFamily:'var(--mono)',color:up>=0?'var(--green)':'var(--red)'}},
-    (up>=0?'+':'')+(up*100).toFixed(1)+'%');
+    (up>=0?'+':'')+fn(up*100,1)+'%');
+}
+// "Football field": one range bar per method on a common price scale, today's price as a line.
+function AnalysisRanges({S,R,price,sym}){
+  const vals=[price].filter(v=>v>0);
+  Object.keys(ANALYSIS_METHODS).forEach(k=>{if(S.use[k]&&R.m[k])vals.push(R.m[k].lo,R.m[k].hi);});
+  if(!vals.length)return null;
+  let mn=Math.min(...vals)*0.85,mx=Math.max(...vals)*1.08;
+  const span=mx-mn;
+  const step=span>600?200:span>250?100:span>120?50:span>50?20:span>20?10:span>8?2:span>3?1:0.5;
+  mn=Math.max(0,Math.floor(mn/step)*step);mx=Math.ceil(mx/step)*step;
+  const X=v=>clampNum((v-mn)/(mx-mn)*100,0,100);
+  const d=step<1?2:0;
+  const money=v=>sym+fn(v,d);
+  const sub={dcf:'taxa ± 0,5 p.p.',gordon:'crescimento ± 0,5 p.p.',pe:'P/E baixo a alto',graham:'± 10%'};
+  const row=(key,name,note,x,cls)=>h('div',{key,className:'an-fr '+cls},
+    h('div',{className:'an-nm'},name,h('span',null,note)),
+    h('div',{className:'an-trk'},
+      x&&h('div',{className:'an-bar',style:{left:X(x.lo)+'%',width:Math.max(0.6,X(x.hi)-X(x.lo))+'%'}}),
+      x&&h('div',{className:'an-dot',style:{left:X(x.c)+'%'}}),
+      price>0&&h('div',{className:'an-pl',style:{left:X(price)+'%'}})),
+    h('div',{className:'an-v'},x?[h('b',{key:'c'},money(x.c)),h('small',{key:'r'},money(x.lo)+'–'+money(x.hi))]:'sem leitura'));
+  const ticks=[];for(let v=mn;v<=mx+1e-9;v+=step)ticks.push(v);
+  return h('div',null,
+    h('div',{className:'an-ff'},
+      Object.entries(ANALYSIS_METHODS).map(([k,n])=>row(k,n,sub[k],R.m[k],S.use[k]?'':'an-off')),
+      R.tot&&row('tot','Total','média dos métodos ligados',R.tot,'an-tot')),
+    h('div',{className:'an-axis'},h('div'),
+      h('div',{className:'an-ticks'},ticks.map(v=>h('span',{key:v,style:{left:X(v)+'%'}},money(v))),
+        price>0&&h('span',{className:'an-pt',style:{left:X(price)+'%'}},'hoje')),
+      h('div')));
 }
 function AnalysisPage({pos,qual,teses,analysis,setAnalysis}){
   const stocks=useMemo(()=>(pos||[]).filter(p=>p.n>0&&p.t&&p.cat!=='ETF').sort((a,b)=>a.t.localeCompare(b.t)),[pos]);
@@ -9768,84 +9890,147 @@ function AnalysisPage({pos,qual,teses,analysis,setAnalysis}){
   const qualMap=useMemo(()=>buildQualMap(qual||[]),[qual]);
   const saved=(analysis||{})[ticker]||null;
   const defaults=useMemo(()=>p?analysisDefaults(p,getQual(qualMap,ticker),(teses||{})[ticker]):null,[p,qualMap,ticker,teses]);
+  // Saved inputs win over the suggestions; entries without a type come from an older layout and are ignored.
   const fromSaved=()=>{
-    if(!saved?.inputs)return{inputs:defaults,use:{}};
-    const inputs={...defaults,...saved.inputs};
-    ANALYSIS_MODELS.forEach(m=>{inputs[m.k]={...(defaults?.[m.k]||{}),...(saved.inputs[m.k]||{})};});
-    return{inputs,use:saved.use||{}};
+    if(!defaults||!saved?.type||!ANALYSIS_TYPES[saved.type])return defaults;
+    return{...defaults,...saved.inputs,type:saved.type,use:{...defaults.use,...saved.use}};
   };
-  const[form,setForm]=useState(fromSaved);
+  const[S,setS]=useState(fromSaved);
   const[msg,setMsg]=useState('');
-  useEffect(()=>{setForm(fromSaved());setMsg('');},[ticker,defaults]);
+  useEffect(()=>{setS(fromSaved());setMsg('');},[ticker,defaults]);
+  const select=h('select',{value:ticker,onChange:e=>setTicker(e.target.value),'aria-label':'Acção a analisar',
+    style:{background:'var(--s2)',border:'1px solid var(--border)',borderRadius:8,color:'var(--text)',padding:'8px 14px',fontSize:14,fontWeight:600,cursor:'pointer'}},
+    stocks.length?stocks.map(x=>h('option',{key:x.t,value:x.t},x.t)):h('option',{value:''},'Sem acções'));
   const topBar=h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12,marginBottom:20}},
-    h(Shdr,{title:'Análise'}),
-    h('select',{value:ticker,onChange:e=>setTicker(e.target.value),'aria-label':'Acção a analisar',
-      style:{background:'var(--s2)',border:'1px solid var(--border)',borderRadius:8,color:'var(--text)',padding:'8px 14px',fontSize:14,fontWeight:600,cursor:'pointer'}},
-      stocks.length?stocks.map(x=>h('option',{key:x.t,value:x.t},x.t+(x.name&&x.name!==x.t?' — '+x.name:''))):h('option',{value:''},'Sem acções')));
-  if(!p||!form.inputs)return h('div',{style:{padding:'0 0 40px'}},topBar,
+    h(Shdr,{title:'Análise'}),select);
+  if(!p||!S)return h('div',{style:{padding:'0 0 40px'}},topBar,
     h('div',{className:'card',style:{textAlign:'center',padding:60,color:'var(--muted)'}},'Sem acções activas na carteira para analisar.'));
-  const s=p.cat==='USD'?'$':'€';
+  const sym=p.cat==='USD'?'$':'€';
   const price=p.cv>0?p.cv:null;
-  const{inputs,use}=form;
-  const res=analysisResult(inputs,use);
-  const setInput=(k,f,v)=>setForm(cur=>({...cur,inputs:{...cur.inputs,[k]:{...cur.inputs[k],[f]:v}}}));
-  const setUse=(k,v)=>setForm(cur=>({...cur,use:{...cur.use,[k]:v}}));
+  const R=analysisCalc(S,price);
+  const T=ANALYSIS_TYPES[S.type];
+  const money=(v,d)=>v==null||!isNum(v)?'—':sym+fn(v,d);
+  const pct=v=>isNum(v)?fn(v*100,1)+'%':'—';
+  const set=(k,v)=>setS(cur=>({...cur,[k]:v}));
+  const toggle=k=>{
+    const n=Object.values(S.use).filter(Boolean).length;
+    if(S.use[k]&&n<=2){setMsg('Não dá para desligar: ficam sempre pelo menos dois métodos ligados.');return;}
+    setMsg('');setS(cur=>({...cur,use:{...cur.use,[k]:!cur.use[k]}}));
+  };
   const today=new Date().toISOString().slice(0,10);
   const save=()=>{
-    const entry=buildAnalysisEntry(p,inputs,use,today);
-    setAnalysis(prev=>({...(prev||{}),[ticker]:entry}));
+    setAnalysis(prev=>({...(prev||{}),[ticker]:buildAnalysisEntry(p,S,today)}));
     setMsg('Previsão guardada a '+today.split('-').reverse().join('/')+'. Exporta os dados para a guardar no ficheiro.');
   };
   const remove=()=>{
     setAnalysis(prev=>{const next={...(prev||{})};delete next[ticker];return next;});
     setMsg('Previsão apagada.');
   };
-  const money=v=>v==null?'—':s+fn(v);
+  const field=(k,label,kind)=>h('div',{className:'an-row',key:k},
+    h('label',{htmlFor:'an-'+k},label+(kind==='money'?' ('+sym+')':'')),
+    h(AnalysisField,{id:'an-'+k,kind,value:S[k],onChange:v=>set(k,v)}));
+  const where=R.tot&&price?(price>R.tot.hi?'acima do intervalo':price<R.tot.lo?'abaixo do intervalo':'dentro do intervalo'):null;
+  const name=(teses||{})[ticker]?.name||(p.name!==ticker&&p.name)||ticker;
+  const warns=analysisWarnings(S,R);
+  const D=R.m.dcf?.D;
+  // DCF sensitivity: discount rate ± 1 p.p. against growth in years 1–5 ± 2 p.p.
+  const rs=[-0.01,-0.005,0,0.005,0.01].map(d=>S.r+d),gs=[-0.02,-0.01,0,0.01,0.02].map(d=>S.g1+d);
+  const sensOk=S.fcf>0&&isNum(S.r)&&isNum(S.g1)&&isNum(S.gt);
   return h('div',{style:{padding:'0 0 40px'}},
     topBar,
     h('div',{className:'card mb-4'},
       h('div',{className:'an-head'},
-        h('div',null,
-          h('div',{style:{fontSize:22,fontWeight:800}},((teses||{})[ticker]?.name||(p.name!==ticker&&p.name)||ticker)+' — '+ticker),
-          h('div',{style:{fontSize:12,color:'var(--muted)',marginTop:4}},
-            saved?'Última análise: '+saved.date.split('-').reverse().join('/')+' · previsão '+money(saved.forecast)+(saved.priceAtAnalysis?' com o preço a '+money(saved.priceAtAnalysis):''):'Ainda sem previsão guardada')),
+        h('div',{style:{minWidth:0}},
+          h('div',{style:{fontSize:22,fontWeight:800}},'Quanto vale '+name+' ('+ticker+')?'),
+          h('div',{style:{fontSize:14,marginTop:6,maxWidth:'62ch'}},R.tot&&price
+            ?['Com estas hipóteses, o valor fica entre ',h('b',{key:'a',className:'an-num'},money(R.tot.lo,0)),' e ',h('b',{key:'b',className:'an-num'},money(R.tot.hi,0)),
+              '. O preço de hoje, ',h('b',{key:'c',className:'an-num'},money(price)),', fica ',h('b',{key:'d'},where),'.']
+            :'Liga pelo menos um método com hipóteses válidas.'),
+          h('div',{style:{fontSize:12,color:'var(--muted)',marginTop:6}},
+            saved?'Última análise guardada: '+saved.date.split('-').reverse().join('/')+' · previsão '+money(saved.forecast)+(saved.priceAtAnalysis?' com o preço a '+money(saved.priceAtAnalysis):''):'Ainda sem previsão guardada')),
         h('div',{className:'an-stats'},
-          h('div',null,h('div',{className:'an-lbl'},'Preço actual'),h('div',{className:'an-big'},money(price))),
-          h('div',null,h('div',{className:'an-lbl'},'Taxa de desconto'),
-            h(AnalysisField,{kind:'pct',value:inputs.r,onChange:v=>setForm(cur=>({...cur,inputs:{...cur.inputs,r:v}}))}))))),
-    h('div',{className:'an-grid mb-4'},
-      ANALYSIS_MODELS.map(m=>{
-        const v=res.values[m.k];
-        const on=use[m.k]!==false;
-        return h('div',{key:m.k,className:'card an-card'+(on?'':' an-off')},
-          h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}},
-            h('div',{style:{fontSize:15,fontWeight:700}},m.title),
-            h('label',{style:{fontSize:12,color:'var(--muted)',display:'flex',alignItems:'center',gap:6,cursor:'pointer'}},
-              h('input',{type:'checkbox',checked:on,onChange:e=>setUse(m.k,e.target.checked)}),'Incluir')),
-          h('div',{style:{fontSize:12,color:'var(--muted)',margin:'6px 0 12px',lineHeight:1.45}},m.desc),
-          m.fields.map(([f,label,kind])=>h('div',{key:f,className:'an-row'},
-            h('span',null,label+(kind==='money'?' ('+s+')':'')),
-            h(AnalysisField,{kind,value:inputs[m.k]?.[f],onChange:val=>setInput(m.k,f,val)}))),
-          h('div',{className:'an-result'},
-            h('span',{className:'an-lbl'},'Valor justo'),
-            h('span',null,h('span',{className:'an-big'},money(v)),' ',h(UpsideTag,{value:v,price}))),
-          v==null&&h('div',{style:{fontSize:11,color:'var(--muted)',marginTop:6}},
-            m.fields.some(([f])=>inputs[m.k]?.[f]==null)?'Preenche os valores para calcular.':'O crescimento tem de ser menor do que a taxa de desconto.'));
-      })),
-    h('div',{className:'card'},
-      h('div',{className:'an-head'},
-        h('div',null,
-          h('div',{className:'an-lbl'},'Previsão'),
-          h('div',{style:{display:'flex',alignItems:'baseline',gap:10}},
-            h('span',{style:{fontSize:28,fontWeight:800,fontFamily:'var(--mono)'}},money(res.forecast)),
-            h(UpsideTag,{value:res.forecast,price})),
-          h('div',{style:{fontSize:12,color:'var(--muted)',marginTop:4}},
-            res.count?'Média de '+res.count+' modelo'+(res.count===1?'':'s')+' incluído'+(res.count===1?'':'s')+'. É o resultado dos modelos com estes valores, não uma recomendação.':'Inclui pelo menos um modelo com valores.')),
-        h('div',{style:{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}},
-          h('button',{className:'btn-secondary',onClick:()=>{setForm({inputs:defaults,use:{}});setMsg('Valores sugeridos repostos (ainda não guardados).');}},'Repor sugeridos'),
-          saved&&h('button',{className:'btn-secondary',onClick:remove},'Apagar previsão'),
-          h('button',{className:'btn-primary',disabled:!res.count,onClick:save},'Guardar previsão'))),
-      msg&&h('div',{role:'status',style:{fontSize:12,color:'var(--muted)',marginTop:10}},msg)));
+          h('div',null,h('div',{className:'an-lbl'},'Valor central'),
+            h('div',{style:{fontSize:30,fontWeight:800,fontFamily:'var(--mono)'}},R.tot?money(R.tot.c):'—'),
+            h(UpsideTag,{value:R.tot?.c,price})),
+          h('div',{style:{fontSize:13,display:'grid',gap:4}},
+            h('div',null,h('span',{className:'an-lbl'},'Intervalo '),h('b',{className:'an-num'},R.tot?money(R.tot.lo,0)+' – '+money(R.tot.hi,0):'—')),
+            h('div',null,h('span',{className:'an-lbl'},'Preço de hoje '),h('b',{className:'an-num an-price'},money(price))),
+            h('div',null,h('span',{className:'an-lbl'},'O preço pede '),h('b',{className:'an-num'},S.use.dcf?pct(R.impl):'—'),h('span',{className:'an-lbl'},' de crescimento nos anos 1–5')))))),
+    h('div',{className:'an-main'},
+      h('div',{className:'card an-panel'},
+        h('div',{className:'an-grp'},
+          h('h3',null,'Tipo de acção'),
+          h('select',{className:'an-sel',value:S.type,'aria-label':'Tipo de acção',onChange:e=>{const t=e.target.value;setMsg('');setS(cur=>({...cur,type:t,use:analysisUseOf(t)}));}},
+            Object.entries(ANALYSIS_TYPES).map(([k,t])=>h('option',{key:k,value:k},t.n))),
+          h('p',{className:'an-hint'},'Ex.: '+T.ex+'. Melhor aqui: '+T.use.map(k=>ANALYSIS_METHODS[k]).join(', ')+'. '+T.t)),
+        h('div',{className:'an-grp'},
+          h('h3',null,'DCF'),
+          field('fcf','Fluxo de caixa livre por acção','money'),
+          field('nd','Dívida líquida por acção','money'),
+          field('g1','Crescimento anos 1–5','pct'),
+          h('p',{className:'an-hint'},'Nos anos 6–10 cresce metade disto.'),
+          field('gt','Crescimento perpétuo','pct'),
+          field('r','Taxa de desconto','pct')),
+        h('div',{className:'an-grp'},
+          h('h3',null,'Gordon (dividendos)'),
+          field('d0','Dividendo anual por acção','money'),
+          field('dg','Crescimento do dividendo','pct'),
+          field('rd','Retorno exigido','pct')),
+        h('div',{className:'an-grp'},
+          h('h3',null,'P/E previsto'),
+          field('eps','Lucro por acção previsto','money'),
+          field('peL','P/E baixo (quartil)','x'),
+          field('peM','P/E habitual (mediana)','x'),
+          field('peH','P/E alto (quartil)','x'),
+          h('p',{className:'an-hint'},'Usa a história do P/E previsto, não a do P/E dos últimos 12 meses.')),
+        h('div',{className:'an-grp'},
+          h('h3',null,'Graham'),
+          field('epsT','Lucro por acção, 12 meses','money'),
+          field('bv','Valor contabilístico por acção','money')),
+        h('div',{className:'an-grp'},
+          h('h3',null,'Métodos a contar no total'),
+          h('div',{className:'an-pills'},Object.entries(ANALYSIS_METHODS).map(([k,n])=>
+            h('button',{key:k,type:'button',className:'an-pill'+(S.use[k]?' on':''),'aria-pressed':!!S.use[k],onClick:()=>toggle(k)},n))),
+          h('p',{className:'an-hint'},'Ficam sempre pelo menos dois métodos ligados.'))),
+      h('div',{className:'an-res'},
+        h('div',{className:'card mb-4'},
+          h(AnalysisRanges,{S,R,price,sym}),
+          warns.length>0&&h('div',{className:'an-warns'},warns.map((t,i)=>h('p',{key:i},t))),
+          h('div',{style:{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',justifyContent:'flex-end',marginTop:16}},
+            h('button',{className:'btn-secondary',onClick:()=>{setS(defaults);setMsg('Valores sugeridos repostos (ainda não guardados).');}},'Repor sugeridos'),
+            saved&&h('button',{className:'btn-secondary',onClick:remove},'Apagar previsão'),
+            h('button',{className:'btn-primary',disabled:!R.tot,onClick:save},'Guardar previsão')),
+          msg&&h('div',{role:'status',style:{fontSize:12,color:'var(--muted)',marginTop:10,textAlign:'right'}},msg),
+          h('div',{style:{fontSize:11,color:'var(--muted)',marginTop:10}},'É uma ferramenta de cálculo com as hipóteses acima, não uma recomendação de investimento.')),
+        h('div',{className:'card mb-4'},
+          h(Shdr,{title:'A conta de cada método'}),
+          h('div',{className:'an-sums'},
+            h('p',null,h('b',null,'DCF. '),D?['Fluxo de ',money(S.fcf),' a crescer ',pct(S.g1),' (anos 1–5) e ',pct(S.g1/2),' (6–10), a ',pct(S.r),': ',
+              h('code',{key:1},money(D.pv)),' dos 10 anos + ',h('code',{key:2},money(D.tv)),' de valor terminal − ',h('code',{key:3},money(S.nd||0)),' de dívida = ',h('code',{key:4},money(D.v)),'.']:'sem leitura.'),
+            h('p',null,h('b',null,'Gordon. '),R.m.gordon?['Próximo dividendo ',money(S.d0*(1+S.dg)),' ÷ (',pct(S.rd),' − ',pct(S.dg),') = ',h('code',{key:1},money(R.m.gordon.c)),'.']:'sem leitura.'),
+            h('p',null,h('b',null,'P/E previsto. '),R.m.pe?[money(S.eps),' × ',fn(S.peM,1),' = ',h('code',{key:1},money(R.m.pe.c)),' (de ',money(R.m.pe.lo),' a ',money(R.m.pe.hi),' com ',fn(S.peL,1),' e ',fn(S.peH,1),').']:'sem leitura.'),
+            h('p',null,h('b',null,'Graham. '),R.m.graham?['√(22,5 × ',money(S.epsT),' × ',money(S.bv),') = ',h('code',{key:1},money(R.m.graham.c)),'.']:'sem leitura.'),
+            h('p',null,h('b',null,'Rendimento do dividendo hoje: '),S.d0>0&&price?pct(S.d0/price):'—','.'),
+            h('p',{className:'an-hint'},'Graham (√(22,5 × lucro × valor contabilístico)) foi pensado para bancos e empresas com activos físicos: numa marca o valor da marca não está no balanço e as recompras encolhem o capital próprio. Com capital próprio negativo não tem leitura.'))),
+        h('div',{className:'card mb-4'},
+          h(Shdr,{title:'DCF: taxa de desconto × crescimento'}),
+          h('p',{className:'an-hint',style:{margin:'-6px 0 10px'}},'Valor por acção para cada par de hipóteses. A célula destacada são as tuas hipóteses; a verde, as que dão um valor acima do preço de hoje.'),
+          sensOk?h('div',{style:{overflowX:'auto'}},h('table',{className:'an-tbl'},
+            h('thead',null,h('tr',null,h('th',null,'Cresc. \\ taxa'),rs.map(r=>h('th',{key:r},pct(r))))),
+            h('tbody',null,gs.map(g=>h('tr',{key:g},h('th',null,pct(g)),rs.map(r=>{
+              const v=analysisDcf(S.fcf,g,S.gt,r,S.nd)?.v;
+              const me=Math.abs(g-S.g1)<1e-9&&Math.abs(r-S.r)<1e-9;
+              return h('td',{key:r,className:me?'me':v>price?'hi':''},v==null?'—':money(v,0));
+            }))))))
+            :h('div',{className:'an-hint'},'Preenche o fluxo de caixa livre por acção para ver a tabela.')),
+        h('div',{className:'card'},
+          h(Shdr,{title:'Que métodos usar em cada tipo de acção'}),
+          h('p',{className:'an-hint',style:{margin:'-6px 0 10px'}},'Usa sempre pelo menos dois: quando concordam, o resultado é mais fiável; quando discordam muito, alguma hipótese está errada.'),
+          h('div',{style:{overflowX:'auto'}},h('table',{className:'an-tbl an-types'},
+            h('thead',null,h('tr',null,h('th',null,'Tipo de acção'),Object.values(ANALYSIS_METHODS).map(n=>h('th',{key:n},n)))),
+            h('tbody',null,Object.entries(ANALYSIS_TYPES).map(([k,t])=>h('tr',{key:k,className:k===S.type?'cur':''},
+              h('td',null,h('b',null,t.n),h('br'),h('span',{style:{color:'var(--muted)'}},t.ex)),
+              Object.keys(ANALYSIS_METHODS).map(mk=>t.use.includes(mk)?h('td',{key:mk,className:'y'},'✓'):h('td',{key:mk,className:'n'},'–')))))))))));
 }
 function TesesPage({pos,teses,qual}){
   const allTickers=useMemo(()=>{
