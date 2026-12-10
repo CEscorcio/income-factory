@@ -1,11 +1,19 @@
-// @ts-nocheck
+import type { Position, QualityItem, Thesis, ThesisMeta, Theses } from '../types';
 import { useState, useEffect, useMemo } from 'react';
 import { StockDividendQuality, StockFactors, StockFundamentals, StockSignals } from '../components/StockModal';
 import { TesesDividends, TesesEtf, TesesFinancials, TesesList, TesesScorecard, TesesSwot, scoreTone, thesisPoints } from '../components/teses';
 import { Shdr } from '../components/ui';
 import { buildQualMap, getQual } from '../lib/portfolio';
 
-export function TesesPage({ pos, teses, qual }) {
+export function TesesPage({
+  pos,
+  teses,
+  qual,
+}: {
+  pos: Position[];
+  teses: Theses | null;
+  qual: QualityItem[];
+}) {
   const allTickers = useMemo(() => {
     // Stocks always; ETFs only when they have a thesis (their distributions by year).
     return [
@@ -18,17 +26,17 @@ export function TesesPage({ pos, teses, qual }) {
   useEffect(() => {
     if (!allTickers.includes(ticker)) setTicker(allTickers[0] || "");
   }, [allTickers, ticker]);
-  const t = (teses || {})[ticker] || {};
-  const m = t.meta || {};
+  const t: Thesis = (teses || {})[ticker] || {};
+  const m: ThesisMeta = t.meta || {};
   const qualMapT = useMemo(() => buildQualMap(qual || []), [qual]);
   const factorsQ = getQual(qualMapT, ticker);
-  const isEtfT = ((pos || []).find((x) => x.t === ticker) || {}).cat === "ETF";
+  const isEtfT = (pos || []).find((x) => x.t === ticker)?.cat === "ETF";
   const curSymT =
     (typeof m.currency === "string" && m.currency) ||
-    (((pos || []).find((x) => x.t === ticker) || {}).cat === "USD" ? "$" : "€"); // moeda: meta.currency (ex.: '£') ou a da posição
+    ((pos || []).find((x) => x.t === ticker)?.cat === "USD" ? "$" : "€"); // moeda: meta.currency (ex.: '£') ou a da posição
   const showFactT = !isEtfT && !!factorsQ && factorsQ.sc != null;
   const showSigT = !!factorsQ && factorsQ.g1 != null;
-  const convStars = (n) => "★".repeat(n || 0) + "☆".repeat(5 - (n || 0)); // Moat rating (1-5)
+  const convStars = (n: number | null | undefined) => "★".repeat(n || 0) + "☆".repeat(5 - (n || 0)); // Moat rating (1-5)
   const topBar = (
     <div
       style={{

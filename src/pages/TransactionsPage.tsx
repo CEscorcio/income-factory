@@ -872,7 +872,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                 ),
               );
           }}
-          onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         />
       )}
       {!isSold && <StaleDot p={p} />}
@@ -1070,7 +1070,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                             type="date"
                             defaultValue={tx.date}
                             onBlur={(e) => commitTxEdit(tx.origIdx, "date", e.target.value, e.target)}
-                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                           />
                         </td>
                         <td style={{ padding: "6px 8px" }}>
@@ -1108,7 +1108,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                             step="any"
                             defaultValue={tx.n}
                             onBlur={(e) => commitTxEdit(tx.origIdx, "n", e.target.value, e.target)}
-                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                           />
                         </td>
                         <td style={{ padding: "6px 8px", textAlign: "right" }}>
@@ -1120,7 +1120,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                             step="any"
                             defaultValue={tx.price}
                             onBlur={(e) => commitTxEdit(tx.origIdx, "price", e.target.value, e.target)}
-                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                           />
                         </td>
                         <td style={{ padding: "6px 8px", textAlign: "right" }}>
@@ -1132,7 +1132,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                             step="any"
                             defaultValue={tx.fee || 0}
                             onBlur={(e) => commitTxEdit(tx.origIdx, "fee", e.target.value, e.target)}
-                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                           />
                         </td>
                         <td

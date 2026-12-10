@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import type { Thesis, ThesisDividendYear, ThesisFinancialRow, ThesisSwotItem } from '../types';
+import type { Thesis, ThesisDividendYear, ThesisFinancialRow, ThesisScoreItem, ThesisSwotItem } from '../types';
 import { Shdr } from './ui';
 
 // ── Teses de Investimento ──────────────────────────────────────────────────
@@ -95,7 +95,7 @@ export function TesesScorecard({
   items,
   total,
 }: {
-  items?: { metric?: string; score?: string; note?: string; [k: string]: unknown }[] | null;
+  items?: ThesisScoreItem[] | null;
   total?: string | number | null;
 }) {
   if (!items || !items.length) return null;

@@ -227,6 +227,12 @@ export interface ThesisSwotItem {
   title?: string;
   note?: string;
 }
+export interface ThesisScoreItem {
+  metric?: string;
+  score?: string;
+  note?: string;
+  [key: string]: unknown;
+}
 export interface ThesisMoatItem {
   label?: string;
   text?: string;
@@ -237,13 +243,13 @@ export interface Thesis {
   meta?: ThesisMeta;
   thesis?: string | string[];
   business?: string;
-  moat?: unknown;
+  moat?: { rating?: number; points?: string[]; [key: string]: unknown };
   dividends?: { currency?: string; source?: string; history?: ThesisDividendYear[] };
   financialsYears?: string[];
   financials?: ThesisFinancialRow[];
   bullCase?: string[];
   bearCase?: string[];
-  scorecard?: Record<string, unknown> | unknown[];
+  scorecard?: ThesisScoreItem[];
   scorecardTotal?: string | number;
   keyPhrase?: string;
   finalDecision?: string;
@@ -299,3 +305,27 @@ export interface ValuationSnapshot {
 
 /** Legacy income table: ticker → { year → amount }. */
 export type IncomeMap = Record<string, Record<string, number>>;
+
+// Short status line under a button (loading / error / result).
+export interface StatusMsg {
+  loading?: boolean;
+  error?: boolean;
+  text: string;
+}
+
+// App state handed down to the pages; each page picks the parts it uses.
+export interface AppData {
+  pos: Position[];
+  setPos: SetState<Position[]>;
+  sold: Position[];
+  setSold: SetState<Position[]>;
+  income: IncomeMap;
+  qual: QualityItem[];
+  setQual: SetState<QualityItem[]>;
+  cfg: Config;
+  setCfg: SetState<Config>;
+  wealth: Wealth | null;
+  teses: Theses | null;
+  analysis: AnalysisMap | null;
+  setAnalysis: SetState<AnalysisMap | null>;
+}
