@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { DividendEventsEntry, IncomeMap, Position, QualityItem } from "../types";
 import { YEARS } from './constants';
 import { paymentMonthsFor } from './dividendEvents';
 
@@ -52,10 +52,11 @@ export const CHART_PALETTE = [
 // Sum all years of income for a single ticker
 // Normalise ticker: strip exchange suffix for income/qual lookups
 // e.g. AD.AS → AD, COR.LS → COR, DG.PA → DG, SHELL.AS → SHELL
-export const _normTickerCache = new Map();
-export function normTicker(ticker) {
+export const _normTickerCache = new Map<string, string>();
+export function normTicker(ticker: string): string {
   if (!ticker) return ticker;
-  if (_normTickerCache.has(ticker)) return _normTickerCache.get(ticker);
+  const cached = _normTickerCache.get(ticker);
+  if (cached !== undefined) return cached;
   // Strips common exchange suffixes from Yahoo Finance / broker tickers
   // EU: AS LS PA MC DE MI BE SW L OL ST HE CO
   // Americas: TO V CN MX SA BA
@@ -69,9 +70,9 @@ export function normTicker(ticker) {
   return result;
 }
 // Normalise all keys of an income object (merges e.g. 'NOV.DE' + 'NOV' into one 'NOV' bucket)
-export function normalizeIncomeKeys(income) {
+export function normalizeIncomeKeys(income: IncomeMap | null | undefined): IncomeMap | null | undefined {
   if (!income) return income;
-  const out = Object.create(null);
+  const out: IncomeMap = Object.create(null);
   Object.entries(income).forEach(([t, years]) => {
     out[t] = Object.assign(Object.create(null), out[t] || {});
     Object.entries(years || {}).forEach(([y, v]) => {
@@ -81,44 +82,63 @@ export function normalizeIncomeKeys(income) {
   attachIncomeTickerLookup(out);
   return out;
 }
-export function attachIncomeTickerLookup(income) {
-  const candidates = Object.create(null);
+/** An income map with a hidden lookup from normalised ticker to its only key. */
+export type IncomeWithLookup = IncomeMap & { __tickerLookup?: Record<string, string> };
+export function attachIncomeTickerLookup(income: IncomeMap): IncomeMap {
+  const candidates: Record<string, string[]> = Object.create(null);
   Object.keys(income).forEach((t) => {
     const key = normTicker(t).toUpperCase();
     candidates[key] = [...(candidates[key] || []), t];
   });
-  const lookup = Object.create(null);
+  const lookup: Record<string, string> = Object.create(null);
   Object.entries(candidates).forEach(([key, tickers]) => {
     if (tickers.length === 1) lookup[key] = tickers[0];
   });
   Object.defineProperty(income, "__tickerLookup", { value: lookup, configurable: true });
   return income;
 }
-export function incomeByYear(income, ticker) {
+export function incomeByYear(income: IncomeMap | null | undefined, ticker: string): Record<string, number> | null {
   if (!income) return null;
   if (Object.prototype.hasOwnProperty.call(income, ticker)) return income[ticker];
-  const exactKey = income.__tickerLookup?.[normTicker(ticker || "").toUpperCase()];
+  const exactKey = (income as IncomeWithLookup).__tickerLookup?.[normTicker(ticker || "").toUpperCase()];
   return exactKey ? income[exactKey] : null;
 }
-export function buildDividendCalendarData(positions, qualMap, fxRate, dividendEvents) {
+export interface CalendarTicker {
+  ticker: string;
+  amountEUR: number;
+  amountLocal: number;
+  currency: 'USD' | 'EUR';
+}
+export interface CalendarMonth {
+  name: string;
+  tickers: CalendarTicker[];
+  totalEUR: number;
+  annualShare: number;
+}
+export function buildDividendCalendarData(
+  positions: Position[],
+  qualMap: QualMap,
+  fxRate: number,
+  dividendEvents: Record<string, DividendEventsEntry> | undefined,
+) {
   const today = new Date().toISOString().slice(0, 10);
-  const months = [
-    { name: "Jan", tickers: [] },
-    { name: "Fev", tickers: [] },
-    { name: "Mar", tickers: [] },
-    { name: "Abr", tickers: [] },
-    { name: "Mai", tickers: [] },
-    { name: "Jun", tickers: [] },
-    { name: "Jul", tickers: [] },
-    { name: "Ago", tickers: [] },
-    { name: "Set", tickers: [] },
-    { name: "Out", tickers: [] },
-    { name: "Nov", tickers: [] },
-    { name: "Dez", tickers: [] },
+  const months: CalendarMonth[] = [
+    { name: "Jan", tickers: [], totalEUR: 0, annualShare: 0 },
+    { name: "Fev", tickers: [], totalEUR: 0, annualShare: 0 },
+    { name: "Mar", tickers: [], totalEUR: 0, annualShare: 0 },
+    { name: "Abr", tickers: [], totalEUR: 0, annualShare: 0 },
+    { name: "Mai", tickers: [], totalEUR: 0, annualShare: 0 },
+    { name: "Jun", tickers: [], totalEUR: 0, annualShare: 0 },
+    { name: "Jul", tickers: [], totalEUR: 0, annualShare: 0 },
+    { name: "Ago", tickers: [], totalEUR: 0, annualShare: 0 },
+    { name: "Set", tickers: [], totalEUR: 0, annualShare: 0 },
+    { name: "Out", tickers: [], totalEUR: 0, annualShare: 0 },
+    { name: "Nov", tickers: [], totalEUR: 0, annualShare: 0 },
+    { name: "Dez", tickers: [], totalEUR: 0, annualShare: 0 },
   ];
   let annualEUR = 0,
     scheduledEUR = 0;
-  const unassigned = [];
+  const unassigned: { ticker: string; annualEUR: number }[] = [];
   (positions || []).forEach((position) => {
     if (position.n <= 0 || position.cv <= 0) return;
     const yieldRate = getQual(qualMap, position.t)?.dy || 0;
@@ -158,19 +178,23 @@ export function buildDividendCalendarData(positions, qualMap, fxRate, dividendEv
     unassigned,
   };
 }
-export function getIncome(income, ticker) {
+export function getIncome(income: IncomeMap | null | undefined, ticker: string): number {
   const byYear = incomeByYear(income, ticker);
   return YEARS.reduce((s, y) => s + ((byYear && byYear[y]) || 0), 0);
 }
 // Get income for a specific year
-export function getIncomeYear(income, ticker, year) {
+export function getIncomeYear(income: IncomeMap | null | undefined, ticker: string, year: number | string): number {
   return incomeByYear(income, ticker)?.[year] || 0;
 }
 // Build a Map<ticker, qualityObj> for O(1) lookup — indexes both raw and normalised ticker
-export function buildQualMap(qual) {
-  const exact = {},
-    normalized = {},
-    normalizedCandidates = {};
+export interface QualMap {
+  exact: Record<string, QualityItem>;
+  normalized: Record<string, QualityItem>;
+}
+export function buildQualMap(qual: QualityItem[] | null | undefined): QualMap {
+  const exact: Record<string, QualityItem> = {},
+    normalized: Record<string, QualityItem> = {},
+    normalizedCandidates: Record<string, QualityItem[]> = {};
   (qual || []).forEach((q) => {
     exact[q.t.toUpperCase()] = q;
     const key = normTicker(q.t).toUpperCase();
@@ -182,20 +206,20 @@ export function buildQualMap(qual) {
   return { exact, normalized };
 }
 // Also build a reverse map: given a suffixed ticker, find the qual entry
-export function getQual(qualMap, ticker) {
+export function getQual(qualMap: QualMap | null | undefined, ticker: string): QualityItem | undefined {
   const exact = qualMap?.exact || {};
   return exact[(ticker || "").toUpperCase()] || qualMap?.normalized?.[normTicker(ticker || "").toUpperCase()];
 }
-export function cleanQuality(q) {
+export function cleanQuality(q: QualityItem & { yoc?: unknown }): QualityItem {
   const quality = { ...q };
   delete quality.yoc;
   delete quality.sc;
   return quality;
 }
 // Build exact ticker keys and only unambiguous normalized aliases.
-export function buildPosMap(pos) {
-  const map = Object.create(null);
-  const candidates = {};
+export function buildPosMap<P extends { t: string }>(pos: P[] | null | undefined): Record<string, P> {
+  const map: Record<string, P> = Object.create(null);
+  const candidates: Record<string, P[]> = {};
   (pos || []).forEach((p) => {
     map[p.t] = p;
     const key = normTicker(p.t).toUpperCase();
@@ -207,7 +231,7 @@ export function buildPosMap(pos) {
   return map;
 }
 // Compute column totals for a group of positions — pure, no mutation
-export function mkTotals(grp, income) {
+export function mkTotals(grp: Position[] | null | undefined, income: IncomeMap | null | undefined): Record<string, number> {
   const safeGrp = grp || [];
   const byYear = Object.fromEntries(
     YEARS.map((y) => [y, safeGrp.reduce((s, p) => s + getIncomeYear(income, p.t, y), 0)]),
@@ -216,6 +240,6 @@ export function mkTotals(grp, income) {
 }
 // Filter positions with dividend data
 // A position pays dividends if: explicit dv>0 OR qual has dy>0 OR income data exists
-export function hasDividend(p, qualMap, income) {
-  return (getQual(qualMap, p.t)?.dy || 0) > 0 || (income && getIncome(income, p.t) > 0);
+export function hasDividend(p: Position, qualMap: QualMap, income: IncomeMap | null | undefined): boolean {
+  return (getQual(qualMap, p.t)?.dy || 0) > 0 || (!!income && getIncome(income, p.t) > 0);
 }

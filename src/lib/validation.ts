@@ -1,15 +1,15 @@
-// @ts-nocheck
+import type { Config, IncomeMap, Position, QualityItem, Thesis, Theses, ValuationSnapshot, Wealth } from '../types';
 import { DCFG } from './constants';
 import { isInvestmentKey } from './wealth';
 
-export function requireJsonRecord(value, label) {
+export function requireJsonRecord(value: any, label: string): Record<string, any> {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error(`${label} deve ser um objecto JSON.`);
   return value;
 }
-export function validateImportedPositions(value, label) {
+export function validateImportedPositions(value: any, label: string): Position[] {
   if (!Array.isArray(value)) throw new Error(`${label} deve ser uma lista.`);
-  value.forEach((position, index) => {
+  value.forEach((position: any, index: number) => {
     requireJsonRecord(position, `${label}[${index}]`);
     if (typeof position.t !== "string" || !position.t.trim())
       throw new Error(`${label}[${index}] não tem ticker.`);
@@ -26,12 +26,12 @@ export function validateImportedPositions(value, label) {
   });
   return value;
 }
-export function validateTransactionHistory(transactions) {
+export function validateTransactionHistory(transactions: any): string | null {
   if (!Array.isArray(transactions)) return "A lista de transacções é inválida.";
   const ordered = (transactions || [])
-    .map((transaction, index) => ({ transaction, index }))
+    .map((transaction: any, index: number) => ({ transaction, index }))
     .sort(
-      (a, b) =>
+      (a: { transaction: any; index: number }, b: { transaction: any; index: number }) =>
         String(a.transaction?.date ?? "").localeCompare(String(b.transaction?.date ?? "")) ||
         a.index - b.index,
     );
@@ -63,10 +63,10 @@ export function validateTransactionHistory(transactions) {
   }
   return null;
 }
-export function validateImportedQuality(value) {
+export function validateImportedQuality(value: any): QualityItem[] {
   if (!Array.isArray(value)) throw new Error("quality deve ser uma lista.");
   const metrics = ["py", "dy", "buyback", "g3", "g5", "g10", "eps", "debt", "roic", "fcf", "revgr", "opmar"];
-  value.forEach((item, index) => {
+  value.forEach((item: any, index: number) => {
     requireJsonRecord(item, `quality[${index}]`);
     if (typeof item.t !== "string" || !item.t.trim()) throw new Error(`quality[${index}] não tem ticker.`);
     metrics.forEach((key) => {
@@ -77,12 +77,12 @@ export function validateImportedQuality(value) {
   });
   return value;
 }
-export function validateImportedIncome(value) {
+export function validateImportedIncome(value: any): IncomeMap {
   requireJsonRecord(value, "income");
   Object.entries(value).forEach(([ticker, years]) => {
     if (!ticker.trim()) throw new Error("income contém um ticker vazio.");
     requireJsonRecord(years, `income.${ticker}`);
-    Object.entries(years).forEach(([year, amount]) => {
+    Object.entries(years as Record<string, unknown>).forEach(([year, amount]) => {
       if (!/^\d{4}$/.test(year) || !Number.isFinite(amount)) {
         throw new Error(`income.${ticker}.${year} deve conter um ano e um valor numérico.`);
       }
@@ -90,7 +90,7 @@ export function validateImportedIncome(value) {
   });
   return value;
 }
-export function validateImportedConfig(value) {
+export function validateImportedConfig(value: any): Partial<Config> {
   requireJsonRecord(value, "config");
   Object.entries(DCFG).forEach(([key, defaultValue]) => {
     if (!Object.prototype.hasOwnProperty.call(value, key)) return;
@@ -114,7 +114,7 @@ export function validateImportedConfig(value) {
     throw new Error("Não foram encontrados campos de configuração.");
   return value;
 }
-export function validateImportedWealth(value) {
+export function validateImportedWealth(value: any): Wealth {
   requireJsonRecord(value, "wealth");
   if (
     !["ppr", "aforro", "depositos", "juros"].some((key) =>
@@ -128,20 +128,20 @@ export function validateImportedWealth(value) {
   });
   return value;
 }
-export function validateImportedTheses(value) {
+export function validateImportedTheses(value: any): Theses {
   requireJsonRecord(value, "teses");
   // exportTesesJSON writes `version` and `exportedAt` next to the tickers; they are not theses.
-  const out = {};
+  const out: Theses = {};
   Object.entries(value).forEach(([ticker, thesis]) => {
     if (ticker === "version" || ticker === "exportedAt") return;
     requireJsonRecord(thesis, `tese de ${ticker}`);
-    out[ticker] = thesis;
+    out[ticker] = thesis as Thesis;
   });
   return out;
 }
-export function validateValuationHistory(value) {
+export function validateValuationHistory(value: any): ValuationSnapshot[] {
   if (!Array.isArray(value)) throw new Error("O histórico de avaliações deve ser uma lista.");
-  value.forEach((item, index) => {
+  value.forEach((item: any, index: number) => {
     requireJsonRecord(item, `avaliação ${index + 1}`);
     if (
       typeof item.date !== "string" ||
