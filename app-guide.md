@@ -12,6 +12,7 @@ Single-file React app (`index.html`), installable as a PWA. Data lives in the br
 | **Transactions** | Full buy/sell log, with a Broker column. This is the source of truth for shares and average cost. |
 | **Analytics** | Allocation pies (asset, stock/ETF, currency, country, sector, broker), benchmarks and the **Dividend Snowball Projection**. |
 | **Teses** | Written investment thesis per active position, plus Factores / Sinais / Qualidade do Dividendo / Fundamentais blocks. The thesis text is shown as bullet points (one per sentence); list points that start with "Label:" show the label in bold. |
+| **Análise** (`analise`) | Four valuation calculators for one stock chosen in a dropdown (ETFs are not listed). The mean of the included models is the forecast, saved per ticker with the date in the data file's `analysis` section and shown in the Dashboard's **Previsão** column. See 2.6f. |
 | **Net Worth** (`patrimonio`) | PPR, Certificados de Aforro, term deposits, interest and the investments held outside the portfolio (`<owner>Investimentos` sections), by owner. |
 | **Tax** | Capital Gains (FIFO), Dividend Tax, Juros, Tax Harvesting, double-taxation refund, holding-period reduction, withholding by country, tax paid per year. |
 | **Config** | Tax rate, monthly capital, target yield, expenses, WHT-by-country table, EUR/USD (with the **BCE** button), **Cotações online**, import/export of `income-factory.json`. |
@@ -135,6 +136,17 @@ One row per ticker: open positions that pay dividends, and tickers sold in full 
 - **Proj.**: `dy × shares × price`, net, in € (current EUR/USD).
 - **Próx. Pag.** and **Data Pag.**: next payment, net, in €, and its date with the ex-dividend date. A declared date is exact; otherwise the last payment plus the usual gap between payments (ex-date shifted by the usual pay − ex gap), or the next month in `divMonths` (month only). Estimates are marked ~.
 - **TOTAL** sums Líquido and Proj. for the rows shown.
+
+### 2.6f Análise and Previsão
+All values are per share in the position's currency; `r` is the discount rate (default 9%).
+- **Gordon (DDM)**: `d × (1 + g) ÷ (r − g)`; needs `g < r`.
+- **Yield histórico**: `d ÷ y`, the price at which the stock would be back at its average yield.
+- **P/E justo**: `EPS × P/E`.
+- **DCF**: FCF per share grows at `g` in years 1–5, fades linearly to `gT` in years 6–10, plus the terminal value `FCF₁₀ × (1 + gT) ÷ (r − gT)`; everything discounted at `r`.
+- **Previsão** = mean of the models that are ticked (*Incluir*) and have a value. The upside shown is `value ÷ price − 1`.
+- **Suggested inputs** (button *Repor sugeridos*): `d = dy × price`; Gordon `g = g5` kept between 0% and 5%; `y` = average of the last five yearly yields in the thesis (`dividends.history`); EPS = the thesis' latest EPS in the position's currency (`financials`), else the EPS of the bull scenario line ("EPS €1,20 × P/E 21x"), else `d ÷ payout`; fair P/E = the bull scenario's multiple, else 15; DCF growth = EPS growth kept between 0% and 10%, `gT` = 2.5%. FCF per share is left blank: the data has no per-share FCF.
+- Saved inputs are loaded again when the ticker is chosen. **Dashboard → Cotações da carteira → Previsão** shows the saved forecast, green above the current price and red below; the tooltip gives the analysis date and the upside.
+- These are model outputs from the inputs given, not recommendations.
 
 ### 2.7 DRIP (Dividends page)
 For each active position: `estimated annual dividend = dy × shares × price`; `DRIP units = dividend ÷ price`. The progress bar shows the fractional part (progress toward the next whole share).
