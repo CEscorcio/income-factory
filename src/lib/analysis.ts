@@ -1,15 +1,40 @@
-// @ts-nocheck
 import { fn } from './fifo';
 import { positionCurrency } from './prices';
 import { requireJsonRecord } from './validation';
+import type {
+  AnalysisEntry,
+  AnalysisInputs,
+  AnalysisMap,
+  AnalysisMethod,
+  AnalysisRange,
+  AnalysisType,
+  Position,
+  QualityItem,
+  Thesis,
+} from '../types';
+
+// Inputs being edited on the Análise page: the numbers, the stock type and the methods on.
+export type AnalysisState = AnalysisInputs & { type: AnalysisType; use: Record<AnalysisMethod, boolean> };
+export interface AnalysisDcfResult {
+  v: number;
+  pv: number;
+  tv: number;
+}
+export type MethodRange = AnalysisRange & { D?: AnalysisDcfResult };
+export interface AnalysisResult {
+  m: Record<AnalysisMethod, MethodRange | null>;
+  on: AnalysisMethod[];
+  tot: AnalysisRange | null;
+  impl: number | null;
+}
 
 // ── Análise: fair value of one stock with four methods ───────────────────────
 // DCF (two stages), Gordon (dividends), forward P/E and Graham, each with a low–high range.
 // A stock type turns on the methods that suit it; at least two stay on. The central value
 // of the methods that are on is the forecast, saved per ticker in the data file's `analysis`
 // section (localStorage if_fa) with the date. Money values are per share in the position's currency.
-export const ANALYSIS_METHODS = { dcf: "DCF", gordon: "Gordon", pe: "P/E previsto", graham: "Graham" };
-export const ANALYSIS_TYPES = {
+export const ANALYSIS_METHODS: Record<AnalysisMethod, string> = { dcf: "DCF", gordon: "Gordon", pe: "P/E previsto", graham: "Graham" };
+export const ANALYSIS_TYPES: Record<AnalysisType, { n: string; ex: string; use: AnalysisMethod[]; t: string }> = {
   defensiva: {
     n: "Defensiva de dividendo",
     ex: "KO, PG, PEP, MCD",
@@ -41,7 +66,7 @@ export const ANALYSIS_TYPES = {
     t: "Pagam quase tudo em dividendos, que crescem devagar: Gordon e DCF. O P/E engana porque as amortizações deprimem o lucro contabilístico.",
   },
 };
-export const ANALYSIS_NUM_FIELDS = [
+export const ANALYSIS_NUM_FIELDS: (keyof AnalysisInputs)[] = [
   "r",
   "nd",
   "fcf",
@@ -57,28 +82,33 @@ export const ANALYSIS_NUM_FIELDS = [
   "epsT",
   "bv",
 ];
-export const analysisUseOf = (type) =>
-  Object.fromEntries(Object.keys(ANALYSIS_METHODS).map((k) => [k, ANALYSIS_TYPES[type].use.includes(k)]));
-export const clampNum = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-export const isNum = (v) => typeof v === "number" && Number.isFinite(v);
-export function analysisTypeFor(q) {
+export const ANALYSIS_METHOD_KEYS = Object.keys(ANALYSIS_METHODS) as AnalysisMethod[];
+export const analysisUseOf = (type: AnalysisType): Record<AnalysisMethod, boolean> =>
+  Object.fromEntries(ANALYSIS_METHOD_KEYS.map((k) => [k, ANALYSIS_TYPES[type].use.includes(k)])) as Record<
+    AnalysisMethod,
+    boolean
+  >;
+export const clampNum = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+export const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+export function analysisTypeFor(q: QualityItem | null | undefined): AnalysisType {
   const sec = String(q?.sec || "");
   if (/financ/i.test(sec)) return "banco";
   if (/real estate|utilit/i.test(sec)) return "rendimento";
   if (/energy|materials|industrial/i.test(sec)) return "ciclica";
-  if (isNum(q?.dy) && q.dy < 0.015) return "crescimento";
+  if (q && isNum(q.dy) && q.dy < 0.015) return "crescimento";
   return "defensiva";
 }
+const pos = (v: number | null | undefined): v is number => isNum(v) && v > 0;
 // Thesis financials are strings like "$10,20B" or "€0,680"; only the position's currency is read.
-export function parseThesisMoney(raw, currency) {
+export function parseThesisMoney(raw: unknown, currency: string): number | null {
   const m = /^([$€])\s*(-?[\d.]*\d(?:,\d+)?)\s*([TBM])?$/i.exec(String(raw || "").trim());
   if (!m || m[1] !== (currency === "USD" ? "$" : "€")) return null;
   const v =
     parseFloat(m[2].replace(/\./g, "").replace(",", ".")) *
-    ({ T: 1e12, B: 1e9, M: 1e6 }[(m[3] || "").toUpperCase()] || 1);
+    (({ T: 1e12, B: 1e9, M: 1e6 } as Record<string, number>)[(m[3] || "").toUpperCase()] || 1);
   return Number.isFinite(v) ? v : null;
 }
-export function thesisMetric(thesis, re, currency) {
+export function thesisMetric(thesis: Thesis | null | undefined, re: RegExp, currency: string): number | null {
   for (const row of thesis?.financials || []) {
     if (!re.test(String(row?.metric || "")) || !Array.isArray(row.values)) continue;
     const v = parseThesisMoney(row.values[row.values.length - 1], currency);
@@ -87,7 +117,7 @@ export function thesisMetric(thesis, re, currency) {
   return null;
 }
 // The thesis' bull scenario line reads "EPS €1,20 × P/E 21x = valor justo €25,2".
-export function thesisBullCase(thesis, currency) {
+export function thesisBullCase(thesis: Thesis | null | undefined, currency: string): { pe: number | null; eps: number | null } {
   const sym = currency === "USD" ? "$" : "€";
   for (const s of thesis?.bullCase || []) {
     const pe = /P\/E\s*(\d+(?:,\d+)?)\s*x/i.exec(String(s));
@@ -100,46 +130,56 @@ export function thesisBullCase(thesis, currency) {
   }
   return { pe: null, eps: null };
 }
-export const round1 = (v) => Math.round(v * 10) / 10;
+export const round1 = (v: number): number => Math.round(v * 10) / 10;
 // Suggested inputs from the quality data and the thesis (see app-guide.md 2.6f).
-export function analysisDefaults(p, q, thesis) {
+export function analysisDefaults(
+  p: Position,
+  q: QualityItem | null | undefined,
+  thesis: Thesis | null | undefined,
+): AnalysisState {
   const cur = positionCurrency(p);
-  const price = p?.cv > 0 ? p.cv : null;
+  const price = p.cv > 0 ? p.cv : null;
   const eps =
     thesisMetric(thesis, /^(adjusted diluted eps|eps ajustado|eps)\b/i, cur) ??
     thesisMetric(thesis, /\beps\b/i, cur);
   const netIncome = thesisMetric(thesis, /^(net income|adjusted net (profit|earnings)|net result)/i, cur);
-  const shares = eps > 0 && netIncome > 0 ? netIncome / eps : null;
+  const shares = pos(eps) && pos(netIncome) ? netIncome / eps : null;
   const fcfTotal = thesisMetric(thesis, /^free cash flow/i, cur);
   const ffo = thesisMetric(thesis, /^(affo por a|affo per share|ffo per share)/i, cur);
   const netDebt = thesisMetric(thesis, /^(adjusted )?net debt$/i, cur);
   const bull = thesisBullCase(thesis, cur);
   const type = analysisTypeFor(q);
   // Cyclical earnings get a lower growth cap; the dividend growth cap keeps Gordon at least 4 p.p. under the 8% return.
-  const g1 = clampNum(isNum(q?.g5) ? q.g5 : 0.04, 0, type === "ciclica" ? 0.04 : 0.07);
-  const d0 = q?.dy > 0 && price ? q.dy * price : null;
-  const peM = bull.pe ?? (eps > 0 && price ? clampNum(round1(price / eps), 8, 30) : 15);
+  const g1 = clampNum(isNum(q?.g5) ? q!.g5 : 0.04, 0, type === "ciclica" ? 0.04 : 0.07);
+  const d0 = q && pos(q.dy) && price ? q.dy * price : null;
+  const peM = bull.pe ?? (pos(eps) && price ? clampNum(round1(price / eps), 8, 30) : 15);
   return {
     type,
     use: analysisUseOf(type),
     r: 0.08,
     nd: netDebt != null && shares ? netDebt / shares : null,
-    fcf: ffo ?? (fcfTotal > 0 && shares ? fcfTotal / shares : null),
+    fcf: ffo ?? (pos(fcfTotal) && shares ? fcfTotal / shares : null),
     g1,
     gt: 0.025,
     d0,
-    dg: clampNum(isNum(q?.g5) ? q.g5 : 0.03, 0, 0.04),
+    dg: clampNum(isNum(q?.g5) ? q!.g5 : 0.03, 0, 0.04),
     rd: 0.08,
-    eps: eps > 0 ? eps * (1 + g1) : (bull.eps ?? (d0 && q?.py >= 0.15 ? d0 / q.py : null)),
+    eps: pos(eps) ? eps * (1 + g1) : (bull.eps ?? (d0 && q && isNum(q.py) && q.py >= 0.15 ? d0 / q.py : null)),
     peL: round1(peM * 0.9),
     peM,
     peH: round1(peM * 1.1),
-    epsT: eps > 0 ? eps : null,
+    epsT: pos(eps) ? eps : null,
     bv: thesisMetric(thesis, /(book value|valor contabil|NAV per share)/i, cur),
   };
 }
-export function analysisDcf(fcf, g1, gt, r, nd) {
-  if (!(fcf > 0) || ![g1, gt, r].every(isNum) || r <= gt) return null;
+export function analysisDcf(
+  fcf: number | null,
+  g1: number | null,
+  gt: number | null,
+  r: number | null,
+  nd: number | null,
+): AnalysisDcfResult | null {
+  if (!pos(fcf) || !isNum(g1) || !isNum(gt) || !isNum(r) || r <= gt) return null;
   let pv = 0,
     f = fcf;
   for (let t = 1; t <= 10; t++) {
@@ -149,13 +189,13 @@ export function analysisDcf(fcf, g1, gt, r, nd) {
   const tv = (f * (1 + gt)) / (r - gt) / Math.pow(1 + r, 10);
   return { v: pv + tv - (nd || 0), pv, tv };
 }
-export function analysisGordon(d0, g, r) {
-  return d0 > 0 && isNum(g) && isNum(r) && r - g > 0.002 ? (d0 * (1 + g)) / (r - g) : null;
+export function analysisGordon(d0: number | null, g: number | null, r: number | null): number | null {
+  return pos(d0) && isNum(g) && isNum(r) && r - g > 0.002 ? (d0 * (1 + g)) / (r - g) : null;
 }
 // Growth in years 1–5 that makes the DCF equal today's price (reverse DCF).
-export function analysisImpliedGrowth(S, price) {
-  if (!(price > 0) || !(S.fcf > 0) || !(S.r > S.gt)) return null;
-  const f = (g) => analysisDcf(S.fcf, g, S.gt, S.r, S.nd).v - price;
+export function analysisImpliedGrowth(S: AnalysisState, price: number | null | undefined): number | null {
+  if (!pos(price) || !pos(S.fcf) || !isNum(S.r) || !isNum(S.gt) || !(S.r > S.gt)) return null;
+  const f = (g: number) => analysisDcf(S.fcf, g, S.gt, S.r, S.nd)!.v - price;
   let lo = -0.3,
     hi = 0.6;
   if (f(lo) > 0 || f(hi) < 0) return null;
@@ -166,35 +206,39 @@ export function analysisImpliedGrowth(S, price) {
   }
   return (lo + hi) / 2;
 }
-export function analysisCalc(S, price) {
-  const range = (lo, c, hi, extra) =>
-    [lo, c, hi].every((v) => isNum(v) && v > 0) ? { lo, c, hi, ...extra } : null;
+export function analysisCalc(S: AnalysisState, price: number | null | undefined): AnalysisResult {
+  const range = (
+    lo: number | null | undefined,
+    c: number | null | undefined,
+    hi: number | null | undefined,
+    extra?: { D: AnalysisDcfResult },
+  ): MethodRange | null => (pos(lo) && pos(c) && pos(hi) ? { lo, c, hi, ...extra } : null);
   const D = analysisDcf(S.fcf, S.g1, S.gt, S.r, S.nd);
-  const dcfAt = (r) => analysisDcf(S.fcf, S.g1, S.gt, r, S.nd)?.v;
-  const graham = S.epsT > 0 && S.bv > 0 ? Math.sqrt(22.5 * S.epsT * S.bv) : null;
-  const m = {
-    dcf: D ? range(dcfAt(S.r + 0.005), D.v, dcfAt(Math.max(S.r - 0.005, S.gt + 0.001)), { D }) : null,
+  const dcfAt = (r: number) => analysisDcf(S.fcf, S.g1, S.gt, r, S.nd)?.v;
+  const graham = pos(S.epsT) && pos(S.bv) ? Math.sqrt(22.5 * S.epsT * S.bv) : null;
+  const m: Record<AnalysisMethod, MethodRange | null> = {
+    dcf: D ? range(dcfAt(S.r! + 0.005), D.v, dcfAt(Math.max(S.r! - 0.005, S.gt! + 0.001)), { D }) : null,
     gordon: range(
-      analysisGordon(S.d0, S.dg - 0.005, S.rd),
+      analysisGordon(S.d0, isNum(S.dg) ? S.dg - 0.005 : null, S.rd),
       analysisGordon(S.d0, S.dg, S.rd),
-      analysisGordon(S.d0, S.dg + 0.005, S.rd),
+      analysisGordon(S.d0, isNum(S.dg) ? S.dg + 0.005 : null, S.rd),
     ),
-    pe: S.eps > 0 ? range(S.eps * S.peL, S.eps * S.peM, S.eps * S.peH) : null,
+    pe: pos(S.eps) ? range(S.eps * (S.peL ?? NaN), S.eps * (S.peM ?? NaN), S.eps * (S.peH ?? NaN)) : null,
     graham: graham ? range(graham * 0.9, graham, graham * 1.1) : null,
   };
-  const on = Object.keys(ANALYSIS_METHODS).filter((k) => S.use?.[k] && m[k]);
-  const avg = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+  const on = ANALYSIS_METHOD_KEYS.filter((k) => S.use?.[k] && m[k]);
+  const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
   const tot = on.length
-    ? { lo: avg(on.map((k) => m[k].lo)), c: avg(on.map((k) => m[k].c)), hi: avg(on.map((k) => m[k].hi)) }
+    ? { lo: avg(on.map((k) => m[k]!.lo)), c: avg(on.map((k) => m[k]!.c)), hi: avg(on.map((k) => m[k]!.hi)) }
     : null;
   return { m, on, tot, impl: analysisImpliedGrowth(S, price) };
 }
-export function analysisWarnings(S, R) {
-  const w = [];
+export function analysisWarnings(S: AnalysisState, R: AnalysisResult): string[] {
+  const w: string[] = [];
   const T = ANALYSIS_TYPES[S.type];
-  const pct = (v) => fn(v * 100, 1) + "%";
-  if (S.use.dcf && !(S.fcf > 0)) w.push("O DCF não tem leitura: preenche o fluxo de caixa livre por acção.");
-  if (S.use.dcf && S.fcf > 0 && S.nd == null) w.push("Sem dívida líquida por acção: o DCF assume zero.");
+  const pct = (v: number) => fn(v * 100, 1) + "%";
+  if (S.use.dcf && !pos(S.fcf)) w.push("O DCF não tem leitura: preenche o fluxo de caixa livre por acção.");
+  if (S.use.dcf && pos(S.fcf) && S.nd == null) w.push("Sem dívida líquida por acção: o DCF assume zero.");
   if (isNum(S.r) && isNum(S.gt) && S.r - S.gt < 0.03)
     w.push(
       "A taxa de desconto está a menos de 3 p.p. do crescimento perpétuo: o valor terminal domina e o DCF fica muito sensível.",
@@ -208,7 +252,7 @@ export function analysisWarnings(S, R) {
     w.push(
       "No Gordon, o retorno exigido está a menos de 2 p.p. do crescimento do dividendo: pequenas mudanças fazem o valor disparar.",
     );
-  const fora = Object.keys(ANALYSIS_METHODS).filter((k) => S.use[k] && !T.use.includes(k));
+  const fora = ANALYSIS_METHOD_KEYS.filter((k) => S.use[k] && !T.use.includes(k));
   if (fora.length)
     w.push(
       `${fora.map((k) => ANALYSIS_METHODS[k]).join(" e ")} não ${fora.length > 1 ? "costumam" : "costuma"} servir para uma acção do tipo «${T.n}».`,
@@ -221,20 +265,22 @@ export function analysisWarnings(S, R) {
     w.push(
       `Só ${R.on.length === 1 ? "um método dá" : "nenhum método dá"} valor com estes dados. Confirma as hipóteses: com menos de dois métodos não há com que comparar.`,
     );
-  if (S.use.dcf && isNum(R.impl) && R.impl > S.g1 + 0.02)
+  if (S.use.dcf && isNum(R.impl) && isNum(S.g1) && R.impl > S.g1 + 0.02)
     w.push(
       `Para justificar o preço, o fluxo de caixa teria de crescer ${pct(R.impl)} ao ano, acima dos ${pct(S.g1)} que assumes.`,
     );
   return w;
 }
-export const round6 = (v) => (isNum(v) ? Math.round(v * 1e6) / 1e6 : null);
-export const round2 = (v) => (isNum(v) ? Math.round(v * 100) / 100 : null);
-export function buildAnalysisEntry(p, S, today) {
+export const round6 = (v: unknown): number | null => (isNum(v) ? Math.round(v * 1e6) / 1e6 : null);
+export const round2 = (v: unknown): number | null => (isNum(v) ? Math.round(v * 100) / 100 : null);
+export function buildAnalysisEntry(p: Position, S: AnalysisState, today: string): AnalysisEntry {
   const R = analysisCalc(S, p.cv);
+  // Only called when at least one method gives a value (R.tot is set).
+  const tot = R.tot!;
   return {
-    forecast: round2(R.tot.c),
-    low: round2(R.tot.lo),
-    high: round2(R.tot.hi),
+    forecast: round2(tot.c) as number,
+    low: round2(tot.lo),
+    high: round2(tot.hi),
     currency: positionCurrency(p),
     date: today,
     priceAtAnalysis: p.cv > 0 ? p.cv : null,
@@ -242,16 +288,16 @@ export function buildAnalysisEntry(p, S, today) {
     inputs: Object.fromEntries(ANALYSIS_NUM_FIELDS.map((k) => [k, round6(S[k])])),
     use: { ...S.use },
     values: Object.fromEntries(
-      Object.keys(ANALYSIS_METHODS).map((k) => [
-        k,
-        R.m[k] ? { lo: round2(R.m[k].lo), c: round2(R.m[k].c), hi: round2(R.m[k].hi) } : null,
-      ]),
+      ANALYSIS_METHOD_KEYS.map((k) => {
+        const v = R.m[k];
+        return [k, v ? { lo: round2(v.lo) as number, c: round2(v.c) as number, hi: round2(v.hi) as number } : null];
+      }),
     ),
   };
 }
-export function validateImportedAnalysis(value) {
+export function validateImportedAnalysis(value: any): AnalysisMap {
   requireJsonRecord(value, "analysis");
-  Object.entries(value).forEach(([ticker, entry]) => {
+  Object.entries(value as Record<string, any>).forEach(([ticker, entry]) => {
     requireJsonRecord(entry, `análise de ${ticker}`);
     if (
       !Number.isFinite(entry.forecast) ||

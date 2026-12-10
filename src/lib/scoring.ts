@@ -1,9 +1,9 @@
-// @ts-nocheck
+import type { QualityItem } from "../types";
 
 // ── Global scoring function (single source of truth) ─────────────────────────
-export function calcScore(q) {
+export function calcScore(q: QualityItem): number {
   // 103 pts total: Payout(10)+ShrYield(8)+Chowder(6)+G3(10)+G5(10)+G10(3)+EPS(8)+Debt(6)+ROIC(14)+FCF(10)+RevGr(10)+OpMar(8)
-  function sPy(v) {
+  function sPy(v: number | null | undefined): number {
     if (v == null) return 0;
     if (v > 0.92) return 0;
     if (v > 0.75) return 3;
@@ -11,7 +11,7 @@ export function calcScore(q) {
     if (v > 0.5) return 8;
     return 10;
   }
-  function sShrYield(v) {
+  function sShrYield(v: number | null | undefined): number {
     if (v == null) return 0;
     if (v < 0.005) return 0;
     if (v < 0.015) return 1;
@@ -20,7 +20,7 @@ export function calcScore(q) {
     if (v < 0.045) return 6;
     return 8;
   }
-  function sChowder(dy, g5) {
+  function sChowder(dy: number | null | undefined, g5: number | null | undefined): number {
     if (dy == null || g5 == null) return 0;
     const v = dy + g5;
     if (v <= 0.08) return 0;
@@ -29,7 +29,7 @@ export function calcScore(q) {
     if (v <= 0.15) return 5;
     return 6;
   }
-  function sG3(v) {
+  function sG3(v: number | null | undefined): number {
     if (v == null) return 0;
     if (v < 0) return 0;
     if (v < 0.02) return 2;
@@ -38,7 +38,7 @@ export function calcScore(q) {
     if (v < 0.12) return 8;
     return 10;
   }
-  function sG5(v) {
+  function sG5(v: number | null | undefined): number {
     if (v == null) return 0;
     if (v < 0) return 0;
     if (v < 0.01) return 0;
@@ -48,14 +48,14 @@ export function calcScore(q) {
     if (v < 0.1) return 8;
     return 10;
   }
-  function sG10(v) {
+  function sG10(v: number | null | undefined): number {
     if (v == null) return 0;
     if (v < 0) return 0;
     if (v < 0.03) return 1;
     if (v < 0.06) return 2;
     return 3;
   }
-  function sEps(v) {
+  function sEps(v: number | null | undefined): number {
     if (v == null) return 0;
     if (v < 0) return 0;
     if (v < 0.02) return 1;
@@ -63,7 +63,7 @@ export function calcScore(q) {
     if (v < 0.1) return 6;
     return 8;
   }
-  function sDebt(v) {
+  function sDebt(v: number | null | undefined): number {
     if (v == null) return 0;
     if (v < 1.5) return 6;
     if (v < 2.5) return 5;
@@ -71,7 +71,7 @@ export function calcScore(q) {
     if (v < 5.0) return 1;
     return 0;
   }
-  function sRoic(v) {
+  function sRoic(v: number | null | undefined): number {
     if (v == null) return 0;
     if (v < 0.02) return 1;
     if (v < 0.06) return 3;
@@ -82,7 +82,7 @@ export function calcScore(q) {
     if (v < 0.25) return 13;
     return 14;
   }
-  function sRevGr(v) {
+  function sRevGr(v: number | null | undefined): number {
     if (v == null) return 0;
     if (v < 0) return 0;
     if (v < 0.02) return 1;
@@ -92,7 +92,7 @@ export function calcScore(q) {
     if (v < 0.18) return 9;
     return 10;
   }
-  function sOpMar(v) {
+  function sOpMar(v: number | null | undefined): number {
     if (v == null) return 0;
     if (v < 0.05) return 0;
     if (v < 0.1) return 1;
@@ -101,7 +101,7 @@ export function calcScore(q) {
     if (v < 0.3) return 7;
     return 8;
   }
-  function sFcf(v) {
+  function sFcf(v: number | null | undefined): number {
     if (v == null) return 0;
     if (v < 0.03) return 1;
     if (v < 0.05) return 3;

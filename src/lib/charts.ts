@@ -1,13 +1,12 @@
-// @ts-nocheck
+import type { Position } from '../types';
 import { CUR_YEAR } from './constants';
-import { cx } from './fifo';
 
 // Shared SVG donut-path builder used by all pie charts.
 // a1/a2 in radians, ro=outer radius, ri=inner radius, cx/cy=centre.
 // Shared SVG arc path helper — takes degrees, returns a path 'd' string
-export function donutPath(cx, cy, ro, ri, a1, a2) {
+export function donutPath(cx: number, cy: number, ro: number, ri: number, a1: number, a2: number): string {
   const lg = a2 - a1 > Math.PI ? 1 : 0;
-  const pt = (a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  const pt = (a: number, r: number) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
   const [x1, y1] = pt(a1, ro),
     [x2, y2] = pt(a2, ro),
     [xi2, yi2] = pt(a2, ri),
@@ -21,7 +20,13 @@ export function donutPath(cx, cy, ro, ri, a1, a2) {
 // items: array of objects with a numeric `val` field (plus whatever else the
 // caller wants to keep, e.g. label/col/pl). Returns the same objects with
 // pct/d (svg path)/mid added, in the given order (caller pre-sorts).
-export function computeDonutSlices(items, cx, cy, ro, ri) {
+export function computeDonutSlices<T extends { val: number }>(
+  items: T[],
+  cx: number,
+  cy: number,
+  ro: number,
+  ri: number,
+): (T & { pct: number; mid: number; d: string })[] {
   const tot = items.reduce((s, x) => s + (x.val || 0), 0);
   let ang = -Math.PI / 2;
   return items.map((x) => {
@@ -34,8 +39,8 @@ export function computeDonutSlices(items, cx, cy, ro, ri) {
 }
 // Aggregate sold positions dividends by year, split by currency.
 // Returns {USD:{2023:n,...}, EUR:{2023:n,...}}
-export function buildSoldByYear(sold) {
-  const acc = { USD: {}, EUR: {} };
+export function buildSoldByYear(sold: Position[] | null | undefined): { USD: Record<string, number>; EUR: Record<string, number> } {
+  const acc: { USD: Record<string, number>; EUR: Record<string, number> } = { USD: {}, EUR: {} };
   (sold || []).forEach((p) => {
     const k = p.cat === "USD" ? "USD" : "EUR";
     if (p.divByYear && Object.keys(p.divByYear).length > 0) {
@@ -45,7 +50,7 @@ export function buildSoldByYear(sold) {
           acc[k][yr] = (acc[k][yr] || 0) + v;
         }
       });
-    } else if (p.div > 0) {
+    } else if (p.div && p.div > 0) {
       // C8 FIX: distribute flat lifetime p.div evenly across holding years
       // instead of dumping entire amount into exit year
       const y0 = parseInt((p.entry || p.exit || "2023").slice(0, 4));
@@ -59,10 +64,10 @@ export function buildSoldByYear(sold) {
   });
   return acc;
 }
-export function sy(cat) {
+export function sy(cat: string): string {
   return cat === "USD" ? "$" : "€";
 }
-export function gc(v, thr) {
+export function gc(v: number | null | undefined, thr: number[]): { bg: string; fg: string } {
   if (v == null) return { bg: "#1c1c1f", fg: "#4b5563" };
   const [t1, t2, t3, t4] = thr;
   if (v < t1) return { bg: "#3b0a0a", fg: "var(--red)" };

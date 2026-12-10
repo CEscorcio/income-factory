@@ -1,5 +1,3 @@
-// @ts-nocheck
-import { createElement } from 'react';
 import { validateImportedAnalysis } from './analysis';
 import { DCFG } from './constants';
 import { fifoEngine } from './fifo';
@@ -8,6 +6,35 @@ import { PRICE_PROVIDERS } from './prices';
 import { downloadBlob } from './utils';
 import { requireJsonRecord, validateImportedConfig, validateImportedIncome, validateImportedPositions, validateImportedQuality, validateImportedTheses, validateImportedWealth, validateValuationHistory } from './validation';
 import { isInvestmentKey } from './wealth';
+import type { AnalysisMap, Config, IncomeMap, Position, QualityItem, Theses, ValuationSnapshot, Wealth } from '../types';
+
+export interface Dataset {
+  positions: Position[];
+  sold: Position[];
+  quality: QualityItem[];
+  config: Config;
+  wealth: Wealth | null;
+  theses: Theses | null;
+  analysis: AnalysisMap | null;
+  valuations: ValuationSnapshot[];
+  priceKeys?: Record<string, string>;
+}
+// Sections read from a file; old single-section files hold only some of them.
+export interface PartialDataset {
+  positions?: Position[];
+  sold?: Position[];
+  quality?: QualityItem[];
+  config?: Partial<Config>;
+  wealth?: Wealth | null;
+  theses?: Theses | null;
+  analysis?: AnalysisMap | null;
+  valuations?: ValuationSnapshot[];
+  priceKeys?: Record<string, string>;
+  legacyIncome?: IncomeMap | null;
+}
+export type DataFileRead =
+  | { kind: 'full'; data: PartialDataset; fileName?: undefined }
+  | { kind: 'partial'; data: PartialDataset; fileName: string };
 
 // ── Data file: income-factory.json ──────────────────────────────────────────
 // All app data travels in one versioned file. To add a new kind of data:
@@ -18,10 +45,10 @@ import { isInvestmentKey } from './wealth';
 // a step to DATA_MIGRATIONS that converts the previous version, so old files keep importing.
 export const DATA_FILE_APP = "income-factory";
 export const DATA_SCHEMA_VERSION = 2;
-export const DATA_MIGRATIONS = {
+export const DATA_MIGRATIONS: Record<number, (file: any) => any> = {
   // 2: { ... } → 3: { ... }   e.g. 2:file=>({...file,schemaVersion:3,newSection:[]})
 };
-export function emptyDataset() {
+export function emptyDataset(): Dataset {
   return {
     positions: [],
     sold: [],
@@ -35,16 +62,36 @@ export function emptyDataset() {
 }
 // Active and closed positions are kept apart in the app and joined in the file;
 // closed ones carry status:'sold' in the file only. Every other field is kept as is.
-export function joinPortfolio(pos, sold) {
-  return [...(pos || []).map((p) => ({ ...p })), ...(sold || []).map((p) => ({ ...p, status: "sold" }))];
+export function joinPortfolio(pos: Position[] | null | undefined, sold: Position[] | null | undefined): Position[] {
+  return [...(pos || []).map((p) => ({ ...p })), ...(sold || []).map((p): Position => ({ ...p, status: "sold" }))];
 }
-export function splitPortfolio(positions) {
+export function splitPortfolio(positions: Position[]): { positions: Position[]; sold: Position[] } {
   return {
     positions: positions.filter((p) => p.status !== "sold"),
-    sold: positions.filter((p) => p.status === "sold").map(({ status, ...p }) => p),
+    sold: positions.filter((p) => p.status === "sold").map(({ status: _status, ...p }) => p),
   };
 }
-export function buildDataFile({ pos, sold, qual, cfg, wealth, teses, analysis, valuations, priceKeys }) {
+export function buildDataFile({
+  pos,
+  sold,
+  qual,
+  cfg,
+  wealth,
+  teses,
+  analysis,
+  valuations,
+  priceKeys,
+}: {
+  pos: Position[];
+  sold: Position[];
+  qual: QualityItem[];
+  cfg: Config | null;
+  wealth: Wealth | null;
+  teses: Theses | null;
+  analysis: AnalysisMap | null;
+  valuations: ValuationSnapshot[] | null;
+  priceKeys?: Record<string, string> | null;
+}) {
   const keys = Object.fromEntries(Object.entries(priceKeys || {}).filter(([, v]) => v));
   return {
     app: DATA_FILE_APP,
@@ -62,12 +109,12 @@ export function buildDataFile({ pos, sold, qual, cfg, wealth, teses, analysis, v
     ...(Object.keys(keys).length ? { secrets: { priceKeys: keys } } : {}),
   };
 }
-export function readPriceKeysSection(secrets) {
+export function readPriceKeysSection(secrets: unknown): Record<string, string> | undefined {
   if (secrets == null) return undefined;
   const keys = requireJsonRecord(secrets, "secrets").priceKeys;
   if (keys == null) return undefined;
   requireJsonRecord(keys, "secrets.priceKeys");
-  const out = {};
+  const out: Record<string, string> = {};
   Object.entries(keys).forEach(([id, key]) => {
     if (!PRICE_PROVIDERS[id]) return;
     if (typeof key !== "string") throw new Error(`secrets.priceKeys.${id} deve ser texto.`);
@@ -75,7 +122,7 @@ export function readPriceKeysSection(secrets) {
   });
   return out;
 }
-export function readDataFileV2(file) {
+export function readDataFileV2(file: any): PartialDataset {
   const portfolio = requireJsonRecord(file.portfolio || { positions: [] }, "portfolio");
   const { positions, sold } = splitPortfolio(
     validateImportedPositions(portfolio.positions || [], "portfolio.positions"),
@@ -93,7 +140,7 @@ export function readDataFileV2(file) {
   };
 }
 // Old "Backup completo" (type income-factory-full-backup, version 1).
-export function readFullBackupV1(backup) {
+export function readFullBackupV1(backup: any): PartialDataset {
   if (backup.version !== 1) throw new Error("Versão de backup não suportada.");
   return {
     positions: validateImportedPositions(backup.positions, "positions"),
@@ -106,11 +153,11 @@ export function readFullBackupV1(backup) {
   };
 }
 // Old portfolio.json: positions[] (closed ones with status:'sold' or n:0) and/or sold[].
-export function readLegacyPortfolio(data) {
+export function readLegacyPortfolio(data: any): { positions: Position[] | undefined; sold: Position[] | undefined } {
   if (data.positions !== undefined) validateImportedPositions(data.positions, "positions");
   if (data.sold !== undefined) validateImportedPositions(data.sold, "sold");
   if (!data.positions) return { positions: undefined, sold: data.sold };
-  const allPos = data.positions.map(({ dv, ...r }) => r);
+  const allPos: Position[] = data.positions.map(({ dv: _dv, ...r }: Position & { dv?: unknown }) => r);
   const hasNewFormat = allPos.some((p) => p.status === "sold" || p.transactions);
   if (!hasNewFormat) return { positions: allPos, sold: data.sold || [] };
   const active = allPos.filter((p) => p.status !== "sold" && (p.n == null || p.n > 0));
@@ -137,8 +184,9 @@ export function readLegacyPortfolio(data) {
       transactions: p.transactions || [],
     };
   });
-  const explicitSold = (data.sold || []).filter((s) => !soldBuilt.find((x) => x.t === s.t));
-  return { positions: active, sold: [...soldBuilt, ...explicitSold] };
+  const explicitSold = ((data.sold || []) as Position[]).filter((s) => !soldBuilt.find((x) => x.t === s.t));
+  // Closed positions have no current price (cv).
+  return { positions: active, sold: [...(soldBuilt as Position[]), ...explicitSold] };
 }
 export const WEALTH_KEYS = ["ppr", "aforro", "depositos", "juros"];
 // An old teses.json is an object of theses; each one has at least one of these sections
@@ -155,15 +203,15 @@ export const THESIS_FIELDS = [
   "finalDecision",
   "swot",
 ];
-export function looksLikeThesis(entry) {
+export function looksLikeThesis(entry: object): boolean {
   return hasAnyKey(entry, THESIS_FIELDS);
 }
-export function hasAnyKey(obj, keys) {
+export function hasAnyKey(obj: object, keys: string[]): boolean {
   return keys.some((key) => Object.prototype.hasOwnProperty.call(obj, key));
 }
 // Reads any file the app has ever exported. Returns {kind, data} where data holds
 // only the sections that file contains. kind 'full' replaces everything on import.
-export function readDataFile(json, fileName) {
+export function readDataFile(json: unknown, fileName: string): DataFileRead {
   const file = requireJsonRecord(json, fileName);
   if (file.app === DATA_FILE_APP) {
     let version = file.schemaVersion,
@@ -183,7 +231,7 @@ export function readDataFile(json, fileName) {
   }
   if (file.type === "income-factory-full-backup") return { kind: "full", data: readFullBackupV1(file) };
   // Old single-section files (portfolio / metrics / config / wealth / teses .json).
-  const data = {};
+  const data: PartialDataset = {};
   if (file.positions !== undefined || file.sold !== undefined) {
     const p = readLegacyPortfolio(file);
     if (p.positions !== undefined) data.positions = p.positions;
@@ -193,10 +241,10 @@ export function readDataFile(json, fileName) {
     if (file.income !== undefined)
       data.legacyIncome = normalizeIncomeKeys(validateImportedIncome(file.income));
   } else if (hasAnyKey(file, Object.keys(DCFG))) {
-    const { version, exportedAt, ...cfg } = file;
+    const { version: _v, exportedAt: _e, ...cfg } = file;
     data.config = validateImportedConfig(cfg);
   } else if (hasAnyKey(file, WEALTH_KEYS) || Object.keys(file || {}).some(isInvestmentKey)) {
-    const { version, exportedAt, ...w } = file;
+    const { version: _v, exportedAt: _e, ...w } = file;
     data.wealth = validateImportedWealth(w);
   } else {
     const theses = validateImportedTheses(file);
@@ -209,11 +257,11 @@ export function readDataFile(json, fileName) {
 }
 // Combines several files picked together. One full file can be combined with
 // old single-section files; those then override its sections.
-export function combineDataFiles(results) {
+export function combineDataFiles(results: DataFileRead[]): { full: boolean; data: PartialDataset } {
   const fulls = results.filter((r) => r.kind === "full");
   if (fulls.length > 1) throw new Error("Escolhe só um ficheiro income-factory.json de cada vez.");
-  const data = fulls.length ? { ...fulls[0].data } : {};
-  const seen = {};
+  const data: PartialDataset = fulls.length ? { ...fulls[0].data } : {};
+  const seen: Record<string, string> = {};
   results
     .filter((r) => r.kind === "partial")
     .forEach((r) => {
@@ -227,7 +275,7 @@ export function combineDataFiles(results) {
   return { full: fulls.length > 0, data };
 }
 // Older metrics.json files carried dividends per ticker; they now live on each position's divByYear.
-export function mergeLegacyIncome(positions, legacyIncome) {
+export function mergeLegacyIncome(positions: Position[], legacyIncome: IncomeMap | null | undefined): Position[] {
   return positions.map((p) => {
     if (p.divByYear) return p;
     const byYear = incomeByYear(legacyIncome, p.t);
@@ -237,21 +285,22 @@ export function mergeLegacyIncome(positions, legacyIncome) {
     return { ...p, divByYear: filtered, div: Object.values(filtered).reduce((s, v) => s + v, 0) };
   });
 }
-export function normalizeConfig(config) {
-  const merged = { ...DCFG, ...config };
-  ["whtByCountry", "posCountry", "etfTer"].forEach((k) => {
-    if (!merged[k] || Object.keys(merged[k]).length === 0) merged[k] = DCFG[k];
+export function normalizeConfig(config: Partial<Config> | null | undefined): Config {
+  const merged: Config = { ...DCFG, ...config };
+  (["whtByCountry", "posCountry", "etfTer"] as const).forEach((k) => {
+    const v = merged[k];
+    if (!v || Object.keys(v).length === 0) (merged as unknown as Record<string, unknown>)[k] = DCFG[k];
   });
   return merged;
 }
 // In the installed app on iPhone/iPad a plain download is unreliable, so the
 // file goes to the share sheet ("Guardar em Ficheiros"). Elsewhere it downloads.
 // Must be called directly from a click: navigator.share needs the user gesture.
-export function saveJsonFile(data, filename) {
+export function saveJsonFile(data: unknown, filename: string): Promise<'shared' | 'cancelled' | 'downloaded'> {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const standalone =
     (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-    navigator.standalone === true;
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
   const ios =
     /iP(hone|ad|od)/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -259,9 +308,9 @@ export function saveJsonFile(data, filename) {
     const file = new File([blob], filename, { type: "application/json" });
     if (navigator.canShare({ files: [file] })) {
       return navigator.share({ files: [file], title: filename }).then(
-        () => "shared",
-        (error) => {
-          if (error && error.name === "AbortError") return "cancelled";
+        (): 'shared' => "shared",
+        (error: unknown): 'cancelled' | 'downloaded' => {
+          if (error instanceof Error && error.name === "AbortError") return "cancelled";
           downloadBlob(blob, filename);
           return "downloaded";
         },
@@ -271,13 +320,13 @@ export function saveJsonFile(data, filename) {
   downloadBlob(blob, filename);
   return Promise.resolve("downloaded");
 }
-export function openFilesPicker(accept, cb) {
+export function openFilesPicker(accept: string, cb: (files: File[]) => void): void {
   const inp = document.createElement("input");
   inp.type = "file";
   inp.accept = accept;
   inp.multiple = true;
-  inp.onchange = (e) => {
-    const files = [...e.target.files];
+  inp.onchange = () => {
+    const files = [...(inp.files || [])];
     if (files.length) cb(files);
   };
   inp.click();

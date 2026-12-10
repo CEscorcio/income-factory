@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Config, Position } from '../types';
 
 // ── App constants ────────────────────────────────────────────────────────────
 export const CUR_YEAR = new Date().getFullYear();
@@ -7,7 +7,7 @@ export const CUR_YEAR = new Date().getFullYear();
 export const YEARS = (() => {
   const cur = new Date().getFullYear(),
     start = 2020,
-    ys = [];
+    ys: number[] = [];
   for (let y = cur; y >= start; y--) ys.push(y);
   return ys;
 })();
@@ -16,18 +16,18 @@ export const DATA_YEARS = YEARS.filter((y) => y >= 2023).map(String);
 // Note: the visible year range shown in Income/Dividendos tables is now computed
 // per-component from actual transaction/income dates (see displayYears/DISP_YEARS
 // inside Income and DividendosPage) instead of a hardcoded floor here.
-export const SOLD_DEFAULTS = [];
+export const SOLD_DEFAULTS: Position[] = [];
 // ── Shared utility: holding period in fractional years between two date strings ──
 // Returns null if either date is missing or invalid (callers must guard).
-export function calcHoldingYears(entry, exit) {
+export function calcHoldingYears(entry: string | null | undefined, exit: string | null | undefined): number | null {
   if (!entry || !exit) return null;
   const e = new Date(entry),
     x = new Date(exit);
-  if (isNaN(e) || isNaN(x)) return null;
-  return (x - e) / (365.25 * 24 * 3600 * 1000);
+  if (isNaN(e.getTime()) || isNaN(x.getTime())) return null;
+  return (x.getTime() - e.getTime()) / (365.25 * 24 * 3600 * 1000);
 }
 // Config defaults (overridden by config.json)
-export const DCFG = {
+export const DCFG: Config = {
   taxRate: 0.28,
   monthlyCapital: 500,
   targetYield: 0.045,
@@ -86,8 +86,8 @@ export const DCFG = {
     },
   },
 };
-export function monthlyExpensesTotal(cfg) {
-  return (Array.isArray(cfg?.despesasItems) ? cfg.despesasItems : []).reduce((sum, item) => {
+export function monthlyExpensesTotal(cfg: Pick<Config, 'despesasItems'> | null | undefined): number {
+  return (Array.isArray(cfg?.despesasItems) ? cfg!.despesasItems : []).reduce<number>((sum, item) => {
     const amount = Number(item?.amount);
     return sum + (Number.isFinite(amount) && amount > 0 ? amount : 0);
   }, 0);

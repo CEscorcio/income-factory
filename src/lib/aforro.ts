@@ -1,9 +1,9 @@
-// @ts-nocheck
+import type { AforroRow } from '../types';
 
 // ── Certificados de Aforro: maturidade (anos após a constituição) por série ──
-export const AFORRO_MATURITY_YEARS = { E: 10, F: 15, CTPV: 7 };
+export const AFORRO_MATURITY_YEARS: Record<string, number> = { E: 10, F: 15, CTPV: 7 };
 // End Date = `endDate` explícita no JSON, ou `dataConstituicao` + anos da série. Devolve YYYY-MM-DD ou null.
-export function aforroEndDate(r) {
+export function aforroEndDate(r: Pick<AforroRow, 'endDate' | 'serie' | 'dataConstituicao'> | null | undefined): string | null {
   if (r && typeof r.endDate === "string" && r.endDate) return r.endDate;
   const yrs =
     AFORRO_MATURITY_YEARS[

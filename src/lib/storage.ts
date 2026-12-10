@@ -1,11 +1,10 @@
-// @ts-nocheck
 
-export const STORAGE_READ_ERRORS = [];
-export async function dbg(k) {
+export const STORAGE_READ_ERRORS: string[] = [];
+export async function dbg<T = unknown>(k: string): Promise<T | null> {
   const v = localStorage.getItem("if_" + k);
   if (v === null) return null;
   try {
-    return JSON.parse(v);
+    return JSON.parse(v) as T;
   } catch (error) {
     // Keep the unreadable value aside (autosave would overwrite it) and carry on without it.
     console.error("stored data unreadable", k, error);
@@ -18,13 +17,14 @@ export async function dbg(k) {
     return null;
   }
 }
-export async function dbs(k, v) {
+export async function dbs(k: string, v: unknown): Promise<void> {
   try {
     localStorage.setItem("if_" + k, JSON.stringify(v));
   } catch (e) {
+    const err = e as { name?: string; code?: number } | null;
     const quotaExceeded = !!(
-      e &&
-      (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22)
+      err &&
+      (err.name === "QuotaExceededError" || err.name === "NS_ERROR_DOM_QUOTA_REACHED" || err.code === 22)
     );
     window.dispatchEvent(new CustomEvent("storage-write-failed", { detail: { key: k, quotaExceeded } }));
     throw e;
