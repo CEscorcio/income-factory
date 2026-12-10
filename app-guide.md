@@ -12,6 +12,7 @@ Single-file React app (`index.html`), installable as a PWA. Data lives in the br
 | **Transactions** | Full buy/sell log, with a Broker column. This is the source of truth for shares and average cost. |
 | **Analytics** | Allocation pies (asset, stock/ETF, currency, country, sector, broker), benchmarks and the **Dividend Snowball Projection**. |
 | **Teses** | Written investment thesis per active position, plus Factores / Sinais / Qualidade do Dividendo / Fundamentais blocks. The thesis text is shown as bullet points (one per sentence); list points that start with "Label:" show the label in bold. |
+| **Análise** (`analise`) | Fair value of one stock (chosen in a dropdown; ETFs are not listed) with four methods: DCF, Gordon, forward P/E and Graham, chosen by stock type. Shows the ranges on one chart, the growth the price implies, warnings and a DCF sensitivity table. The central value is the forecast, saved per ticker with the date in the data file's `analysis` section and shown in the Dashboard's **Previsão** column. See 2.6f. |
 | **Net Worth** (`patrimonio`) | PPR, Certificados de Aforro, term deposits, interest and the investments held outside the portfolio (`<owner>Investimentos` sections), by owner. |
 | **Tax** | Capital Gains (FIFO), Dividend Tax, Juros, Tax Harvesting, double-taxation refund, holding-period reduction, withholding by country, tax paid per year. |
 | **Config** | Tax rate, monthly capital, target yield, expenses, WHT-by-country table, EUR/USD (with the **BCE** button), **Cotações online**, import/export of `income-factory.json`. |
@@ -121,7 +122,7 @@ Positions with a `dy`, shares and price.
 
 ### 2.6d Próximos eventos (Dashboard)
 - **Window**: the next 45 days. Amounts are per share × shares held, in the position's currency, before tax.
-- **Dividends**, best source first: (1) dates already declared in `cfg.dividendEvents` (Alpha Vantage, Dividends → Actualizar datas), giving the ex-dividend and payment dates; (2) otherwise the next payment estimated as the last payment date plus the median gap between the last five payments, with the last amount, and its ex-dividend date as that payment minus the usual pay − ex gap; (3) otherwise the next month in `divMonths`, shown as month only, amount `dy × shares × price ÷ number of payment months`. Estimates are marked *estimado*. The card has the **Actualizar datas** button (Alpha Vantage, US shares, up to 20 tickers per click) that fills `cfg.dividendEvents`.
+- **Dividends**, best source first: (1) dates already declared in `cfg.dividendEvents` (Alpha Vantage, Dividends → Actualizar datas), giving the ex-dividend and payment dates; (2) otherwise the next payment estimated as the last payment date plus the median gap between the last five payments, with the last amount, and its ex-dividend date as that payment minus the usual pay − ex gap; (3) otherwise the next month in `divMonths`, shown as month only, amount `dy × shares × price ÷ number of payment months`. Estimates are marked *estimado*. The card has the **Actualizar datas** button (Alpha Vantage, US shares, up to 20 tickers per click) that fills `cfg.dividendEvents`. **↻ Cotações** also fetches them: once the quotes are in, it asks for the dividend dates of the US positions whose dates are missing (first) or older than 30 days, using only the Alpha Vantage requests left that day, while the quotes are reviewed. The free plan's 25 requests a day are shared by European quotes, dividend dates and benchmarks; the app counts them per browser in localStorage (`if_avday`) and leaves the rest for the next update. Twelve Data and Finnhub only have dividend dates on paid plans, so European shares stay at the month from `divMonths`.
 - **Earnings dates** (*Resultados*) come from Finnhub `calendar/earnings`, with quarter, time (before open / after close) and EPS estimate.
 - Finnhub's free plan covers US listings only, so ETFs and European shares have no earnings dates. Requests run one at a time (Finnhub pace), only when the cache is older than 24 h or on **Actualizar**. The cache is in localStorage (`if_fh`), not in the data file.
 
@@ -135,6 +136,27 @@ One row per ticker: open positions that pay dividends, and tickers sold in full 
 - **Proj.**: `dy × shares × price`, net, in € (current EUR/USD).
 - **Próx. Pag.** and **Data Pag.**: next payment, net, in €, and its date with the ex-dividend date. A declared date is exact; otherwise the last payment plus the usual gap between payments (ex-date shifted by the usual pay − ex gap), or the next month in `divMonths` (month only). Estimates are marked ~.
 - **TOTAL** sums Líquido and Proj. for the rows shown.
+
+### 2.6f Análise and Previsão
+Fair value of one stock with four methods. Money is per share in the position's currency.
+- **DCF**: FCF per share grows at `g1` in years 1–5 and `g1 ÷ 2` in years 6–10, plus the terminal value `FCF₁₀ × (1 + gt) ÷ (r − gt)`, all discounted at `r`, minus net debt per share. Range: `r ± 0.5 p.p.`
+- **Gordon**: `d0 × (1 + g) ÷ (rd − g)`. Range: `g ± 0.5 p.p.`
+- **P/E previsto**: forward EPS × usual P/E. Range: low to high P/E.
+- **Graham**: `√(22.5 × trailing EPS × book value per share)`. Range: ± 10%. No reading when either is missing or negative.
+- **Tipo de acção** turns on the methods that suit it (Defensiva: DCF, Gordon, P/E; Crescimento: DCF, P/E; Banco ou seguradora: Gordon, P/E, Graham; Cíclica: P/E, Graham, DCF; REIT ou utility: Gordon, DCF). At least two methods stay on; a warning appears when a method that does not suit the type is on.
+- **Total**: the mean of the low, central and high values of the methods that are on and have a reading. The central value is the **Previsão**. The chart shows each range on one price scale with today's price as a line.
+- **O preço pede**: the growth in years 1–5 that makes the DCF equal today's price (reverse DCF).
+- **Warnings**: discount rate less than 3 p.p. above perpetual growth; terminal value above 75% of the DCF; Gordon return less than 2 p.p. above dividend growth; a method without a reading; fewer than two methods with a value; implied growth more than 2 p.p. above `g1`.
+- **Sensitivity table**: DCF value for `r ± 1 p.p.` × `g1 ± 2 p.p.`
+- **Suggested inputs** (*Repor sugeridos*):
+  - type from the quality sector (Financials → banco; Real Estate, Utilities → REIT ou utility; Energy, Materials, Industrials → cíclica; yield under 1.5% → crescimento; else defensiva);
+  - the thesis `financials` in the position's currency: EPS (adjusted first), shares = net income ÷ EPS, FCF per share = free cash flow ÷ shares (FFO/AFFO per share for REITs), net debt per share;
+  - `g1 = g5` kept between 0% and 7% (4% for cyclicals), `gt` 2.5%, `r` 8%;
+  - `d0 = dy × price`, `dg = g5` kept between 0% and 4%, `rd` 8%;
+  - forward EPS = EPS × (1 + g1), else the bull scenario's EPS, else `d0 ÷ payout`; usual P/E = the bull scenario's multiple, else today's P/E (8–30); low and high = ± 10%;
+  - Graham uses the thesis EPS and book value (or NAV) per share when there is one.
+- **Guardar previsão** saves the result with today's date in the `analysis` section. **Dashboard → Cotações da carteira → Previsão** shows it, green above the current price and red below; the tooltip gives the date, the range and the upside.
+- These are calculations from the inputs given, not recommendations.
 
 ### 2.7 DRIP (Dividends page)
 For each active position: `estimated annual dividend = dy × shares × price`; `DRIP units = dividend ÷ price`. The progress bar shows the fractional part (progress toward the next whole share).
