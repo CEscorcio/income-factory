@@ -107,6 +107,7 @@ export interface RefPrice {
 export interface ExpenseItem {
   id?: string;
   label?: string;
+  icon?: string;
   amount: number | string;
 }
 
