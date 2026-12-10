@@ -1,15 +1,25 @@
-// @ts-nocheck
-import { useState, useMemo, memo, Fragment, createElement } from 'react';
+import type { Config, Position } from '../types';
+import { useState, useMemo, memo } from 'react';
+import type { ReactElement } from 'react';
 import { cx, fn } from '../lib/fifo';
 import { CHART_PALETTE } from '../lib/portfolio';
 
-export const DonutChart = memo(function DonutChart({ pos, cfg, compact = false, half = false }) {
+export const DonutChart = memo(function DonutChart({
+  pos,
+  compact = false,
+  half = false,
+}: {
+  pos: Position[];
+  cfg?: Config;
+  compact?: boolean;
+  half?: boolean;
+}) {
   const SIZE = 340,
     CX = 170,
     CY = 170,
     RO = 130,
     RI = 82;
-  const [hov, setHov] = useState(null);
+  const [hov, setHov] = useState<string | null>(null);
   const slices = useMemo(() => {
     const tv = pos.reduce((s, p) => s + cx(p).val, 0);
     const items = [...pos]
@@ -26,7 +36,7 @@ export const DonutChart = memo(function DonutChart({ pos, cfg, compact = false, 
     });
   }, [pos]);
   // Uses shared top-level svgArc utility
-  function labelPos(startDeg, sweepDeg, r) {
+  function labelPos(startDeg: number, sweepDeg: number, r: number) {
     const mid = ((startDeg + sweepDeg / 2) * Math.PI) / 180;
     return { x: CX_A + r * Math.cos(mid), y: CY_A + r * Math.sin(mid) };
   }
@@ -36,6 +46,9 @@ export const DonutChart = memo(function DonutChart({ pos, cfg, compact = false, 
   const CY_A = compact ? 110 : half ? 145 : CY;
   const RO_A = compact ? 84 : half ? 109 : RO;
   const RI_A = compact ? 52 : half ? 69 : RI;
+  // The Dashboard (half) donut sits in a centring box; elsewhere the svg is placed directly.
+  const wrapHalf = (el: ReactElement) =>
+    half ? <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>{el}</div> : el;
   return (
     <div
       className={half ? "donut-half" : undefined}
@@ -47,9 +60,7 @@ export const DonutChart = memo(function DonutChart({ pos, cfg, compact = false, 
             : { display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }
       }
     >
-      {createElement(
-        half ? "div" : Fragment,
-        half ? { style: { display: "flex", justifyContent: "center", width: "100%" } } : null,
+      {wrapHalf(
         <svg
           viewBox={`0 0 ${SIZE_ACTUAL} ${SIZE_ACTUAL}`}
           overflow="visible"

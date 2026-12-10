@@ -1,4 +1,6 @@
-// @ts-nocheck
+import type { ReactNode } from 'react';
+import type { Config, Position } from '../types';
+import type { QualMap } from '../lib/portfolio';
 import { useState, useMemo } from 'react';
 import { Shdr } from './ui';
 import { computeDonutSlices } from '../lib/charts';
@@ -6,7 +8,7 @@ import { cx } from '../lib/fifo';
 import { CHART_PALETTE, getQual } from '../lib/portfolio';
 
 // ── Portfolio Distribution: layout partilhado (donut + legenda em lista) ──────────
-export function fmtK(v) {
+export function fmtK(v: number): string {
   const a = Math.abs(v);
   if (a >= 1e6) return (v / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
   if (a >= 1e4) return Math.round(v / 1000) + "k";
@@ -14,8 +16,26 @@ export function fmtK(v) {
   return String(Math.round(v));
 }
 // items: [{key,label,val,col,sub?,subCol?}]
-export function DistPanel({ items, totalLabel, footer, emptyText }) {
-  const [hov, setHov] = useState(null);
+export interface DistItem {
+  key: string;
+  label: string;
+  val: number;
+  col: string;
+  sub?: string;
+  subCol?: string;
+}
+export function DistPanel({
+  items,
+  totalLabel,
+  footer,
+  emptyText,
+}: {
+  items: DistItem[];
+  totalLabel?: string;
+  footer?: ReactNode;
+  emptyText?: string;
+}) {
+  const [hov, setHov] = useState<string | null>(null);
   const CX = 100,
     CY = 100,
     R = 86,
@@ -35,7 +55,7 @@ export function DistPanel({ items, totalLabel, footer, emptyText }) {
     );
   const total = slices.reduce((a, x) => a + x.val, 0);
   const hi = hov != null ? slices.find((x) => x.key === hov) : null;
-  const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
+  const cut = (t: string, n: number) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
   return (
     <div
       style={{ display: "flex", flexDirection: "column", justifyContent: "space-evenly", gap: 20, flex: 1 }}
@@ -164,11 +184,11 @@ export function DistPanel({ items, totalLabel, footer, emptyText }) {
     </div>
   );
 }
-export const plSub = (pl) => ({
+export const plSub = (pl: number) => ({
   sub: (pl >= 0 ? "+" : "−") + "€" + fmtK(Math.abs(pl)) + " P&L",
   subCol: pl >= 0 ? "var(--green)" : "var(--red)",
 });
-export function AssetAllocationPie({ pos, qualMap }) {
+export function AssetAllocationPie({ pos, qualMap }: { pos: Position[]; qualMap: QualMap; cfg?: Config | null }) {
   const a = pos.reduce(
     (acc, p) => {
       const c = cx(p, getQual(qualMap, p.t)?.dy);
@@ -197,7 +217,7 @@ export function AssetAllocationPie({ pos, qualMap }) {
   ];
   return <DistPanel items={items} totalLabel="Carteira" />;
 }
-export function CurrencyAllocationPie({ pos, qualMap, cfg }) {
+export function CurrencyAllocationPie({ pos, qualMap }: { pos: Position[]; qualMap: QualMap; cfg?: Config | null }) {
   const a = pos.reduce(
     (acc, p) => {
       const c = cx(p, getQual(qualMap, p.t)?.dy);
@@ -218,9 +238,9 @@ export function CurrencyAllocationPie({ pos, qualMap, cfg }) {
   ];
   return <DistPanel items={items} totalLabel="Carteira" />;
 }
-export function CountryPie({ pos, cfg }) {
+export function CountryPie({ pos, cfg }: { pos: Position[]; cfg?: Config | null }) {
   const items = useMemo(() => {
-    const NAMES = {
+    const NAMES: Record<string, string> = {
       "🇺🇸": "EUA",
       "🇬🇧": "Reino Unido",
       "🇳🇱": "Países Baixos",
@@ -233,7 +253,7 @@ export function CountryPie({ pos, cfg }) {
       "🇱🇺": "Luxemburgo",
       "🌐": "Outros",
     };
-    const byC = pos.reduce((acc, p) => {
+    const byC = pos.reduce<Record<string, number>>((acc, p) => {
       const f = p.country || (cfg?.posCountry || {})[p.t] || "🌐";
       acc[f] = (acc[f] || 0) + p.n * p.cv;
       return acc;
@@ -249,9 +269,9 @@ export function CountryPie({ pos, cfg }) {
   }, [pos, cfg]);
   return <DistPanel items={items} totalLabel="Carteira" />;
 }
-export function SectorPie({ pos, qualMap }) {
+export function SectorPie({ pos, qualMap }: { pos: Position[]; qualMap: QualMap; cfg?: Config | null }) {
   const items = useMemo(() => {
-    const SEC_COL = {
+    const SEC_COL: Record<string, string> = {
       "Consumer Staples": "var(--green)",
       Financials: "#2563eb",
       "Real Estate": "#f59e0b",
@@ -266,7 +286,7 @@ export function SectorPie({ pos, qualMap }) {
       Other: "var(--muted)",
     };
     const FALLBACK = ["#06b6d4", "#f97316", "#a855f7", "var(--red)", "#22c55e", "var(--tier-ok)"];
-    const bySec = pos.reduce((acc, p) => {
+    const bySec = pos.reduce<Record<string, number>>((acc, p) => {
       const sec = p.sec || getQual(qualMap, p.t)?.sec || "Other";
       acc[sec] = (acc[sec] || 0) + p.n * p.cv;
       return acc;
@@ -282,7 +302,7 @@ export function SectorPie({ pos, qualMap }) {
   }, [pos, qualMap]);
   return <DistPanel items={items} totalLabel="Carteira" />;
 }
-export function StockEtfPie({ pos, qualMap }) {
+export function StockEtfPie({ pos, qualMap }: { pos: Position[]; qualMap: QualMap; cfg?: Config | null }) {
   const a = pos.reduce(
     (acc, p) => {
       const c = cx(p, getQual(qualMap, p.t)?.dy);
@@ -303,8 +323,18 @@ export function StockEtfPie({ pos, qualMap }) {
   ];
   return <DistPanel items={items} totalLabel="Carteira" />;
 }
-export function DividendosEstPorPosicaoPie({ pos, qualMap, cfg, standalone = false }) {
-  const [hov, setHov] = useState(null);
+export function DividendosEstPorPosicaoPie({
+  pos,
+  qualMap,
+  cfg,
+  standalone = false,
+}: {
+  pos: Position[];
+  qualMap: QualMap;
+  cfg?: Config | null;
+  standalone?: boolean;
+}) {
+  const [hov, setHov] = useState<string | null>(null);
   const fx = cfg?.fxEurUsd || 1.08;
   const items = useMemo(() => {
     return (pos || [])
@@ -334,7 +364,7 @@ export function DividendosEstPorPosicaoPie({ pos, qualMap, cfg, standalone = fal
   return (
     <div
       className={standalone ? "card" : "mt-5 pt-5"}
-      style={standalone ? null : { borderTop: "1px solid var(--border)" }}
+      style={standalone ? undefined : { borderTop: "1px solid var(--border)" }}
     >
       <Shdr
         title="Dividendos Estimados por Posição"
@@ -371,7 +401,7 @@ export function DividendosEstPorPosicaoPie({ pos, qualMap, cfg, standalone = fal
             fontWeight={700}
             fill="var(--green)"
           >
-            {hov ? (slices.find((s) => s.t === hov)?.pct * 100 || 0).toFixed(1) + "%" : "estimado"}
+            {hov ? ((slices.find((s) => s.t === hov)?.pct ?? 0) * 100 || 0).toFixed(1) + "%" : "estimado"}
           </text>
         </svg>
         <div className="donut-legend">
@@ -404,7 +434,7 @@ export function DividendosEstPorPosicaoPie({ pos, qualMap, cfg, standalone = fal
 // Each transaction may carry an optional `broker` string. Net shares per broker =
 // buys − sells booked on that broker; anything not attributable goes to NO_BROKER.
 export const NO_BROKER = "Sem corretora";
-export const BROKER_COL = {
+export const BROKER_COL: Record<string, string> = {
   xtb: "#ef4444",
   "interactive brokers": "#22c55e",
   "trade republic": "#64748b",
@@ -412,8 +442,8 @@ export const BROKER_COL = {
   "trading 212": "#0ea5e9",
   amundi: "#a855f7",
 };
-export function brokerSharesOf(p) {
-  const net = {};
+export function brokerSharesOf(p: Pick<Position, 'transactions' | 'n'>): { broker: string; shares: number }[] {
+  const net: Record<string, number> = {};
   (p.transactions || []).forEach((tx) => {
     const b = (typeof tx.broker === "string" && tx.broker.trim()) || NO_BROKER;
     net[b] = (net[b] || 0) + (tx.type === "buy" ? tx.n : -tx.n);
@@ -430,9 +460,9 @@ export function brokerSharesOf(p) {
   }
   return out;
 }
-export function BrokerPie({ pos, qualMap }) {
+export function BrokerPie({ pos, qualMap }: { pos: Position[]; qualMap: QualMap }) {
   const items = useMemo(() => {
-    const acc = {};
+    const acc: Record<string, { broker: string; val: number; count: number }> = {};
     pos.forEach((p) => {
       if (!(p.n > 0)) return;
       const c = cx(p, getQual(qualMap, p.t)?.dy);
@@ -442,13 +472,13 @@ export function BrokerPie({ pos, qualMap }) {
         x.count += 1;
       });
     });
-    const colOf = (b, i) =>
+    const colOf = (b: string, i: number) =>
       b === NO_BROKER
         ? "var(--muted)"
         : BROKER_COL[b.toLowerCase()] || CHART_PALETTE[i % CHART_PALETTE.length];
     return Object.values(acc)
       .filter((x) => x.val > 0)
-      .sort((x, y) => (x.broker === NO_BROKER) - (y.broker === NO_BROKER) || y.val - x.val)
+      .sort((x, y) => Number(x.broker === NO_BROKER) - Number(y.broker === NO_BROKER) || y.val - x.val)
       .map((x, i) => ({
         key: x.broker,
         label: x.broker,
@@ -467,10 +497,10 @@ export const PORT_DIST_VIEWS = [
   { id: "sector", short: "Sector", title: "Concentração por Sector" },
   { id: "broker", short: "Corretora", title: "Alocação por Corretora" },
 ];
-export function PortDistTabs({ pos, qualMap, cfg }) {
+export function PortDistTabs({ pos, qualMap, cfg }: { pos: Position[]; qualMap: QualMap; cfg: Config }) {
   const [tab, setTab] = useState("asset");
   const view = PORT_DIST_VIEWS.find((v) => v.id === tab) || PORT_DIST_VIEWS[0];
-  const btn = (v) => (
+  const btn = (v: (typeof PORT_DIST_VIEWS)[number]) => (
     <button
       key={v.id}
       role="tab"

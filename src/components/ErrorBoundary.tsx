@@ -1,16 +1,25 @@
-// @ts-nocheck
 import { Component } from 'react';
+import type { ErrorInfo, ReactNode } from 'react';
 import { errorText } from './ui';
 
-export class PageErrorBoundary extends Component {
-  constructor(props) {
+interface PageErrorBoundaryProps {
+  children?: ReactNode;
+  onExport?: () => void;
+  onDismiss?: () => void;
+}
+interface ErrorState {
+  error: unknown;
+}
+
+export class PageErrorBoundary extends Component<PageErrorBoundaryProps, ErrorState> {
+  constructor(props: PageErrorBoundaryProps) {
     super(props);
     this.state = { error: null };
   }
-  static getDerivedStateFromError(error) {
+  static getDerivedStateFromError(error: unknown): ErrorState {
     return { error };
   }
-  componentDidCatch(error, info) {
+  componentDidCatch(error: unknown, info: ErrorInfo) {
     console.error("page render failed", error, info && info.componentStack);
   }
   render() {
@@ -47,15 +56,15 @@ export class PageErrorBoundary extends Component {
     );
   }
 }
-export class AppErrorBoundary extends Component {
-  constructor(props) {
+export class AppErrorBoundary extends Component<{ children?: ReactNode }, ErrorState> {
+  constructor(props: { children?: ReactNode }) {
     super(props);
     this.state = { error: null };
   }
-  static getDerivedStateFromError(error) {
+  static getDerivedStateFromError(error: unknown): ErrorState {
     return { error };
   }
-  componentDidCatch(error, info) {
+  componentDidCatch(error: unknown, info: ErrorInfo) {
     console.error("app render failed", error, info && info.componentStack);
   }
   render() {

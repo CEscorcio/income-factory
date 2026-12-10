@@ -1,8 +1,8 @@
-// @ts-nocheck
+import type { Position } from '../types';
 import { priceFreshness } from '../lib/prices';
 
 // Amber dot next to a price that is not live.
-export function StaleDot({ p }) {
+export function StaleDot({ p }: { p: Pick<Position, 'cvSource' | 'cvAsOf'> }) {
   const f = priceFreshness(p);
   if (f.live) return null;
   return (
