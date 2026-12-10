@@ -1,17 +1,30 @@
-// @ts-nocheck
+import type { AnalysisInputs, AnalysisMethod, AnalysisRange, AnalysisType, AppData } from '../types';
+import type { AnalysisResult, AnalysisState } from '../lib/analysis';
+
+type FieldKind = 'pct' | 'money' | 'num' | 'x';
 import { useState, useEffect, useMemo } from 'react';
 import { Shdr } from '../components/ui';
-import { ANALYSIS_METHODS, ANALYSIS_TYPES, analysisCalc, analysisDcf, analysisDefaults, analysisUseOf, analysisWarnings, buildAnalysisEntry, clampNum, isNum } from '../lib/analysis';
+import { ANALYSIS_METHODS, ANALYSIS_METHOD_KEYS, ANALYSIS_TYPES, analysisCalc, analysisDcf, analysisDefaults, analysisUseOf, analysisWarnings, buildAnalysisEntry, clampNum, isNum } from '../lib/analysis';
 import { fn } from '../lib/fifo';
 import { buildQualMap, getQual } from '../lib/portfolio';
 
 // A number field that shows percentages as 4,5 (for 0.045) and accepts a comma or a dot.
-export function AnalysisField({ id, kind, value, onChange }) {
-  const show = (v) =>
+export function AnalysisField({
+  id,
+  kind,
+  value,
+  onChange,
+}: {
+  id: string;
+  kind: FieldKind;
+  value: number | null;
+  onChange: (v: number | null) => void;
+}) {
+  const show = (v: number | null) =>
     v == null || !Number.isFinite(v)
       ? ""
       : String(Math.round((kind === "pct" ? v * 100 : v) * 100) / 100).replace(".", ",");
-  const parse = (t) => {
+  const parse = (t: string) => {
     const v = parseFloat(String(t).replace(",", "."));
     return Number.isFinite(v) ? (kind === "pct" ? v / 100 : v) : null;
   };
@@ -39,10 +52,10 @@ export function AnalysisField({ id, kind, value, onChange }) {
     </span>
   );
 }
-export function analysisUpside(value, price) {
-  return value > 0 && price > 0 ? value / price - 1 : null;
+export function analysisUpside(value: number | null | undefined, price: number | null | undefined): number | null {
+  return value != null && price != null && value > 0 && price > 0 ? value / price - 1 : null;
 }
-export function UpsideTag({ value, price }) {
+export function UpsideTag({ value, price }: { value: number | null | undefined; price: number | null | undefined }) {
   const up = analysisUpside(value, price);
   if (up == null) return null;
   return (
@@ -59,10 +72,21 @@ export function UpsideTag({ value, price }) {
   );
 }
 // "Football field": one range bar per method on a common price scale, today's price as a line.
-export function AnalysisRanges({ S, R, price, sym }) {
-  const vals = [price].filter((v) => v > 0);
-  Object.keys(ANALYSIS_METHODS).forEach((k) => {
-    if (S.use[k] && R.m[k]) vals.push(R.m[k].lo, R.m[k].hi);
+export function AnalysisRanges({
+  S,
+  R,
+  price,
+  sym,
+}: {
+  S: AnalysisState;
+  R: AnalysisResult;
+  price: number | null;
+  sym: string;
+}) {
+  const vals = [price].filter((v): v is number => v != null && v > 0);
+  ANALYSIS_METHOD_KEYS.forEach((k) => {
+    const m = R.m[k];
+    if (S.use[k] && m) vals.push(m.lo, m.hi);
   });
   if (!vals.length) return null;
   let mn = Math.min(...vals) * 0.85,
@@ -86,16 +110,16 @@ export function AnalysisRanges({ S, R, price, sym }) {
                   : 0.5;
   mn = Math.max(0, Math.floor(mn / step) * step);
   mx = Math.ceil(mx / step) * step;
-  const X = (v) => clampNum(((v - mn) / (mx - mn)) * 100, 0, 100);
+  const X = (v: number) => clampNum(((v - mn) / (mx - mn)) * 100, 0, 100);
   const d = step < 1 ? 2 : 0;
-  const money = (v) => sym + fn(v, d);
-  const sub = {
+  const money = (v: number) => sym + fn(v, d);
+  const sub: Record<AnalysisMethod, string> = {
     dcf: "taxa ± 0,5 p.p.",
     gordon: "crescimento ± 0,5 p.p.",
     pe: "P/E baixo a alto",
     graham: "± 10%",
   };
-  const row = (key, name, note, x, cls) => (
+  const row = (key: string, name: string, note: string, x: AnalysisRange | null, cls: string) => (
     <div key={key} className={"an-fr " + cls}>
       <div className="an-nm">
         {name}
@@ -109,7 +133,7 @@ export function AnalysisRanges({ S, R, price, sym }) {
           />
         )}
         {x && <div className="an-dot" style={{ left: X(x.c) + "%" }} />}
-        {price > 0 && <div className="an-pl" style={{ left: X(price) + "%" }} />}
+        {price != null && price > 0 && <div className="an-pl" style={{ left: X(price) + "%" }} />}
       </div>
       <div className="an-v">
         {x
@@ -118,13 +142,13 @@ export function AnalysisRanges({ S, R, price, sym }) {
       </div>
     </div>
   );
-  const ticks = [];
+  const ticks: number[] = [];
   for (let v = mn; v <= mx + 1e-9; v += step) ticks.push(v);
   return (
     <div>
       <div className="an-ff">
-        {Object.entries(ANALYSIS_METHODS).map(([k, n]) =>
-          row(k, n, sub[k], R.m[k], S.use[k] ? "" : "an-off"),
+        {ANALYSIS_METHOD_KEYS.map((k) =>
+          row(k, ANALYSIS_METHODS[k], sub[k], R.m[k], S.use[k] ? "" : "an-off"),
         )}
         {R.tot && row("tot", "Total", "média dos métodos ligados", R.tot, "an-tot")}
       </div>
@@ -136,7 +160,7 @@ export function AnalysisRanges({ S, R, price, sym }) {
               {money(v)}
             </span>
           ))}
-          {price > 0 && (
+          {price != null && price > 0 && (
             <span className="an-pt" style={{ left: X(price) + "%" }}>
               hoje
             </span>
@@ -147,7 +171,13 @@ export function AnalysisRanges({ S, R, price, sym }) {
     </div>
   );
 }
-export function AnalysisPage({ pos, qual, teses, analysis, setAnalysis }) {
+export function AnalysisPage({
+  pos,
+  qual,
+  teses,
+  analysis,
+  setAnalysis,
+}: Pick<AppData, 'pos' | 'qual' | 'teses' | 'analysis' | 'setAnalysis'>) {
   const stocks = useMemo(
     () => (pos || []).filter((p) => p.n > 0 && p.t && p.cat !== "ETF").sort((a, b) => a.t.localeCompare(b.t)),
     [pos],
@@ -164,9 +194,14 @@ export function AnalysisPage({ pos, qual, teses, analysis, setAnalysis }) {
     [p, qualMap, ticker, teses],
   );
   // Saved inputs win over the suggestions; entries without a type come from an older layout and are ignored.
-  const fromSaved = () => {
+  const fromSaved = (): AnalysisState | null => {
     if (!defaults || !saved?.type || !ANALYSIS_TYPES[saved.type]) return defaults;
-    return { ...defaults, ...saved.inputs, type: saved.type, use: { ...defaults.use, ...saved.use } };
+    return {
+      ...defaults,
+      ...(saved.inputs as Partial<AnalysisInputs>),
+      type: saved.type,
+      use: { ...defaults.use, ...saved.use },
+    };
   };
   const [S, setS] = useState(fromSaved);
   const [msg, setMsg] = useState("");
@@ -229,17 +264,17 @@ export function AnalysisPage({ pos, qual, teses, analysis, setAnalysis }) {
   const price = p.cv > 0 ? p.cv : null;
   const R = analysisCalc(S, price);
   const T = ANALYSIS_TYPES[S.type];
-  const money = (v, d) => (v == null || !isNum(v) ? "—" : sym + fn(v, d));
-  const pct = (v) => (isNum(v) ? fn(v * 100, 1) + "%" : "—");
-  const set = (k, v) => setS((cur) => ({ ...cur, [k]: v }));
-  const toggle = (k) => {
+  const money = (v: number | null | undefined, d?: number) => (v == null || !isNum(v) ? "—" : sym + fn(v, d));
+  const pct = (v: number | null | undefined) => (isNum(v) ? fn(v * 100, 1) + "%" : "—");
+  const set = (k: keyof AnalysisInputs, v: number | null) => setS((cur) => (cur ? { ...cur, [k]: v } : cur));
+  const toggle = (k: AnalysisMethod) => {
     const n = Object.values(S.use).filter(Boolean).length;
     if (S.use[k] && n <= 2) {
       setMsg("Não dá para desligar: ficam sempre pelo menos dois métodos ligados.");
       return;
     }
     setMsg("");
-    setS((cur) => ({ ...cur, use: { ...cur.use, [k]: !cur.use[k] } }));
+    setS((cur) => (cur ? { ...cur, use: { ...cur.use, [k]: !cur.use[k] } } : cur));
   };
   const today = new Date().toISOString().slice(0, 10);
   const save = () => {
@@ -258,7 +293,7 @@ export function AnalysisPage({ pos, qual, teses, analysis, setAnalysis }) {
     });
     setMsg("Previsão apagada.");
   };
-  const field = (k, label, kind) => (
+  const field = (k: keyof AnalysisInputs, label: string, kind: FieldKind) => (
     <div className="an-row" key={k}>
       <label htmlFor={"an-" + k}>{label + (kind === "money" ? " (" + sym + ")" : "")}</label>
       <AnalysisField id={"an-" + k} kind={kind} value={S[k]} onChange={(v) => set(k, v)} />
@@ -276,9 +311,9 @@ export function AnalysisPage({ pos, qual, teses, analysis, setAnalysis }) {
   const warns = analysisWarnings(S, R);
   const D = R.m.dcf?.D;
   // DCF sensitivity: discount rate ± 1 p.p. against growth in years 1–5 ± 2 p.p.
-  const rs = [-0.01, -0.005, 0, 0.005, 0.01].map((d) => S.r + d),
-    gs = [-0.02, -0.01, 0, 0.01, 0.02].map((d) => S.g1 + d);
-  const sensOk = S.fcf > 0 && isNum(S.r) && isNum(S.g1) && isNum(S.gt);
+  const rs = [-0.01, -0.005, 0, 0.005, 0.01].map((d) => (S.r ?? 0) + d),
+    gs = [-0.02, -0.01, 0, 0.01, 0.02].map((d) => (S.g1 ?? 0) + d);
+  const sensOk = (S.fcf ?? 0) > 0 && isNum(S.r) && isNum(S.g1) && isNum(S.gt);
   return (
     <div style={{ padding: "0 0 40px" }}>
       {topBar}
@@ -354,9 +389,9 @@ export function AnalysisPage({ pos, qual, teses, analysis, setAnalysis }) {
               value={S.type}
               aria-label="Tipo de acção"
               onChange={(e) => {
-                const t = e.target.value;
+                const t = e.target.value as AnalysisType;
                 setMsg("");
-                setS((cur) => ({ ...cur, type: t, use: analysisUseOf(t) }));
+                setS((cur) => (cur ? { ...cur, type: t, use: analysisUseOf(t) } : cur));
               }}
             >
               {Object.entries(ANALYSIS_TYPES).map(([k, t]) => (
@@ -405,7 +440,7 @@ export function AnalysisPage({ pos, qual, teses, analysis, setAnalysis }) {
           <div className="an-grp">
             <h3>Métodos a contar no total</h3>
             <div className="an-pills">
-              {Object.entries(ANALYSIS_METHODS).map(([k, n]) => (
+              {(Object.entries(ANALYSIS_METHODS) as [AnalysisMethod, string][]).map(([k, n]) => (
                 <button
                   key={k}
                   type="button"
@@ -482,7 +517,7 @@ export function AnalysisPage({ pos, qual, teses, analysis, setAnalysis }) {
                       " a crescer ",
                       pct(S.g1),
                       " (anos 1–5) e ",
-                      pct(S.g1 / 2),
+                      pct((S.g1 ?? 0) / 2),
                       " (6–10), a ",
                       pct(S.r),
                       ": ",
@@ -502,7 +537,7 @@ export function AnalysisPage({ pos, qual, teses, analysis, setAnalysis }) {
                 {R.m.gordon
                   ? [
                       "Próximo dividendo ",
-                      money(S.d0 * (1 + S.dg)),
+                      money((S.d0 ?? 0) * (1 + (S.dg ?? 0))),
                       " ÷ (",
                       pct(S.rd),
                       " − ",
@@ -550,7 +585,7 @@ export function AnalysisPage({ pos, qual, teses, analysis, setAnalysis }) {
               </p>
               <p>
                 <b>{"Rendimento do dividendo hoje: "}</b>
-                {S.d0 > 0 && price ? pct(S.d0 / price) : "—"}.
+                {S.d0 != null && S.d0 > 0 && price ? pct(S.d0 / price) : "—"}.
               </p>
               <p className="an-hint">
                 Graham (√(22,5 × lucro × valor contabilístico)) foi pensado para bancos e empresas com activos
@@ -582,9 +617,9 @@ export function AnalysisPage({ pos, qual, teses, analysis, setAnalysis }) {
                         <th>{pct(g)}</th>
                         {rs.map((r) => {
                           const v = analysisDcf(S.fcf, g, S.gt, r, S.nd)?.v;
-                          const me = Math.abs(g - S.g1) < 1e-9 && Math.abs(r - S.r) < 1e-9;
+                          const me = Math.abs(g - (S.g1 ?? 0)) < 1e-9 && Math.abs(r - (S.r ?? 0)) < 1e-9;
                           return (
-                            <td key={r} className={me ? "me" : v > price ? "hi" : ""}>
+                            <td key={r} className={me ? "me" : v != null && price != null && v > price ? "hi" : ""}>
                               {v == null ? "—" : money(v, 0)}
                             </td>
                           );
@@ -622,7 +657,7 @@ export function AnalysisPage({ pos, qual, teses, analysis, setAnalysis }) {
                         <br />
                         <span style={{ color: "var(--muted)" }}>{t.ex}</span>
                       </td>
-                      {Object.keys(ANALYSIS_METHODS).map((mk) =>
+                      {ANALYSIS_METHOD_KEYS.map((mk) =>
                         t.use.includes(mk) ? (
                           <td key={mk} className="y">
                             ✓

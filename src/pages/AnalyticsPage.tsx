@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { AppData, InvestmentsSection } from '../types';
 import { useState, useMemo } from 'react';
 import { DonutChart } from '../components/DonutChart';
 import { PortDistTabs } from '../components/distribution';
@@ -9,7 +9,14 @@ import { cx, fn, getSoldDivByYear } from '../lib/fifo';
 import { CHART_PALETTE, buildQualMap, getQual } from '../lib/portfolio';
 import { investmentLot, wealthInvestments } from '../lib/wealth';
 
-export function AnalyticsPage({ pos, qual, income, sold, cfg, wealth }) {
+export function AnalyticsPage({
+  pos,
+  qual,
+  income,
+  sold,
+  cfg,
+  wealth,
+}: Pick<AppData, 'pos' | 'qual' | 'income' | 'sold' | 'cfg' | 'wealth'>) {
   const [snowDivGr, setSnowDivGr] = useState(4.0);
   const [snowStkGr, setSnowStkGr] = useState(3.0);
   const [snowInfl, setSnowInfl] = useState(3.0);
@@ -45,15 +52,15 @@ export function AnalyticsPage({ pos, qual, income, sold, cfg, wealth }) {
           {(() => {
             const etfTer = cfg?.etfTer || {};
             const etfPos = pos.filter((p) => p.cat === "ETF" && p.n > 0 && p.cv > 0);
-            const mkRow = (t, val, note) => {
+            const mkRow = (t: string, val: number, note?: string) => {
               const ter = etfTer[t] || 0;
               const costAnnual = val * ter;
               return { key: t + (note || ""), t, note, val, ter, costAnnual, costMonthly: costAnnual / 12 };
             };
             // ETFs held outside the portfolio (wealth <owner>Investimentos sections), one line per ticker.
-            const outside = {};
+            const outside: Record<string, { val: number; owners: Set<string> }> = {};
             wealthInvestments(wealth).forEach((w) =>
-              (wealth?.[w.key]?.investimentos || []).forEach((r) => {
+              ((wealth?.[w.key] as InvestmentsSection | undefined)?.investimentos || []).forEach((r) => {
                 if (!r?.ticker) return;
                 const o = (outside[r.ticker] = outside[r.ticker] || { val: 0, owners: new Set() });
                 o.val += investmentLot(r, pos, cfg).value;
@@ -341,7 +348,7 @@ export function AnalyticsPage({ pos, qual, income, sold, cfg, wealth }) {
         {
           /* Exposição por Stock — 8/12 cols */
           (() => {
-            const [hov, setHov] = useState(null);
+            const [hov, setHov] = useState<string | null>(null);
             const stocks = pos
               .filter((p) => p.cat !== "ETF")
               .map((p) => ({ t: p.t, name: p.name || p.t, country: p.country || "", val: p.n * (p.cv || 0) }))
@@ -362,7 +369,7 @@ export function AnalyticsPage({ pos, qual, income, sold, cfg, wealth }) {
             );
             const hovSlice = slices.find((s) => s.t === hov);
             // Legend item styled like the compact DonutChart legend (Alocação por Posição).
-            const LegRow = ({ sl }) => (
+            const LegRow = ({ sl }: { sl: (typeof slices)[number] }) => (
               <div
                 style={{
                   display: "flex",
@@ -452,7 +459,7 @@ export function AnalyticsPage({ pos, qual, income, sold, cfg, wealth }) {
           // Also C11 FIX: include sold positions' dividends in base income
           const refYear = CUR_YEAR - 1;
           const baseIncomeRefYear =
-            Object.entries(income || {}).reduce((s, [t, yr]) => s + (yr[refYear] || 0), 0) +
+            Object.values(income || {}).reduce((s, yr) => s + (yr[refYear] || 0), 0) +
             (sold || []).reduce((s, p) => s + (getSoldDivByYear(p, refYear) || 0), 0);
           const baseEst = pos.reduce((s, p) => {
             if (baseIncomeRefYear > 0) return s;
@@ -477,14 +484,14 @@ export function AnalyticsPage({ pos, qual, income, sold, cfg, wealth }) {
           // If sg>0: geometric sum = [(1+sg)^y - 1] / [(1+sg)^y × (sg/(1+sg))]
           //        = [(1+sg)((1+sg)^y-1)] / [sg×(1+sg)^y]
           // If sg=0: sum = y
-          const injectionSum = (y) => {
+          const injectionSum = (y: number) => {
             if (y === 0) return 0;
             if (Math.abs(sg) < 0.0001) return y;
             return ((1 + sg) * (Math.pow(1 + sg, y) - 1)) / (sg * Math.pow(1 + sg, y));
           };
-          const nominalInc = (y) =>
+          const nominalInc = (y: number) =>
             baseInc * Math.pow(1 + dg, y) + ANNUAL_INJECTION * YIELD * Math.pow(1 + dg, y) * injectionSum(y);
-          const realInc = (y) => nominalInc(y) / Math.pow(1 + ig, y);
+          const realInc = (y: number) => nominalInc(y) / Math.pow(1 + ig, y);
           const pts = Array.from({ length: HORIZON + 1 }, (_, i) => ({
             y: i,
             nom: nominalInc(i),
@@ -496,8 +503,8 @@ export function AnalyticsPage({ pos, qual, income, sold, cfg, wealth }) {
             PL = 48,
             PR = 8,
             iw = W - PL - PR;
-          const xp = (i) => PL + i * (iw / HORIZON);
-          const yp = (v) => H - Math.max(0, Math.round((v / maxV) * H * 0.95));
+          const xp = (i: number) => PL + i * (iw / HORIZON);
+          const yp = (v: number) => H - Math.max(0, Math.round((v / maxV) * H * 0.95));
           const nomLine = pts
             .map((p, i) => `${i === 0 ? "M" : "L"}${xp(i).toFixed(1)},${yp(p.nom)}`)
             .join(" ");
@@ -585,7 +592,7 @@ export function AnalyticsPage({ pos, qual, income, sold, cfg, wealth }) {
                     step={100}
                     value={snowGoal}
                     style={{ flex: 1, minWidth: 90, accentColor: "var(--gold)" }}
-                    onInput={(e) => setSnowGoal(parseInt(e.target.value))}
+                    onInput={(e) => setSnowGoal(parseInt(e.currentTarget.value))}
                   />
                   <span
                     style={{
@@ -627,7 +634,7 @@ export function AnalyticsPage({ pos, qual, income, sold, cfg, wealth }) {
                     step={50}
                     value={snowMonthly}
                     style={{ flex: 1, minWidth: 90, accentColor: "var(--blue)" }}
-                    onInput={(e) => setSnowMonthly(parseInt(e.target.value))}
+                    onInput={(e) => setSnowMonthly(parseInt(e.currentTarget.value))}
                   />
                   <span
                     style={{
@@ -901,14 +908,14 @@ export function AnalyticsPage({ pos, qual, income, sold, cfg, wealth }) {
           const currentVal = tv;
           // M7 FIX: monthly compounding FV formula — previous formula used annual contributions
           // which underestimates by ~€20k over 20yr at €500/mo at 7%
-          const nomVal = (y) => {
+          const nomVal = (y: number) => {
             if (y === 0) return currentVal;
             const r12 = annRet / 12;
             const n = y * 12;
             if (Math.abs(annRet) < 0.0001) return currentVal + monthlySav * n;
             return currentVal * Math.pow(1 + r12, n) + monthlySav * ((Math.pow(1 + r12, n) - 1) / r12);
           };
-          const realVal = (y) => nomVal(y) / Math.pow(1 + ig, y);
+          const realVal = (y: number) => nomVal(y) / Math.pow(1 + ig, y);
           const pts = Array.from({ length: HORIZON + 1 }, (_, i) => ({
             y: i,
             nom: nomVal(i),
@@ -920,8 +927,8 @@ export function AnalyticsPage({ pos, qual, income, sold, cfg, wealth }) {
             PL = 54,
             PR = 8,
             iw = W - PL - PR;
-          const xp = (i) => PL + i * (iw / HORIZON);
-          const yp = (v) => H - Math.max(0, Math.round((v / maxV) * H * 0.95));
+          const xp = (i: number) => PL + i * (iw / HORIZON);
+          const yp = (v: number) => H - Math.max(0, Math.round((v / maxV) * H * 0.95));
           const nomLine = pts
             .map((p, i) => `${i === 0 ? "M" : "L"}${xp(i).toFixed(1)},${yp(p.nom)}`)
             .join(" ");
@@ -1076,7 +1083,7 @@ export function AnalyticsPage({ pos, qual, income, sold, cfg, wealth }) {
                   step={5000}
                   value={portGoal}
                   style={{ flex: 1, accentColor: "var(--blue)" }}
-                  onInput={(e) => setPortGoal(parseInt(e.target.value))}
+                  onInput={(e) => setPortGoal(parseInt(e.currentTarget.value))}
                 />
                 <span
                   style={{
