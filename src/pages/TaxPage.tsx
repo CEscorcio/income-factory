@@ -1,8 +1,13 @@
-// @ts-nocheck
+import type { AppData, Cat, JurosRow, Position, Transaction } from '../types';
+
+const notNull = <T,>(v: T | null | undefined): v is T => v != null;
+// Per-year amount from a year-keyed record (income byYear, divByYear or a juros row).
+type YearRecord = Record<string, unknown>;
+const yearNum = (r: YearRecord | null | undefined, y: string): number => Number(r?.[y]) || 0;
 import { useState, useMemo, Fragment } from 'react';
 import { InfoTooltip, Kpi, MicroLabel, Shdr, TickerLink } from '../components/ui';
 import { CUR_YEAR, YEARS } from '../lib/constants';
-import { currencySymbol, fifoEngine, fn, fp, getAv, getSoldDivByYear } from '../lib/fifo';
+import { currencySymbol, fifoEngine, fn, getAv, getSoldDivByYear } from '../lib/fifo';
 import { makeFxLookup } from '../lib/fx';
 import { buildPosMap, getIncomeYear, normTicker } from '../lib/portfolio';
 import { applyAnnualCapitalGainsTax, buildCapitalGainsEvents, whtRateForCountry } from '../lib/tax';
@@ -10,12 +15,12 @@ import { domesticWhtRate } from './IncomeTab';
 import { SummaryCard } from './NetWorthPage';
 
 // ── Imposto Pago por Ano (dividendos + juros + mais-valias), shown on the Tax page ──
-export function TaxPaidByYear({ pos, sold, income, wealth, cfg }) {
+export function TaxPaidByYear({ pos, sold, income, wealth, cfg }: Pick<AppData, 'pos' | 'sold' | 'income' | 'wealth' | 'cfg'>) {
   const pc = cfg?.posCountry || {};
   // M2 FIX: derive start year from actual data, not hardcoded >= 2023
   const dataStartYear = Math.min(
     ...[...(pos || []), ...(sold || [])].flatMap((p) =>
-      (p.transactions || []).map((t) => parseInt(t.date?.slice(0, 4) || "9999")),
+      (p.transactions || []).map((t: Transaction) => parseInt(t.date?.slice(0, 4) || "9999")),
     ),
     ...Object.values(income || {}).flatMap((yr) => Object.keys(yr).map(Number)),
     CUR_YEAR,
@@ -59,7 +64,7 @@ export function TaxPaidByYear({ pos, sold, income, wealth, cfg }) {
     // ── Juros (Certificados de Aforro + Depósitos) ──
     const ys = String(y);
     (wealth?.juros || []).forEach((r) => {
-      const j = r[ys] || 0;
+      const j = yearNum(r, ys);
       if (!j) return;
       totalJuros += j;
       irsJuros += j * TAX_RATE; // sem WHT, tributa 28% directamente
@@ -67,7 +72,7 @@ export function TaxPaidByYear({ pos, sold, income, wealth, cfg }) {
     (wealth?.aforro || []).forEach((r) => {
       // aforro stores total juros not per-year — skip to avoid double-count
       // only use if r has per-year breakdown
-      const j = r[ys] || 0;
+      const j = yearNum(r as unknown as YearRecord, ys);
       if (!j) return;
       totalJuros += j;
       irsJuros += j * TAX_RATE;
@@ -100,7 +105,7 @@ export function TaxPaidByYear({ pos, sold, income, wealth, cfg }) {
       taxGains,
     };
   });
-  const G = (k) => taxRows.reduce((s, r) => s + r[k], 0);
+  const G = (k: Exclude<keyof (typeof taxRows)[number], 'y'>) => taxRows.reduce((s, r) => s + r[k], 0);
   const grandDiv = G("totalDiv"),
     grandJuros = G("totalJuros"),
     grandGains = G("totalGains"),
@@ -370,15 +375,15 @@ export function TaxPaidByYear({ pos, sold, income, wealth, cfg }) {
     </div>
   );
 }
-export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
+export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'pos' | 'income' | 'qual' | 'sold' | 'cfg' | 'wealth'>) {
   const wealthJuros = wealth?.juros || [];
   const YEARS = useMemo(() => {
-    const s = new Set();
+    const s = new Set<string>();
     (sold || []).forEach((p) => {
       if (p.exit) s.add(p.exit.slice(0, 4));
       (p.transactions || [])
         .filter((tx) => tx.type === "sell" && tx.date)
-        .forEach((tx) => s.add(tx.date.slice(0, 4)));
+        .forEach((tx) => s.add(tx.date!.slice(0, 4)));
       // Also add years where sold position had dividends
       Object.entries(p.divByYear || {}).forEach(([y, v]) => {
         if (v > 0) s.add(y);
@@ -387,14 +392,14 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
     (pos || []).forEach((p) =>
       (p.transactions || [])
         .filter((tx) => tx.type === "sell" && tx.date)
-        .forEach((tx) => s.add(tx.date.slice(0, 4))),
+        .forEach((tx) => s.add(tx.date!.slice(0, 4))),
     );
     Object.values(income || {}).forEach((byTicker) =>
       Object.keys(byTicker).forEach((y) => {
         if (byTicker[y] > 0) s.add(y);
       }),
     );
-    const arr = [...s].sort((a, b) => b - a);
+    const arr = [...s].sort((a, b) => Number(b) - Number(a));
     return arr.length ? arr : [String(new Date().getFullYear())];
   }, [sold, pos, income]);
   const [year, setYear] = useState(String(CUR_YEAR));
@@ -408,11 +413,11 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
   /* Withholding tax rates by country flag — wraps the shared top-level
        whtRateForCountry, which reads cfg.whtByCountry (the same source of truth
        shown in the "Reembolso Dupla Tributação — por país" table and used by Analytics). */
-  const whtRateFor = (country) => whtRateForCountry(cfg, country);
+  const whtRateFor = (country: string) => whtRateForCountry(cfg, country);
   /* Build ticker -> country map: p.country takes priority, then cfg.posCountry */
   const tickerCountry = useMemo(() => {
     const pc = cfg?.posCountry || {};
-    const m = {};
+    const m: Record<string, string> = {};
     // seed from cfg.posCountry (keyed by raw ticker), normalise keys
     Object.entries(pc).forEach(([t, c]) => {
       m[normTicker(t)] = c;
@@ -438,7 +443,7 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
     return applyAnnualCapitalGainsTax(events)
       .events.map((event) => ({ ...event, tax: event.taxEur || 0 }))
       .filter((event) => year === "ALL" || event.date.startsWith(year))
-      .sort((a, b) => new Date(b.date) - new Date(a.date));
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [sold, pos, year, TAX_RATE, fxL]);
   const cgTotals = useMemo(
     () =>
@@ -455,24 +460,24 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
     [cgRows],
   );
   // Dividends: USD converted at the average ECB rate of each year.
-  const divToEur = (byYear, cat) => {
+  const divToEur = (byYear: YearRecord | null | undefined, cat: Cat) => {
     if (cat !== "USD") return yearVal(byYear, year);
-    if (year !== "ALL") return (byYear?.[year] || 0) / fxL.avg(String(year));
-    return Object.entries(byYear || {})
-      .filter(([k]) => YEARS.includes(k) || YEARS.includes(parseInt(k)))
-      .reduce((s, [k, v]) => s + (v || 0) / fxL.avg(String(k)), 0);
+    if (year !== "ALL") return yearNum(byYear, year) / fxL.avg(String(year));
+    return Object.keys(byYear || {})
+      .filter((k) => YEARS.includes(k))
+      .reduce((s, k) => s + yearNum(byYear, k) / fxL.avg(String(k)), 0);
   };
-  const yearVal = (byYear, y) => {
+  const yearVal = (byYear: YearRecord | null | undefined, y: string): number => {
     if (y === "ALL")
-      return Object.entries(byYear || {})
-        .filter(([k]) => YEARS.includes(k) || YEARS.includes(parseInt(k)))
-        .reduce((s, [, v]) => s + (v || 0), 0);
-    return byYear?.[y] || 0;
+      return Object.keys(byYear || {})
+        .filter((k) => YEARS.includes(k))
+        .reduce((s, k) => s + yearNum(byYear, k), 0);
+    return yearNum(byYear, y);
   };
   /* Dividend Tax: income entries + sold divByYear for selected year, WHT driven by country */
   const divRows = useMemo(() => {
     if (!income && !(sold || []).length) return [];
-    const posMap = buildPosMap(pos || []);
+    const posMap = buildPosMap<Position>(pos || []);
     // Open positions from income object
     const openRows = Object.entries(income || {})
       .map(([ticker, byYear]) => {
@@ -480,7 +485,7 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
         if (gross <= 0) return null;
         const country = tickerCountry[ticker] || "🌐";
         const p = posMap[ticker] || posMap[normTicker(ticker)];
-        const cat = p?.cat || "EUR";
+        const cat: Cat = p?.cat || "EUR";
         const grossEUR = divToEur(byYear, cat); // tax is owed/paid in EUR
         const whtRate = whtRateFor(country);
         const netTaxRate = Math.max(0, TAX_RATE - whtRate);
@@ -499,16 +504,17 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
           source: "open",
           cat,
           sym,
+          name: undefined as string | undefined,
         };
       })
-      .filter(Boolean);
+      .filter(notNull);
     // Sold positions that had dividends in selected year (via divByYear)
     const soldRows = (sold || [])
       .map((p) => {
         const gross = yearVal(p.divByYear, year);
         if (gross <= 0) return null;
         const country = tickerCountry[p.t] || p.country || "🌐";
-        const cat = p.cat || "EUR";
+        const cat: Cat = p.cat || "EUR";
         const grossEUR = divToEur(p.divByYear, cat);
         const whtRate = whtRateFor(country);
         const netTaxRate = Math.max(0, TAX_RATE - whtRate);
@@ -530,7 +536,7 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
           sym,
         };
       })
-      .filter(Boolean);
+      .filter(notNull);
     return [...openRows, ...soldRows].sort((a, b) => b.gross - a.gross);
   }, [income, sold, pos, year, TAX_RATE, tickerCountry, cfg, fxL]);
   const divTotal = useMemo(
@@ -559,18 +565,18 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
       }, 0),
     [wealthJuros, year, cfg, TAX_RATE],
   );
-  const fe = (v) => "\u20ac" + Math.abs(v).toFixed(2);
-  const fp = (v) => {
+  const fe = (v: number) => "\u20ac" + Math.abs(v).toFixed(2);
+  const fp = (v: number) => {
     const s = v >= 0 ? "+" : "-";
     return s + "\u20ac" + Math.abs(v).toFixed(2);
   };
-  const fpc = (v) => (v * 100).toFixed(1) + "%";
-  const plCol = (v) => (v >= 0 ? "var(--green)" : "var(--red)");
+  const fpc = (v: number) => (v * 100).toFixed(1) + "%";
+  const plCol = (v: number) => (v >= 0 ? "var(--green)" : "var(--red)");
   // Groups divRows (already filtered by the selected Tax Year, same source as
   // the 'Reembolso Dupla Tributação' summary card) by country of origin, so
   // the explanation card below always matches whatever year is picked.
   const reembolsoByCountry = useMemo(() => {
-    const byC = {};
+    const byC: Record<string, { grossEUR: number; withheld: number; rate: number; tickers: Set<string> }> = {};
     divRows.forEach((r) => {
       const c =
         byC[r.country] ||
@@ -612,7 +618,7 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
             {
               // Next year is always listed (ready for the coming tax year); the current year stays the default.
               [...new Set([String(CUR_YEAR + 1), String(CUR_YEAR), ...YEARS])]
-                .sort((a, b) => b - a)
+                .sort((a, b) => Number(b) - Number(a))
                 .map((y) => (
                   <option key={y} value={y}>
                     {y}
@@ -921,7 +927,7 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
           <div className="card">
             <Shdr title="Dividend Tax" />
             {(() => {
-              const countryTotals = {};
+              const countryTotals: Record<string, number> = {};
               divRows.forEach((r) => {
                 const c = r.country || "🌐";
                 countryTotals[c] = (countryTotals[c] || 0) + r.grossEUR;
@@ -1101,7 +1107,7 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
                             </td>
                           </tr>
                         );
-                      const calcRow = (r) => {
+                      const calcRow = (r: JurosRow) => {
                         const bruto = yearVal(r, year);
                         const flag = r.country || "🇵🇹";
                         const whtRate = whtObj[flag]?.treaty ?? whtObj[flag]?.domestic ?? 0;
@@ -1113,7 +1119,7 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
                         return { bruto, retido, irs, taxTotal, liq, flag };
                       };
                       const calcs = rows.map(calcRow);
-                      const tot = (k) => calcs.reduce((s, r) => s + r[k], 0);
+                      const tot = (k: 'bruto' | 'retido' | 'irs' | 'taxTotal' | 'liq') => calcs.reduce((s, r) => s + r[k], 0);
                       return [
                         ...rows.map((r, i) => {
                           const { bruto, retido, irs, taxTotal, liq, flag } = calcs[i];
@@ -1211,7 +1217,7 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
               />
               {(() => {
                 const fx = cfg?.fxEurUsd || 1.08;
-                const toE = (p, v) => (p.cat === "USD" ? v / fx : v);
+                const toE = (p: Position, v: number) => (p.cat === "USD" ? v / fx : v);
                 // ── Fully closed positions (sold array) ──
                 // Uses the same fifoEngine as partialRows below — single source of truth for
                 // realized P&L. Previously this used a separate naive n×price calc that
@@ -1224,18 +1230,18 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
                     const exitY = p.exit
                       ? p.exit.slice(0, 4)
                       : [...(p.transactions || [])]
-                          .sort((a, b) => b.date.localeCompare(a.date))
+                          .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
                           .find((t) => t.type === "sell")
                           ?.date?.slice(0, 4);
                     return year === "ALL" || String(exitY) === year;
                   })
                   .map((p) => {
-                    let pl;
+                    let pl: number;
                     if (p.transactions && p.transactions.length) {
                       const { sells } = fifoEngine(p.transactions);
                       pl = sells.reduce((s, s2) => s + s2.realPL, 0);
                     } else {
-                      pl = p.n * (p.sv - getAv(p)); // legacy positions with no transaction log — no fee data available either way
+                      pl = p.n * ((p.sv ?? 0) - getAv(p)); // legacy positions with no transaction log — no fee data available either way
                     }
                     return { ticker: p.t, name: p.name || p.t, pl: toE(p, pl), status: "closed" };
                   });
@@ -1439,7 +1445,7 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
        This groups both by country in one place so the numbers can be read
        straight off instead of re-deriving them from the per-ticker tables. */
         (() => {
-          const cgByCountry = {};
+          const cgByCountry: Record<string, { gain: number; loss: number; tax: number; count: number }> = {};
           cgRows.forEach((r) => {
             const country = tickerCountry[r.ticker] || tickerCountry[normTicker(r.ticker)] || "🌐";
             if (!cgByCountry[country]) cgByCountry[country] = { gain: 0, loss: 0, tax: 0, count: 0 };
@@ -1451,7 +1457,7 @@ export function TaxCalcPage({ pos, income, qual, sold, cfg, wealth }) {
           const cgCountries = Object.keys(cgByCountry).sort(
             (a, b) => cgByCountry[b].gain + cgByCountry[b].loss - (cgByCountry[a].gain + cgByCountry[a].loss),
           );
-          const divByCountry = {};
+          const divByCountry: Record<string, { gross: number; withheld: number; taxLocal: number; count: number }> = {};
           divRows.forEach((r) => {
             const country = r.country || "🌐";
             if (!divByCountry[country])
