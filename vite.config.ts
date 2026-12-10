@@ -5,5 +5,5 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: '/income-factory/',
   plugins: [react()],
-  build: { target: 'es2020', sourcemap: true },
+  build: { target: 'es2020', sourcemap: true, chunkSizeWarningLimit: 800 },
 });
