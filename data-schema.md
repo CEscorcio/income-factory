@@ -271,20 +271,20 @@ Written by the **Análise** page (button *Guardar previsão*). One entry per tic
 
 ```jsonc
 "analysis": {
-  "KO": {
-    "forecast": 90.05,               // required, > 0: mean of the included models, per share
+  "ABC": {
+    "forecast": 52.4,                // required, > 0: mean of the included models, per share
     "date": "2026-12-10",            // required: day of the analysis
     "currency": "USD",               // position currency (USD, or EUR for EUR/ETF positions)
-    "priceAtAnalysis": 97.4,         // price per share when saved
+    "priceAtAnalysis": 48.0,         // price per share when saved
     "inputs": {
       "r": 0.09,                                 // discount rate
-      "ddm":   { "d": 2.64, "g": 0.0476 },       // Gordon: dividend per share, growth
-      "yield": { "d": 2.64, "y": 0.0295 },       // dividend per share, average historical yield
-      "pe":    { "eps": 2.75, "pe": 33 },        // EPS, fair P/E
-      "dcf":   { "fcf": null, "g": 0.1, "gT": 0.025 } // FCF per share, growth years 1–5, terminal growth
+      "ddm":   { "d": 1.92, "g": 0.04 }  ,       // Gordon: dividend per share, growth
+      "yield": { "d": 1.92, "y": 0.035 } ,       // dividend per share, average historical yield
+      "pe":    { "eps": 3.1, "pe": 17 } ,        // EPS, fair P/E
+      "dcf":   { "fcf": null, "g": 0.06, "gT": 0.025 } // FCF per share, growth years 1–5, terminal growth
     },
     "use":    { "ddm": false, "yield": true, "pe": true, "dcf": true }, // models included in the mean
-    "values": { "ddm": 65.22, "yield": 89.35, "pe": 90.75, "dcf": null } // each model's value (null = not computable)
+    "values": { "ddm": 39.94, "yield": 54.86, "pe": 52.7, "dcf": null } // each model's value (null = not computable)
   }
 }
 ```
