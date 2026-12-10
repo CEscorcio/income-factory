@@ -1,4 +1,22 @@
-// @ts-nocheck
+import type { CSSProperties } from 'react';
+import type { AppData, Cat, Config, Position, Transaction } from '../types';
+import type { QualMap } from '../lib/portfolio';
+
+// One row of the upcoming-events feed: a dividend (ex/pay) or an earnings date.
+export interface FeedEvent {
+  date: string;
+  t: string;
+  kind: 'ex' | 'pay' | 'earn';
+  amount?: number | null;
+  cur?: string;
+  estimated?: boolean;
+  monthOnly?: boolean;
+  hour?: string;
+  eps?: number | null;
+  q?: number | null;
+  y?: number | null;
+}
+type Feed = ReturnType<typeof useFinnhubFeed>;
 import { useState, useEffect, useMemo } from 'react';
 import { DividendDatesButton } from '../components/DividendDatesButton';
 import { StaleDot } from '../components/StaleDot';
@@ -11,15 +29,21 @@ import { cx, fn, fp, getAv, getSoldDivTotal, positionTotalReturn } from '../lib/
 import { FEED_HORIZON_DAYS, useFinnhubFeed } from '../lib/finnhub';
 import { buildQualMap, getIncome, getIncomeYear, getQual, hasDividend, normTicker } from '../lib/portfolio';
 import { positionCurrency } from '../lib/prices';
-import { investmentsSummary, wealthInvestments } from '../lib/wealth';
+import { investmentsOf, investmentsSummary, wealthInvestments } from '../lib/wealth';
 import { analysisUpside } from './AnalysisPage';
 
 // Dividend events in the next `days`: the dates declared in cfg.dividendEvents (Alpha
 // Vantage); otherwise the next payment estimated from the usual gap between the last
 // payments; otherwise the next payment month from divMonths. Amounts are for the shares held.
-export function upcomingDividendEvents(pos, cfg, qualMap, today, days) {
+export function upcomingDividendEvents(
+  pos: Position[] | null | undefined,
+  cfg: Config | null | undefined,
+  qualMap: QualMap,
+  today: string,
+  days: number,
+): FeedEvent[] {
   const end = isoDay(addDays(new Date(today), days));
-  const out = [];
+  const out: FeedEvent[] = [];
   (pos || [])
     .filter((p) => p.t && p.n > 0)
     .forEach((p) => {
@@ -64,13 +88,13 @@ export function upcomingDividendEvents(pos, cfg, qualMap, today, days) {
     });
   return out;
 }
-export const FEED_KINDS = {
+export const FEED_KINDS: Record<FeedEvent['kind'], { label: string; color: string }> = {
   ex: { label: "Ex-dividendo", color: "var(--blue)" },
   pay: { label: "Pagamento", color: "var(--green)" },
   earn: { label: "Resultados", color: "var(--proj)" },
 };
-export const EARN_HOUR = { bmo: "antes da abertura", amc: "após o fecho", dmh: "durante a sessão" };
-export function FeedStatus({ feed, label }) {
+export const EARN_HOUR: Record<string, string> = { bmo: "antes da abertura", amc: "após o fecho", dmh: "durante a sessão" };
+export function FeedStatus({ feed, label }: { feed: Feed; label: string }) {
   const { status, hasKey, refresh } = feed;
   if (!hasKey)
     return (
@@ -80,7 +104,7 @@ export function FeedStatus({ feed, label }) {
     );
   return (
     <div className="feed-note feed-status">
-      <span style={status?.error ? { color: "var(--red)" } : null}>
+      <span style={status?.error ? { color: "var(--red)" } : undefined}>
         {status?.busy
           ? "A actualizar… " + status.done + "/" + status.total
           : status?.error
@@ -95,14 +119,20 @@ export function FeedStatus({ feed, label }) {
     </div>
   );
 }
-export function UpcomingEventsCard({ pos, cfg, setCfg, qual, feed }) {
+export function UpcomingEventsCard({
+  pos,
+  cfg,
+  setCfg,
+  qual,
+  feed,
+}: Pick<AppData, 'pos' | 'cfg' | 'setCfg' | 'qual'> & { feed: Feed }) {
   const [filter, setFilter] = useState("all");
   const today = isoDay(new Date());
   const events = useMemo(() => {
     const qm = buildQualMap(qual || []);
     const end = isoDay(addDays(new Date(today), FEED_HORIZON_DAYS));
     const div = upcomingDividendEvents(pos, cfg, qm, today, FEED_HORIZON_DAYS);
-    const earn = [];
+    const earn: FeedEvent[] = [];
     feed.tickers.forEach((x) =>
       (feed.cache.earnings[x.t]?.items || []).forEach((e) => {
         if (e.date >= today && e.date <= end)
@@ -147,7 +177,7 @@ export function UpcomingEventsCard({ pos, cfg, setCfg, qual, feed }) {
                 e.kind === "earn"
                   ? [
                       e.q && e.y ? "T" + e.q + " " + e.y : null,
-                      EARN_HOUR[e.hour] || null,
+                      (e.hour && EARN_HOUR[e.hour]) || null,
                       e.eps != null ? "EPS est. " + fn(e.eps) : null,
                     ]
                       .filter(Boolean)
@@ -204,7 +234,11 @@ export function UpcomingEventsCard({ pos, cfg, setCfg, qual, feed }) {
 }
 // Dashboard watchlist: every active position with current price, average price and the
 // difference between them, in the position's currency. Sorted worst to best (Δ vs average).
-export function PriceWatchlist({ pos, cfg, analysis }) {
+export function PriceWatchlist({
+  pos,
+  cfg,
+  analysis,
+}: Pick<AppData, 'pos' | 'cfg' | 'analysis'>) {
   const fx = cfg?.fxEurUsd || 1.08;
   const rows = (pos || [])
     .filter((p) => p.n > 0 && p.t)
@@ -228,9 +262,9 @@ export function PriceWatchlist({ pos, cfg, analysis }) {
       .map((p) => p.cvAsOf)
       .sort()
       .pop() || null;
-  const pad = (n) => String(n).padStart(2, "0");
+  const pad = (n: number) => String(n).padStart(2, "0");
   const updated =
-    lastIso && !isNaN(new Date(lastIso))
+    lastIso && !isNaN(new Date(lastIso).getTime())
       ? ((d) =>
           `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`)(
           new Date(lastIso),
@@ -238,7 +272,7 @@ export function PriceWatchlist({ pos, cfg, analysis }) {
       : newest
         ? newest.split("-").reverse().join("/")
         : null;
-  const num = { fontFamily: "var(--mono)", textAlign: "right", whiteSpace: "nowrap" };
+  const num: CSSProperties = { fontFamily: "var(--mono)", textAlign: "right", whiteSpace: "nowrap" };
   return (
     <div className="card">
       <Shdr title="Cotações da carteira" hint={rows.length + " posições"} />
@@ -308,7 +342,7 @@ export function PriceWatchlist({ pos, cfg, analysis }) {
                 fcOk
                   ? "Análise de " +
                     fc.date.split("-").reverse().join("/") +
-                    (fc.low > 0 && fc.high > 0
+                    (fc.low != null && fc.high != null && fc.low > 0 && fc.high > 0
                       ? " · intervalo " + s + fn(fc.low) + " – " + s + fn(fc.high)
                       : "") +
                     (up == null
@@ -325,7 +359,16 @@ export function PriceWatchlist({ pos, cfg, analysis }) {
     </div>
   );
 }
-export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis }) {
+export function Dash({
+  pos,
+  qual,
+  income,
+  sold,
+  cfg,
+  setCfg,
+  wealth,
+  analysis,
+}: Pick<AppData, 'pos' | 'qual' | 'income' | 'sold' | 'cfg' | 'setCfg' | 'wealth' | 'analysis'>) {
   // The main portfolio is named after its owner (Config → portfolioOwner), like the other owners' investments.
   const portLabel = "Investimentos " + ((cfg?.portfolioOwner || "").trim() || "Eu");
   /* ── Valuation snapshot history ──────────────────────────────────────────
@@ -386,8 +429,9 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
           a.costEUR += c.cost;
           a.plEUR += c.pl;
         }
-        a.sm[p.sec] = (a.sm[p.sec] || 0) + c.val;
-        a.smPL[p.sec] = (a.smPL[p.sec] || 0) + c.pl;
+        const sk = String(p.sec); // a position without a sector counts under "undefined", as before
+        a.sm[sk] = (a.sm[sk] || 0) + c.val;
+        a.smPL[sk] = (a.smPL[sk] || 0) + c.pl;
         return a;
       },
       {
@@ -407,8 +451,8 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
         plEUR: 0,
         plEtfEq: 0,
         plEtfBo: 0,
-        sm: {},
-        smPL: {},
+        sm: {} as Record<string, number>,
+        smPL: {} as Record<string, number>,
       },
     );
     const {
@@ -454,7 +498,7 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
     // numerator OR the denominator — non-paying holdings are excluded from both.
     // Everything in EUR: USD positions are converted before summing (mixing $ and € skewed the weights).
     const fxY = cfg?.fxEurUsd || 1.08;
-    const eur = (p, v) => (p.cat === "USD" ? v / fxY : v);
+    const eur = (p: Position, v: number) => (p.cat === "USD" ? v / fxY : v);
     const incomeGen = (pos || [])
       .filter((p) => p.n > 0 && p.cv > 0)
       .map((p) => {
@@ -534,23 +578,23 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
     ── */
   const perfMetrics = useMemo(() => {
     const FX = cfg?.fxEurUsd || 1.08;
-    const toEUR = (p, val) => (p.cat === "USD" ? val / FX : val);
+    const toEUR = (p: Pick<Position, 'cat'>, val: number) => (p.cat === "USD" ? val / FX : val);
     const today = new Date();
     // Buy/sell transactions across active + sold positions
     const allTx = [...(pos || []), ...(sold || [])].flatMap((p) =>
-      (p.transactions || []).map((tx) => ({
-        date: new Date(tx.date),
+      (p.transactions || []).map((tx: Transaction) => ({
+        date: new Date(tx.date as string),
         cf: toEUR(p, tx.type === "buy" ? -(tx.n * tx.price) : tx.n * tx.price),
         type: tx.type,
         cat: p.cat,
       })),
     );
     // Dividend cash flows (previously entirely missing — Critical #4)
-    const catByNormTicker = {};
+    const catByNormTicker: Record<string, Cat> = {};
     [...(pos || []), ...(sold || [])].forEach((p) => {
       catByNormTicker[normTicker(p.t)] = p.cat;
     });
-    const divTx = [];
+    const divTx: { date: Date; cf: number; type: string; cat: Cat }[] = [];
     Object.entries(income || {}).forEach(([t, years]) => {
       const cat = catByNormTicker[normTicker(t)] || "EUR";
       Object.entries(years || {}).forEach(([y, v]) => {
@@ -564,17 +608,17 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
           divTx.push({ date: new Date(parseInt(y), 5, 30), cf: toEUR(p, v), type: "dividend", cat: p.cat });
       });
     });
-    const allCF = [...allTx, ...divTx].sort((a, b) => a.date - b.date);
+    const allCF = [...allTx, ...divTx].sort((a, b) => a.date.getTime() - b.date.getTime());
     if (!allCF.length) return null;
     const currentVal = (pos || []).reduce((s, p) => s + toEUR(p, (p.n || 0) * (p.cv || 0)), 0);
     const firstDate = allCF[0].date;
-    const totalDays = (today - firstDate) / (1000 * 60 * 60 * 24);
+    const totalDays = (today.getTime() - firstDate.getTime()) / (1000 * 60 * 60 * 24);
     const totalYears = totalDays / 365.25;
     if (totalYears <= 0) return null;
     // ── XIRR (Newton-Raphson) for trailing periods ────────────────────────
-    function xirr(cfs) {
+    function xirr(cfs: { date: Date; amount: number }[]) {
       const t0 = cfs[0].date;
-      const years = cfs.map((c) => (c.date - t0) / (365.25 * 24 * 60 * 60 * 1000));
+      const years = cfs.map((c) => (c.date.getTime() - t0.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
       let r = 0.1;
       for (let i = 0; i < 200; i++) {
         let f = 0,
@@ -599,7 +643,7 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
     }
     // Without historic portfolio valuations, approximate each trailing CAGR
     // using net cash flows before the cutoff as the synthetic opening balance.
-    const trailingCagr = (years) => {
+    const trailingCagr = (years: number) => {
       const cutoff = new Date(today.getFullYear() - years, today.getMonth(), today.getDate());
       if (cutoff < firstDate) return null;
       const before = allCF.filter((t) => t.date < cutoff);
@@ -633,13 +677,13 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
        directly comparable. To refresh: ask Claude to re-research current
        returns and add/update a year entry in cfg.benchmarkCache — no live
        network call, no CORS risk. */
-  const chainReturn = (byYear) => {
+  const chainReturn = (byYear: Record<string, number> | null | undefined) => {
     const vals = Object.values(byYear || {});
     if (!vals.length) return null;
     return vals.reduce((acc, r) => acc * (1 + r), 1) - 1;
   };
   const bench = (() => {
-    const years = perfMetrics?.totalYears;
+    const years = perfMetrics?.totalYears ?? 0;
     const spxCum = chainReturn(cfg?.benchmarkCache?.sp500?.byYear);
     const worldCum = chainReturn(cfg?.benchmarkCache?.msciWorld?.byYear);
     return {
@@ -698,7 +742,7 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
               })()}
             />
             {wealthInvestments(wealth).map((w) => {
-              const lots = wealth[w.key].investimentos || [];
+              const lots = investmentsOf(wealth, w.key);
               const sum = investmentsSummary(lots, pos, cfg);
               const plp = sum.cost > 0 ? sum.pl / sum.cost : 0;
               return (
@@ -718,8 +762,8 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
             /* ── Performance Metrics ── */
             (() => {
               const pm = perfMetrics;
-              const fmt = (v) => (v == null ? "—" : (v >= 0 ? "+" : "") + (v * 100).toFixed(2) + "%");
-              const col = (v) => (v == null ? "var(--muted)" : v >= 0 ? "var(--green)" : "var(--red)");
+              const fmt = (v: number | null | undefined) => (v == null ? "—" : (v >= 0 ? "+" : "") + (v * 100).toFixed(2) + "%");
+              const col = (v: number | null | undefined) => (v == null ? "var(--muted)" : v >= 0 ? "var(--green)" : "var(--red)");
               return (
                 <div className="card-sm">
                   <div className="flex items-center gap-2.5 mb-3.5">
@@ -824,11 +868,6 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
                         >
                           {fmt(m.val)}
                         </div>
-                        {m.sub !== undefined && (
-                          <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
-                            {"Total período: " + fmt(m.sub)}
-                          </div>
-                        )}
                       </div>
                     ))}
                   </div>
@@ -851,7 +890,7 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
               // silently disagree (previously each had its own slightly different formula:
               // one with a historical-income fallback, one without).
               const qm2 = buildQualMap(qual || []);
-              const lastYearIncome = (ticker) => {
+              const lastYearIncome = (ticker: string) => {
                 const t = normTicker(ticker);
                 for (let y = CUR_YEAR; y >= CUR_YEAR - 2; y--) {
                   const v = getIncomeYear(income, t, y);
@@ -859,7 +898,7 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
                 }
                 return 0;
               };
-              const posIncome = (p) => {
+              const posIncome = (p: Position) => {
                 const dy = getQual(qm2, p.t)?.dy || 0;
                 if (dy > 0 && p.cv > 0) return { annual: dy * p.n * (p.cv || 0), source: "dy", dy };
                 const hist = lastYearIncome(p.t);
@@ -873,7 +912,7 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
               const monthlyEUR = cur / 12;
               const pctAnnual = GOAL > 0 ? Math.min(cur / GOAL, 1) * 100 : 0;
               const pctMonthly = totalExpMensal > 0 ? Math.min(monthlyEUR / totalExpMensal, 1) * 100 : 0;
-              const incomeAt = (y) => {
+              const incomeAt = (y: number) => {
                 let v = cur;
                 for (let i = 0; i < y; i++) v = v * (1 + DIV_GROWTH) + MONTHLY_CAP * YIELD;
                 return v;
@@ -1027,14 +1066,14 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
               (() => {
                 // PPR: latest non-null valorInvestido per product
                 const pprRows = wealth?.ppr || [];
-                const pprLatest = pprRows.reduce((acc, r) => {
+                const pprLatest = pprRows.reduce((acc: Record<string, number>, r) => {
                   if (r.valorInvestido != null) acc[r.produto] = r.valorInvestido;
                   return acc;
                 }, {});
                 const pprTotal = Object.values(pprLatest).reduce((s, v) => s + v, 0);
                 // Aforro: sum of v2025 across all series
                 const aferroTotal = (wealth?.aforro || []).reduce(
-                  (s, r) => s + (Number(r.v2025) || Number(r.investimento) || 0),
+                  (s, r) => s + (Number((r as unknown as Record<string, unknown>).v2025) || Number(r.investimento) || 0),
                   0,
                 );
                 // Depósitos a Prazo
@@ -1042,7 +1081,7 @@ export function Dash({ pos, qual, income, sold, cfg, setCfg, wealth, analysis })
                 // Investments outside the portfolio, one line per owner section
                 const invItems = wealthInvestments(wealth).map((w) => ({
                   label: w.label,
-                  val: investmentsSummary(wealth[w.key].investimentos, pos, cfg).value,
+                  val: investmentsSummary(investmentsOf(wealth, w.key), pos, cfg).value,
                   col: w.color,
                 }));
                 const invTotal = invItems.reduce((s, x) => s + x.val, 0);
