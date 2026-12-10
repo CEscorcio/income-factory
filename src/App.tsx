@@ -1,11 +1,22 @@
-// @ts-nocheck
-import { useState, useEffect, useMemo, useCallback, useRef, createElement } from 'react';
+import type {
+  AnalysisMap,
+  Config,
+  IncomeMap,
+  Position,
+  QualityItem,
+  RefPrice,
+  SetState,
+  Theses,
+  Wealth,
+} from './types';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { PageErrorBoundary } from './components/ErrorBoundary';
 import { StockModal } from './components/StockModal';
 import { TickerCtx } from './components/ui';
 import { benchmarksStale, fetchBenchmarkCache } from './lib/benchmarks';
 import { CUR_YEAR, DATA_YEARS, DCFG, SOLD_DEFAULTS, monthlyExpensesTotal } from './lib/constants';
 import { buildDataFile, combineDataFiles, emptyDataset, mergeLegacyIncome, normalizeConfig, openFilesPicker, readDataFile, saveJsonFile } from './lib/dataFile';
+import type { DataFileRead } from './lib/dataFile';
 import { currencySymbol, cx, enrich, getAv, getSoldDivTotal, getSoldSummary } from './lib/fifo';
 import { makeFxLookup } from './lib/fx';
 import { attachIncomeTickerLookup, buildPosMap, buildQualMap, cleanQuality, getQual, incomeByYear, normTicker, normalizeIncomeKeys } from './lib/portfolio';
@@ -14,9 +25,9 @@ import { PRICE_PROVIDERS, priceFreshness, referencePrice } from './lib/prices';
 import { calcScore } from './lib/scoring';
 import { STORAGE_READ_ERRORS, dbg, dbs } from './lib/storage';
 import { applyAnnualCapitalGainsTax, buildCapitalGainsEvents, whtRateForCountry } from './lib/tax';
-import { csvEscapeCell, removeStorageBatch, writeStorageBatch } from './lib/utils';
+import { csvEscapeCell, errMessage, removeStorageBatch, writeStorageBatch } from './lib/utils';
 import { validateValuationHistory } from './lib/validation';
-import { investmentLot, wealthInvestments } from './lib/wealth';
+import { investmentLot, investmentsOf, wealthInvestments } from './lib/wealth';
 import { AnalysisPage } from './pages/AnalysisPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { Conf } from './pages/ConfigPage';
@@ -31,7 +42,10 @@ import { APP_RELEASE } from './release';
 
 // On import, a price already in the app that is newer than the one in the file wins:
 // re-importing an older export must not roll prices (and their date/source) back.
-export function keepNewerPrices(imported, current) {
+export function keepNewerPrices(
+  imported: Position[] | null | undefined,
+  current: Position[] | null | undefined,
+): { positions: Position[]; kept: number } {
   const byT = new Map((current || []).map((p) => [p.t, p]));
   let kept = 0;
   const positions = (imported || []).map((p) => {
@@ -42,11 +56,14 @@ export function keepNewerPrices(imported, current) {
   });
   return { positions, kept };
 }
-export function keepNewerConfigPrices(imported, current) {
+export function keepNewerConfigPrices<C extends Partial<Config>>(
+  imported: C | null | undefined,
+  current: Partial<Config> | null | undefined,
+): { config: C | null | undefined; kept: number } {
   if (!imported || !current) return { config: imported, kept: 0 };
   let kept = 0;
-  const config = { ...imported };
-  const refs = { ...(imported.refPrices || {}) };
+  const config: C = { ...imported };
+  const refs: Record<string, RefPrice> = { ...(imported.refPrices || {}) };
   Object.entries(current.refPrices || {}).forEach(([t, c]) => {
     const i = refs[t];
     if (c && c.cv > 0 && c.asOf && (!i || !i.asOf || c.asOf > i.asOf)) {
@@ -71,31 +88,42 @@ export function keepNewerConfigPrices(imported, current) {
 }
 export function App() {
   const [tab, setTab] = useState("dashboard");
-  const [selectedTicker, setSelectedTicker] = useState(null);
+  const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [pos, setPos] = useState(null);
-  const [qual, setQual] = useState(null);
-  const [cfg, setCfg] = useState(null);
-  const [sold, setSold] = useState([]);
-  const [wealth, setWealth] = useState(null);
-  const [teses, setTeses] = useState(null);
-  const [analysis, setAnalysis] = useState(null);
+  const [pos, setPos] = useState<Position[] | null>(null);
+  const [qual, setQual] = useState<QualityItem[] | null>(null);
+  const [cfg, setCfg] = useState<Config | null>(null);
+  const [sold, setSold] = useState<Position[]>([]);
+  const [wealth, setWealth] = useState<Wealth | null>(null);
+  const [teses, setTeses] = useState<Theses | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisMap | null>(null);
+  // Pages only render once the data has loaded (pos/qual/cfg set), so they get setters
+  // typed for loaded state; the runtime functions are the same React setters.
+  const setPosLoaded = setPos as SetState<Position[]>;
+  const setQualLoaded = setQual as SetState<QualityItem[]>;
+  const setCfgLoaded = setCfg as SetState<Config>;
+  const cfgLoaded = cfg as Config;
   const [dirty, setDirty] = useState(false);
   const [toast, setToast] = useState("");
-  const toastTimer = useRef(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // ms=0 keeps the message until the next one.
-  const notify = useCallback((message, ms = 6000) => {
-    clearTimeout(toastTimer.current);
+  const notify = useCallback((message: string, ms = 6000) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast(message);
     toastTimer.current = message && ms ? setTimeout(() => setToast(""), ms) : null;
   }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    [],
+  );
   const [rdy, setRdy] = useState(false);
   const [noData, setNoData] = useState(false);
   const _loaded = useRef(false);
   const _autoSaveSuspended = useRef(false);
   const _autoSaveRevision = useRef(0);
-  const writeImportedBatch = useCallback((entries, removals = []) => {
+  const writeImportedBatch = useCallback((entries: [string, string][], removals: string[] = []) => {
     _autoSaveRevision.current++;
     _autoSaveSuspended.current = true;
     try {
@@ -109,19 +137,19 @@ export function App() {
   useEffect(() => {
     (async () => {
       try {
-        const storedPos = await dbg("fp");
-        const storedSold = await dbg("fs");
-        const storedWealth = await dbg("fw");
-        const storedTeses = await dbg("ft");
-        const storedAnalysis = await dbg("fa");
-        const storedQual = await dbg("fq");
-        const storedCfg = await dbg("fc");
-        const storedInc = await dbg("fi"); // legacy — income now lives on each position's own divByYear
+        const storedPos = await dbg<(Position & { dv?: unknown })[]>("fp");
+        const storedSold = await dbg<Position[]>("fs");
+        const storedWealth = await dbg<Wealth>("fw");
+        const storedTeses = await dbg<Theses>("ft");
+        const storedAnalysis = await dbg<AnalysisMap>("fa");
+        const storedQual = await dbg<(QualityItem & { yoc?: unknown })[]>("fq");
+        const storedCfg = await dbg<Partial<Config>>("fc");
+        const storedInc = await dbg<IncomeMap>("fi"); // legacy — income now lives on each position's own divByYear
         // If we have at least positions in storage, use stored data
         if (storedPos) {
-          const mig = { MPW: "MPT" };
-          let migratedPos = storedPos.map((p) => {
-            const { dv, ...rest } = mig[p.t] ? { ...p, t: mig[p.t], id: mig[p.t] } : p;
+          const mig: Record<string, string> = { MPW: "MPT" };
+          let migratedPos: Position[] = storedPos.map((p) => {
+            const { dv: _dv, ...rest } = mig[p.t] ? { ...p, t: mig[p.t], id: mig[p.t] } : p;
             return rest;
           });
           // One-time legacy migration: fold old separately-stored income (metrics.json's
@@ -152,19 +180,19 @@ export function App() {
               return { ...clean, sc: calcScore(clean) };
             });
             setQual(cleanQual);
-            if (cleanQual.some((q, i) => Object.prototype.hasOwnProperty.call(storedQual[i] || {}, "yoc")))
+            if (cleanQual.some((_q, i) => Object.prototype.hasOwnProperty.call(storedQual[i] || {}, "yoc")))
               await dbs("fq", cleanQual);
           } else setQual([]);
-          const mergedCfg = storedCfg ? { ...DCFG, ...storedCfg } : DCFG;
+          const mergedCfg: Config = storedCfg ? { ...DCFG, ...storedCfg } : DCFG;
           // Safety net: plain object spread doesn't deep-merge, so a stored config
           // with one of these nested lookup tables missing OR present-but-empty
           // ({}) would otherwise silently override DCFG's populated default —
           // e.g. whtByCountry emptied out made every country's WHT compute as 0%,
           // and etfTer emptied out made the "Custo TER" card show €0.00 — both
           // with no warning. Fall back to DCFG's version for any of them.
-          ["whtByCountry", "posCountry", "etfTer"].forEach((k) => {
-            if (!mergedCfg[k] || Object.keys(mergedCfg[k]).length === 0) {
-              mergedCfg[k] = DCFG[k];
+          (["whtByCountry", "posCountry", "etfTer"] as const).forEach((k) => {
+            if (!mergedCfg[k] || Object.keys(mergedCfg[k]!).length === 0) {
+              (mergedCfg as unknown as Record<string, unknown>)[k] = DCFG[k];
             }
           });
           setCfg(mergedCfg);
@@ -200,7 +228,7 @@ export function App() {
   // to be manually kept in sync (and didn't get carried over correctly when a
   // position closed — this is exactly the class of bug that motivated the merge).
   const income = useMemo(() => {
-    const out = {};
+    const out: IncomeMap = {};
     [...(pos || []), ...(sold || [])].forEach((p) => {
       if (!p.divByYear) return;
       out[p.t] = { ...(out[p.t] || {}) };
@@ -297,7 +325,7 @@ export function App() {
   }, [analysis]);
   // Warn user if they try to close/refresh the tab with unsaved changes
   useEffect(() => {
-    const handler = (e) => {
+    const handler = (e: BeforeUnloadEvent) => {
       if (!dirty) return;
       e.preventDefault();
       e.returnValue = "You have unsaved changes. Are you sure you want to leave?";
@@ -314,18 +342,19 @@ export function App() {
     const key = readPriceKey("alphavantage");
     if (!key || !benchmarksStale(cfg.benchmarkCache, today) || cfg.benchmarkCheckedAt === today) return;
     benchTried.current = true;
-    setCfg((c) => ({ ...c, benchmarkCheckedAt: today }));
+    setCfgLoaded((c) => ({ ...c, benchmarkCheckedAt: today }));
     fetchBenchmarkCache(cfg.benchmarkCache, key)
       .then((next) => {
-        setCfg((c) => ({ ...c, benchmarkCache: next }));
+        setCfgLoaded((c) => ({ ...c, benchmarkCache: next }));
         notify("Benchmarks S&P 500 e MSCI World actualizados (dados até " + next.asOf + ").");
       })
       .catch((e) => console.error("automatic benchmark refresh failed", e));
   }, [rdy, cfg, notify]);
   // Notify user when browser storage rejects any app write.
   useEffect(() => {
-    const handler = (e) => {
-      const quotaExceeded = !!(e.detail && e.detail.quotaExceeded);
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<{ quotaExceeded?: boolean } | null>).detail;
+      const quotaExceeded = !!(detail && detail.quotaExceeded);
       notify(
         quotaExceeded
           ? "Espaço do browser esgotado — exporta o income-factory.json em Config para não perder dados!"
@@ -376,7 +405,7 @@ export function App() {
     return validateValuationHistory(raw === null ? [] : JSON.parse(raw));
   };
   const exportData = useCallback(() => {
-    const done = (message) => notify(message);
+    const done = (message: string) => notify(message);
     try {
       const filename = "income-factory_" + new Date().toISOString().slice(0, 10) + ".json";
       const priceKeys = cfg?.exportPriceKeys
@@ -384,9 +413,9 @@ export function App() {
         : null;
       saveJsonFile(
         buildDataFile({
-          pos,
+          pos: pos || [],
           sold,
-          qual,
+          qual: qual || [],
           cfg,
           wealth,
           teses,
@@ -410,25 +439,25 @@ export function App() {
       });
     } catch (error) {
       console.error("data export failed", error);
-      done("Não foi possível exportar os dados: " + error.message);
+      done("Não foi possível exportar os dados: " + errMessage(error));
     }
   }, [pos, sold, qual, cfg, wealth, teses, analysis]);
   const importData = useCallback(() => {
     openFilesPicker(".json,application/json", async (files) => {
       try {
-        const results = [];
+        const results: DataFileRead[] = [];
         for (const file of files) {
-          let json;
+          let json: unknown;
           try {
             json = JSON.parse(await file.text());
-          } catch (e) {
+          } catch {
             throw new Error(`${file.name} não é JSON válido.`);
           }
           results.push(readDataFile(json, file.name));
         }
         const { full, data } = combineDataFiles(results);
         const d = full ? { ...emptyDataset(), ...data } : data;
-        const entries = [];
+        const entries: [string, string][] = [];
         let positions = d.positions;
         if (d.legacyIncome) {
           positions = mergeLegacyIncome(positions !== undefined ? positions : pos || [], d.legacyIncome);
@@ -445,7 +474,7 @@ export function App() {
             const clean = cleanQuality(item);
             return { ...clean, sc: calcScore(clean) };
           });
-        let config = d.config && normalizeConfig(d.config);
+        let config: Config | null | undefined = d.config && normalizeConfig(d.config);
         if (config) {
           const r = keepNewerConfigPrices(config, cfg);
           config = r.config;
@@ -487,7 +516,7 @@ export function App() {
         );
       } catch (error) {
         console.error("data import failed", error);
-        notify("Dados não importados: " + error.message);
+        notify("Dados não importados: " + errMessage(error));
       }
     });
   }, [pos, sold, cfg]);
@@ -495,10 +524,10 @@ export function App() {
     const today = new Date().toISOString().slice(0, 10);
     const qm = buildQualMap(qual || []);
     const tv = (pos || []).reduce((s, p) => s + cx(p, getQual(qm, p.t)?.dy).val, 0);
-    const row = (...vals) => vals.map(csvEscapeCell).join(",");
-    const pct = (v) => (v != null ? ((v || 0) * 100).toFixed(2) : "");
+    const row = (...vals: unknown[]) => vals.map(csvEscapeCell).join(",");
+    const pct = (v: number | null | undefined) => (v != null ? ((v || 0) * 100).toFixed(2) : "");
     const sep = ["", "", ""];
-    const wData = wealth || {};
+    const wData: Wealth = wealth || {};
     // ── Sheet 1: Active Positions ──────────────────────────────────────────
     const posHeaders = row(
       "Ticker",
@@ -520,8 +549,8 @@ export function App() {
     );
     const posRows = (pos || []).map((p) => {
       const c = cx(p, getQual(qm, p.t)?.dy);
-      const q = getQual(qm, p.t) || {};
-      const estInc = q.dy > 0 && p.n > 0 && p.cv > 0 ? q.dy * p.n * p.cv : c.inc;
+      const q: Partial<QualityItem> = getQual(qm, p.t) || {};
+      const estInc = q.dy != null && q.dy > 0 && p.n > 0 && p.cv > 0 ? q.dy * p.n * p.cv : c.inc;
       return row(
         p.t,
         p.name || p.t,
@@ -575,7 +604,7 @@ export function App() {
       const totalRet = pl + divTotal;
       const days =
         summary.entryDate && summary.exitDate
-          ? Math.round((new Date(summary.exitDate) - new Date(summary.entryDate)) / 86400000)
+          ? Math.round((new Date(summary.exitDate).getTime() - new Date(summary.entryDate).getTime()) / 86400000)
           : "";
       const divByYearVals = soldYears.map((y) => ((p.divByYear || {})[y] || 0).toFixed(2));
       return row(
@@ -619,10 +648,10 @@ export function App() {
       "RevGr%",
       "OpMar%",
     );
-    const posMap = buildPosMap(pos || []);
+    const posMap = buildPosMap<Position>(pos || []);
     const qualRows = (qual || []).map((q) => {
       const p = posMap[q.t] || posMap[normTicker(q.t)];
-      const yoc = p && p.n > 0 && p.cv > 0 && q.dy > 0 && getAv(p) > 0 ? cx(p, q.dy).yoc : null;
+      const yoc = p && p.n > 0 && p.cv > 0 && (q.dy ?? 0) > 0 && getAv(p) > 0 ? cx(p, q.dy).yoc : null;
       return row(
         q.t,
         pct(q.dy),
@@ -645,7 +674,7 @@ export function App() {
     // ── Sheet 4: Income History (open positions) ───────────────────────────
     const incYears = Object.keys(
       Object.values(income || {})[0] || { 2026: 0, 2025: 0, 2024: 0, 2023: 0 },
-    ).sort((a, b) => b - a);
+    ).sort((a, b) => Number(b) - Number(a));
     const incHeaders = row("Ticker", ...incYears, "Total");
     const incRows = Object.entries(income || {}).map(([t, yrs]) => {
       const vals = incYears.map((y) => (yrs[y] || 0).toFixed(2));
@@ -658,18 +687,20 @@ export function App() {
     const soldDivRows = (sold || [])
       .filter((p) => p.divByYear)
       .map((p) => {
-        const tot = Object.values(p.divByYear).reduce((s, v) => s + (v || 0), 0);
+        const byYear = p.divByYear || {};
+        const tot = Object.values(byYear).reduce((s, v) => s + (v || 0), 0);
         return row(
           p.t,
           p.name || p.t,
           p.entry || "",
           p.exit || "",
-          ...soldDivYears.map((y) => (p.divByYear[y] ?? "").toString()),
+          ...soldDivYears.map((y) => (byYear[y] ?? "").toString()),
           tot.toFixed(2),
         );
       });
     // ── Sheet 6: Config ────────────────────────────────────────────────────
-    const cfgData = cfg || {};
+    // Every reader below tolerates missing fields, so an empty object stands in for no config.
+    const cfgData = (cfg || {}) as Config;
     const cfgRows = [
       row("Parameter", "Value"),
       row("Monthly Expenses (€) — total from expense items", monthlyExpensesTotal(cfgData)),
@@ -705,7 +736,19 @@ export function App() {
       "Status",
       "Broker",
     );
-    const txRowsRaw = [];
+    const txRowsRaw: {
+      date: string;
+      type: string;
+      ticker: string;
+      name: string;
+      n: number;
+      price: number;
+      fee: number;
+      total: number;
+      sym: string;
+      status: string;
+      broker: string;
+    }[] = [];
     [
       ...(pos || []).map((p) => ({ ...p, _source: "Activa" })),
       ...(sold || []).map((p) => ({ ...p, _source: "Fechada" })),
@@ -745,10 +788,10 @@ export function App() {
     );
     // ── Shared tax helpers (mirror TaxCalcPage's logic — single source of truth is cfg) ──
     const TAX_RATE_CFG = cfgData.taxRate || 0.28;
-    const whtRateForCsv = (country) => whtRateForCountry(cfgData, country);
+    const whtRateForCsv = (country: string) => whtRateForCountry(cfgData, country);
     const tickerCountryMap = (() => {
       const pc = cfgData.posCountry || {};
-      const m = {};
+      const m: Record<string, string> = {};
       Object.entries(pc).forEach(([t, c]) => {
         m[normTicker(t)] = c;
         m[t] = c;
@@ -775,8 +818,15 @@ export function App() {
       tax: event.taxEur,
     }));
     // All dividend events by ticker+year across every year (open + sold)
-    const allDivRows = [];
-    const posMapCsv = buildPosMap(pos || []);
+    const allDivRows: {
+      ticker: string;
+      country: string;
+      year: string;
+      grossEUR: number;
+      withheld: number;
+      taxLocal: number;
+    }[] = [];
+    const posMapCsv = buildPosMap<Position>(pos || []);
     Object.entries(income || {}).forEach(([ticker, byYear]) => {
       const p = posMapCsv[ticker] || posMapCsv[normTicker(ticker)];
       const isUSD = p?.cat === "USD";
@@ -815,12 +865,12 @@ export function App() {
       });
     });
     // ── Sheet 14: Tax by Year (mirrors "Imposto Pago por Ano" chart, all years) ──
-    const taxYearsSet = new Set();
+    const taxYearsSet = new Set<string>();
     (sold || []).forEach((p) => {
       if (p.exit) taxYearsSet.add(p.exit.slice(0, 4));
       (p.transactions || [])
         .filter((tx) => tx.type === "sell" && tx.date)
-        .forEach((tx) => taxYearsSet.add(tx.date.slice(0, 4)));
+        .forEach((tx) => taxYearsSet.add(tx.date!.slice(0, 4)));
       Object.entries(p.divByYear || {}).forEach(([y, v]) => {
         if (v > 0) taxYearsSet.add(y);
       });
@@ -835,7 +885,7 @@ export function App() {
         if (byTicker[y] > 0) taxYearsSet.add(y);
       }),
     );
-    let taxYearsArr = [...taxYearsSet].sort((a, b) => b - a);
+    let taxYearsArr = [...taxYearsSet].sort((a, b) => Number(b) - Number(a));
     if (!taxYearsArr.length) taxYearsArr = [String(CUR_YEAR)];
     const dataStartYear = Math.min(
       ...[...(pos || []), ...(sold || [])].flatMap((p) =>
@@ -844,7 +894,7 @@ export function App() {
       ...Object.values(income || {}).flatMap((yr) => Object.keys(yr).map(Number)),
       CUR_YEAR,
     );
-    const TAX_YEARS = taxYearsArr.filter((y) => y >= Math.max(2020, dataStartYear));
+    const TAX_YEARS = taxYearsArr.filter((y) => Number(y) >= Math.max(2020, dataStartYear));
     const taxByYearHeaders = row(
       "Year",
       "Div Gross",
@@ -874,14 +924,14 @@ export function App() {
           irsDiv += r.taxLocal;
         });
       (wData.juros || []).forEach((r) => {
-        const j = r[ys] || 0;
+        const j = Number(r[ys]) || 0;
         if (j) {
           totalJuros += j;
           irsJuros += j * TAX_RATE_CFG;
         }
       });
       (wData.aforro || []).forEach((r) => {
-        const j = r[ys] || 0;
+        const j = Number((r as unknown as Record<string, unknown>)[ys]) || 0;
         if (j) {
           totalJuros += j;
           irsJuros += j * TAX_RATE_CFG;
@@ -911,8 +961,22 @@ export function App() {
       );
     });
     // ── Sheet 15: Tax by Country — Anexo J (Quadro 8 dividends + Quadro 9 capital gains, all years) ──
-    const anexoMap = {};
-    const anexoKey = (y, c) => y + "|" + c;
+    const anexoMap: Record<
+      string,
+      {
+        year: string;
+        country: string;
+        cgGain: number;
+        cgLoss: number;
+        cgTax: number;
+        cgCount: number;
+        divGross: number;
+        divWithheld: number;
+        divTaxLocal: number;
+        divCount: number;
+      }
+    > = {};
+    const anexoKey = (y: string, c: string) => y + "|" + c;
     allCgRows.forEach((r) => {
       const year = r.date.slice(0, 4);
       const country = tickerCountryMap[r.ticker] || tickerCountryMap[normTicker(r.ticker)] || "🌐";
@@ -968,7 +1032,7 @@ export function App() {
       "Div Events",
     );
     const anexoRows = Object.values(anexoMap)
-      .sort((a, b) => b.year - a.year || a.country.localeCompare(b.country))
+      .sort((a, b) => Number(b.year) - Number(a.year) || a.country.localeCompare(b.country))
       .map((r) =>
         row(
           r.year,
@@ -1054,7 +1118,7 @@ export function App() {
     const jYears = DATA_YEARS;
     const jurosHeaders = row("Plataforma", "Investidor", "Valor", "Taxa%", ...jYears, "Total");
     const jurosRows = (wData.juros || []).map((r) => {
-      const tot = jYears.reduce((s, y) => s + (r[y] || 0), 0);
+      const tot = jYears.reduce((s, y) => s + (Number(r[y]) || 0), 0);
       return row(
         r.plataforma,
         r.investidor,
@@ -1078,7 +1142,7 @@ export function App() {
     const ciBlocks = wealthInvestments(wData).flatMap((w) => [
       "=== 14. WEALTH — " + w.label.toUpperCase() + " ===",
       ciHeaders,
-      ...((wData[w.key] || {}).investimentos || []).map((r) => {
+      ...investmentsOf(wData, w.key).map((r) => {
         const currPrice = referencePrice(r.ticker, pos, cfg)?.cv;
         const units = r.precoCompra && r.valorInvestido ? r.valorInvestido / r.precoCompra : null;
         const valorActual = units && currPrice ? units * currPrice : null;
@@ -1099,7 +1163,7 @@ export function App() {
     ]);
     // ── Sheet 12: Net Worth Summary per Owner ─────────────────────────────
     const nwHeaders = row("Owner", "Asset Type", "Name", "Investido", "Valor Actual", "Ganho", "Retorno%");
-    const nwRows = [];
+    const nwRows: string[] = [];
     const portOwner = (cfg?.portfolioOwner || "").trim() || "Eu";
     const owners = [...new Set([...Object.keys(wData.owners || {}), portOwner])];
     owners.forEach((owner) => {
@@ -1172,7 +1236,7 @@ export function App() {
       wealthInvestments(wData)
         .filter((w) => w.owner === owner)
         .forEach((w) => {
-          ((wData[w.key] || {}).investimentos || []).forEach((r) => {
+          investmentsOf(wData, w.key).forEach((r) => {
             const va = investmentLot(r, pos, cfg).value;
             const pl = va - (r.valorInvestido || 0);
             nwRows.push(
@@ -1453,8 +1517,8 @@ export function App() {
                 qual={safeQual}
                 income={safeInc}
                 sold={safeSold}
-                cfg={cfg}
-                setCfg={setCfg}
+                cfg={cfgLoaded}
+                setCfg={setCfgLoaded}
                 wealth={wealth}
                 analysis={analysis}
               />
@@ -1462,39 +1526,39 @@ export function App() {
             {tab === "portfolio" && (
               <Port
                 pos={safePos}
-                setPos={setPos}
+                setPos={setPosLoaded}
                 income={safeInc}
                 qual={safeQual}
-                setQual={setQual}
-                cfg={cfg}
+                setQual={setQualLoaded}
+                cfg={cfgLoaded}
                 sold={safeSold}
                 setSold={setSold}
               />
             )}
             {tab === "transactions" && (
               <TransactionsPage
-                cfg={cfg}
+                cfg={cfgLoaded}
                 pos={safePos}
-                setPos={setPos}
+                setPos={setPosLoaded}
                 sold={safeSold}
                 setSold={setSold}
                 income={safeInc}
                 qual={safeQual}
-                setQual={setQual}
+                setQual={setQualLoaded}
               />
             )}
             {tab === "config" && (
               <Conf
                 wealth={wealth}
-                cfg={cfg}
-                setCfg={setCfg}
+                cfg={cfgLoaded}
+                setCfg={setCfgLoaded}
                 pos={safePos}
-                setPos={setPos}
+                setPos={setPosLoaded}
                 sold={safeSold}
                 setSold={setSold}
                 income={safeInc}
                 qual={safeQual}
-                setQual={setQual}
+                setQual={setQualLoaded}
                 onReset={handleReset}
                 exportCSV={exportCSV}
                 importData={importData}
@@ -1507,8 +1571,8 @@ export function App() {
                 income={safeInc}
                 qual={safeQual}
                 sold={safeSold}
-                cfg={cfg}
-                setCfg={setCfg}
+                cfg={cfgLoaded}
+                setCfg={setCfgLoaded}
                 teses={teses}
               />
             )}
@@ -1518,7 +1582,7 @@ export function App() {
                 qual={safeQual}
                 income={safeInc}
                 sold={safeSold}
-                cfg={cfg}
+                cfg={cfgLoaded}
                 wealth={wealth}
               />
             )}
@@ -1532,14 +1596,14 @@ export function App() {
                 setAnalysis={setAnalysis}
               />
             )}
-            {tab === "patrimonio" && <PatrimonioPage wealth={wealth} pos={safePos} cfg={cfg} />}
+            {tab === "patrimonio" && <PatrimonioPage wealth={wealth} pos={safePos} cfg={cfgLoaded} />}
             {tab === "taxcalc" && (
               <TaxCalcPage
                 pos={safePos}
                 income={safeInc}
                 qual={safeQual}
                 sold={safeSold}
-                cfg={cfg}
+                cfg={cfgLoaded}
                 wealth={wealth}
               />
             )}
@@ -1558,7 +1622,7 @@ export function App() {
               sold={safeSold}
               income={safeInc}
               qual={safeQual}
-              cfg={cfg}
+              cfg={cfgLoaded}
               onClose={() => setSelectedTicker(null)}
             />
           </PageErrorBoundary>
