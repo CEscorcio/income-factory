@@ -174,6 +174,7 @@ export interface JurosRow {
   valor?: number;
   rate?: number;
   investidor?: string;
+  owner?: string;
   [year: string]: string | number | null | undefined;
 }
 export interface InvestmentLotRow {

@@ -1,4 +1,5 @@
-// @ts-nocheck
+import type { ReactNode } from 'react';
+import type { AforroRow, AppData, ColorPair, DepositoRow, JurosRow } from '../types';
 import { useState, useMemo } from 'react';
 import { StaleDot } from '../components/StaleDot';
 import { InfoTooltip, Shdr } from '../components/ui';
@@ -6,13 +7,18 @@ import { AFORRO_MATURITY_YEARS, aforroEndDate } from '../lib/aforro';
 import { DATA_YEARS } from '../lib/constants';
 import { cx, fn, fp } from '../lib/fifo';
 import { priceFreshness } from '../lib/prices';
-import { investmentLot, investmentsSummary, wealthInvestments } from '../lib/wealth';
+import { investmentLot, investmentsOf, investmentsSummary, wealthInvestments } from '../lib/wealth';
 
-export function PatrimonioPage({ wealth, pos, cfg }) {
+// Interest of one year in a juros row (the row also holds text fields).
+const jurosYear = (r: JurosRow, y: string): number => {
+  const v = r[y];
+  return typeof v === "number" ? v : Number(v) || 0;
+};
+export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'pos' | 'cfg'>) {
   const [ownerFilter, setOwnerFilter] = useState("Todos");
-  const ppr = (wealth || {}).ppr || [];
-  const aforro = (wealth || {}).aforro || [];
-  const depositos = (wealth || {}).depositos || [];
+  const ppr = wealth?.ppr || [];
+  const aforro = wealth?.aforro || [];
+  const depositos = wealth?.depositos || [];
   const depositosSorted = useMemo(
     () =>
       [...depositos].sort((a, b) => {
@@ -22,7 +28,7 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
       }),
     [depositos],
   );
-  const juros = (wealth || {}).juros || [];
+  const juros = wealth?.juros || [];
   const empty =
     !ppr.length &&
     !aforro.length &&
@@ -36,13 +42,13 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
       </div>
     );
   /* helpers */
-  const fm = (v) =>
+  const fm = (v: number | string | null | undefined) =>
     v == null
       ? "—"
       : typeof v === "string"
         ? v
         : "€" + v.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const TH = (...cols) => (
+  const TH = (...cols: string[]) => (
     <thead>
       <tr>
         {cols.map((c) => (
@@ -51,9 +57,9 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
       </tr>
     </thead>
   );
-  const owners = wealth?.owners || {};
-  const ownerStyle = (o) => owners[o] || { color: "#c084fc", bg: "#2a1a2a" };
-  const ownerBadge = (o) => {
+  const owners: Record<string, ColorPair> = wealth?.owners || {};
+  const ownerStyle = (o: string | undefined): ColorPair => (o && owners[o]) || { color: "#c084fc", bg: "#2a1a2a" };
+  const ownerBadge = (o: string | undefined) => {
     const s = ownerStyle(o);
     return (
       <span
@@ -70,15 +76,15 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
       </span>
     );
   };
-  const statusStyle = (st) => {
-    const sc = wealth?.statusColors || {};
+  const statusStyle = (st: string) => {
+    const sc: Record<string, ColorPair> = wealth?.statusColors || {};
     const s = sc[st] || sc["default"] || { bg: "#2a1a00", color: "var(--gold)" };
     return { background: s.bg, color: s.color };
   };
   // A deposit's End Date having already passed overrides whatever status was
   // stored (which is often stale/manually-set) — always show 'Terminado' in
   // red once the term is over, regardless of what 'status' says.
-  const depDisplayStatus = (r) => {
+  const depDisplayStatus = (r: DepositoRow) => {
     if (r.endDate) {
       const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(r.endDate);
       if (m) {
@@ -94,14 +100,14 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
   // Owner of the main portfolio (Config → Dono da carteira); interest without an owner goes to them too.
   const PORT_OWNER = (cfg?.portfolioOwner || "").trim() || "Eu";
   const ownerList = ["Todos", ...new Set([...Object.keys(owners), PORT_OWNER])];
-  const matchOwner = (o) => ownerFilter === "Todos" || o === ownerFilter;
+  const matchOwner = (o: string | undefined) => ownerFilter === "Todos" || o === ownerFilter;
   const jurosFiltered = juros.filter((r) => matchOwner(r.investidor || r.owner || PORT_OWNER));
   /* ── Date helpers ────────────────────────────────────────────────────────── */
   const TODAY = new Date();
-  function durLabel(isoDate) {
+  function durLabel(isoDate: string | null | undefined) {
     if (!isoDate) return "—";
     const [y, m, d] = isoDate.split("-").map(Number);
-    const ms = TODAY - new Date(y, m - 1, d);
+    const ms = TODAY.getTime() - new Date(y, m - 1, d).getTime();
     const days = Math.floor(ms / 86400000);
     if (days < 0) return "—";
     if (days < 30) return days + "d";
@@ -116,7 +122,7 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
   const pprGains = pprFiltered.reduce((s, r) => s + (r.ganhosBrutos || 0), 0);
   const pprCurrentTotal = pprInvested + pprGains;
   /* ── Aforro ──────────────────────────────────────────────────────────────── */
-  const aSum = (field) =>
+  const aSum = (field: keyof AforroRow) =>
     aforro
       .filter((r) => matchOwner(r.owner))
       .reduce((s, r) => {
@@ -132,7 +138,7 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
   const depInterest = depFiltered.reduce((s, r) => {
     if (r.netProfit != null) return s + r.netProfit;
     if (r.valor && r.rate && r.dataInicio) {
-      const days = (TODAY - new Date(r.dataInicio)) / (1000 * 60 * 60 * 24);
+      const days = (TODAY.getTime() - new Date(r.dataInicio).getTime()) / (1000 * 60 * 60 * 24);
       return s + r.valor * r.rate * (days / 365);
     }
     return s + (r.valor && r.rate ? r.valor * r.rate : 0);
@@ -141,7 +147,7 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
   // Investments outside the portfolio (one section per owner), respecting the owner filter.
   const invSum = wealthInvestments(wealth)
     .filter((w) => matchOwner(w.owner))
-    .map((w) => investmentsSummary(wealth?.[w.key]?.investimentos, pos, cfg))
+    .map((w) => investmentsSummary(investmentsOf(wealth, w.key), pos, cfg))
     .reduce((a, b) => ({ value: a.value + b.value, cost: a.cost + b.cost, pl: a.pl + b.pl }), {
       value: 0,
       cost: 0,
@@ -219,22 +225,26 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
             Por Investidor
           </div>
           {(() => {
-            const wOwners = wealth?.owners || {};
-            const vals = {};
+            const wOwners: Record<string, ColorPair> = wealth?.owners || {};
+            const vals: Record<string, number> = {};
             (wealth?.ppr || []).forEach((r) => {
+              if (!r.owner) return;
               vals[r.owner] = (vals[r.owner] || 0) + (r.valorInvestido || 0) + (r.ganhosBrutos || 0);
             });
             (wealth?.aforro || []).forEach((r) => {
+              if (!r.owner) return;
               vals[r.owner] = (vals[r.owner] || 0) + (Number(r.investimento) || 0) + (r.juros || 0);
             });
             (wealth?.depositos || []).forEach((r) => {
+              if (!r.investidor) return;
               vals[r.investidor] = (vals[r.investidor] || 0) + (r.valor || 0);
             });
             (wealth?.juros || []).forEach((r) => {
+              if (!r.investidor) return;
               vals[r.investidor] = (vals[r.investidor] || 0) + (r.valor || 0);
             });
             wealthInvestments(wealth).forEach((w) => {
-              const val = investmentsSummary(wealth?.[w.key]?.investimentos, pos, cfg).value;
+              const val = investmentsSummary(investmentsOf(wealth, w.key), pos, cfg).value;
               if (val) vals[w.owner] = (vals[w.owner] || 0) + val;
             });
             const portAll = portLines[0].val + portLines[1].val;
@@ -331,8 +341,8 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
             { key: "juros", label: "Juros", color: "#10b981" },
             { key: "inv", label: "Investimentos", color: "#c084fc" },
           ];
-          const alloc = {};
-          const add = (o, k, v) => {
+          const alloc: Record<string, Record<string, number>> = {};
+          const add = (o: string | undefined, k: string, v: number) => {
             if (!o || !v) return;
             alloc[o] = alloc[o] || {};
             alloc[o][k] = (alloc[o][k] || 0) + v;
@@ -344,7 +354,7 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
           aforro.forEach((r) => add(r.owner, "aforro", (Number(r.investimento) || 0) + (r.juros || 0)));
           juros.forEach((r) => add(r.investidor || r.owner || PORT_OWNER, "juros", r.valor || 0));
           wealthInvestments(wealth).forEach((w) =>
-            (wealth?.[w.key]?.investimentos || []).forEach((r) =>
+            (investmentsOf(wealth, w.key)).forEach((r) =>
               add(w.owner, "inv", investmentLot(r, pos, cfg).value),
             ),
           );
@@ -354,15 +364,15 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
             .filter((r) => r.total > 0)
             .sort((a, b) => b.total - a.total);
           if (!rows.length) return null;
-          const cats = CATS.filter((c) => rows.some((r) => r.vals[c.key] > 0));
+          const cats = CATS.filter((c) => rows.some((r) => (r.vals[c.key] || 0) > 0));
           const showTotal = rows.length > 1;
-          const sumAll = {};
+          const sumAll: Record<string, number> = {};
           cats.forEach((c) => {
             sumAll[c.key] = rows.reduce((s, r) => s + (r.vals[c.key] || 0), 0);
           });
           const totAll = rows.reduce((s, r) => s + r.total, 0);
-          const pctTxt = (v, t) => (t > 0 && v > 0 ? ((v / t) * 100).toFixed(1) + "%" : "—");
-          const cell = (v, t, c) => (
+          const pctTxt = (v: number, t: number) => (t > 0 && v > 0 ? ((v / t) * 100).toFixed(1) + "%" : "—");
+          const cell = (v: number, t: number, c: { key: string; label: string; color: string }) => (
             <td key={c.key}>
               {v > 0 ? (
                 <div>
@@ -644,8 +654,8 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
               <tbody>
                 {jurosFiltered.map((r, i) => {
                   const years = DATA_YEARS.filter((y) => jurosFiltered.some((row) => row[y] != null));
-                  const total = years.reduce((s, y) => s + (r[y] || 0), 0);
-                  const retPct = r.valor > 0 ? (total / r.valor) * 100 : null;
+                  const total = years.reduce((s, y) => s + jurosYear(r, y), 0);
+                  const retPct = (r.valor || 0) > 0 && r.valor ? (total / r.valor) * 100 : null;
                   return (
                     <tr key={i}>
                       <td>{ownerBadge(r.investidor)}</td>
@@ -698,7 +708,7 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
                     const totalValor = jurosFiltered.reduce((s, r) => s + (r.valor || 0), 0);
                     const years0 = DATA_YEARS.filter((y) => jurosFiltered.some((r) => r[y] != null));
                     const totalJuros = jurosFiltered.reduce(
-                      (s, r) => s + years0.reduce((t, y) => t + (r[y] || 0), 0),
+                      (s, r) => s + years0.reduce((t, y) => t + jurosYear(r, y), 0),
                       0,
                     );
                     const retPct = totalValor > 0 ? (totalJuros / totalValor) * 100 : null;
@@ -723,7 +733,7 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
                   {(() => {
                     const years = DATA_YEARS.filter((y) => jurosFiltered.some((r) => r[y] != null));
                     const grandTotal = jurosFiltered.reduce(
-                      (s, r) => s + years.reduce((t, y) => t + (r[y] || 0), 0),
+                      (s, r) => s + years.reduce((t, y) => t + jurosYear(r, y), 0),
                       0,
                     );
                     return [
@@ -731,7 +741,7 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
                         <td key={y} style={{ fontSize: 13, fontWeight: 700, color: "var(--green)" }}>
                           {"€" +
                             jurosFiltered
-                              .reduce((s, r) => s + (r[y] || 0), 0)
+                              .reduce((s, r) => s + jurosYear(r, y), 0)
                               .toLocaleString("pt-PT", {
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
@@ -754,7 +764,7 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
         </div>
       )}
       {wealthInvestments(wealth).map((w) => {
-        const items = wealth?.[w.key]?.investimentos || [];
+        const items = investmentsOf(wealth, w.key);
         if (!items.length || !matchOwner(w.owner)) return null;
         const sum = investmentsSummary(items, pos, cfg);
         const sumCol = sum.pl >= 0 ? "var(--green)" : "var(--red)";
@@ -913,7 +923,21 @@ export function PatrimonioPage({ wealth, pos, cfg }) {
 // Tax). Hoisted to top level — was previously defined inside TaxCalcPage's
 // render body and used as a JSX component 6 times, forcing 6 full unmount/
 // remounts on every re-render of the page.
-export function SummaryCard({ label, value, sub, icon, accent, tooltip }) {
+export function SummaryCard({
+  label,
+  value,
+  sub,
+  icon,
+  accent,
+  tooltip,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  sub?: ReactNode;
+  icon?: ReactNode;
+  accent?: string;
+  tooltip?: string;
+}) {
   const col =
     accent === "red"
       ? "var(--red)"

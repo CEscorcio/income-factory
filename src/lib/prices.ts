@@ -12,6 +12,11 @@ export interface ParsedSymbol {
   code: string;
   exchange: PriceExchange;
 }
+// Where a price came from and its date (a position or a reference price).
+export interface PriceStamp {
+  cvSource?: string | null;
+  cvAsOf?: string | null;
+}
 export interface Quote {
   price: number;
   date: string;
@@ -159,7 +164,7 @@ export function providerCovers(providerId: string, symbol: string): boolean {
 // A price counts as live when it came from an online provider and is at most
 // LIVE_PRICE_MAX_DAYS old (covers weekends and holidays). Anything else is flagged.
 export const LIVE_PRICE_MAX_DAYS = 4;
-export function priceFreshness(position: Pick<Position, 'cvSource' | 'cvAsOf'>): { live: boolean; title: string } {
+export function priceFreshness(position: PriceStamp): { live: boolean; title: string } {
   const online = Object.values(PRICE_PROVIDERS).some((p) => p.name === position.cvSource);
   const asOf = /^\d{4}-\d{2}-\d{2}$/.test(position.cvAsOf || "") ? position.cvAsOf : null;
   const age = asOf ? Math.floor((Date.now() - new Date(asOf + "T00:00:00Z").getTime()) / 86400000) : null;

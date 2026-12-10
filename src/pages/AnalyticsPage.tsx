@@ -1,4 +1,4 @@
-import type { AppData, InvestmentsSection } from '../types';
+import type { AppData } from '../types';
 import { useState, useMemo } from 'react';
 import { DonutChart } from '../components/DonutChart';
 import { PortDistTabs } from '../components/distribution';
@@ -7,7 +7,7 @@ import { computeDonutSlices } from '../lib/charts';
 import { CUR_YEAR } from '../lib/constants';
 import { cx, fn, getSoldDivByYear } from '../lib/fifo';
 import { CHART_PALETTE, buildQualMap, getQual } from '../lib/portfolio';
-import { investmentLot, wealthInvestments } from '../lib/wealth';
+import { investmentLot, investmentsOf, wealthInvestments } from '../lib/wealth';
 
 export function AnalyticsPage({
   pos,
@@ -60,7 +60,7 @@ export function AnalyticsPage({
             // ETFs held outside the portfolio (wealth <owner>Investimentos sections), one line per ticker.
             const outside: Record<string, { val: number; owners: Set<string> }> = {};
             wealthInvestments(wealth).forEach((w) =>
-              ((wealth?.[w.key] as InvestmentsSection | undefined)?.investimentos || []).forEach((r) => {
+              investmentsOf(wealth, w.key).forEach((r) => {
                 if (!r?.ticker) return;
                 const o = (outside[r.ticker] = outside[r.ticker] || { val: 0, owners: new Set() });
                 o.val += investmentLot(r, pos, cfg).value;
