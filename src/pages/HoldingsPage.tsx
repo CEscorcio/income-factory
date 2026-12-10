@@ -1,4 +1,23 @@
-// @ts-nocheck
+import type { CSSProperties } from 'react';
+import type { AppData, Cat, Position, QualityItem } from '../types';
+
+type MetricKey =
+  | 'g1' | 'g3' | 'g5' | 'g10' | 'py' | 'dy' | 'chowder' | 'yoc' | 'buyback' | 'sy'
+  | 'eps' | 'debt' | 'roic' | 'fcf' | 'revgr' | 'opmar';
+type Metrics = Record<MetricKey, number | null | undefined>;
+// A position with the values computed for the holdings table.
+type PosRow = Position & {
+  sc: number;
+  _val: number;
+  _cost: number;
+  _pl: number;
+  _plp: number;
+  _peso: number;
+  _inc: number;
+  _yoc: number | null;
+  _yld: number;
+  _totalret: number;
+};
 import { useState, useMemo } from 'react';
 import { StaleDot } from '../components/StaleDot';
 import { DgCell } from '../components/metricColors';
@@ -9,10 +28,10 @@ import { buildPosMap, buildQualMap, getIncome, getQual, normTicker } from '../li
 import { priceFreshness } from '../lib/prices';
 import { SoldPage } from './SoldPage';
 
-export function QualityScoreTable({ qual, pos }) {
+export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) {
   const qualSorted = useMemo(() => [...qual].sort((a, b) => (b.sc || 0) - (a.sc || 0)), [qual]);
   const posMap = useMemo(() => buildPosMap(pos), [pos]);
-  const sc2col = (sc) =>
+  const sc2col = (sc: number) =>
     sc >= 83
       ? "var(--green)"
       : sc >= 62
@@ -22,13 +41,13 @@ export function QualityScoreTable({ qual, pos }) {
           : sc >= 21
             ? "var(--tier-warn)"
             : "var(--red)";
-  const pct = (v) => (v != null ? (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%" : "—");
+  const pct = (v: number | null | undefined) => (v != null ? (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%" : "—");
   // Avg FCF Payout — only positions with active holdings and py data
   const activeTickers = new Set((pos || []).filter((p) => p.n > 0).map((p) => normTicker(p.t)));
   const pyVals = qualSorted
     .filter((q) => activeTickers.has(normTicker(q.t)) && q.py != null)
     .map((q) => q.py);
-  const avgPy = pyVals.length > 0 ? pyVals.reduce((s, v) => s + v, 0) / pyVals.length : null;
+  const avgPy = pyVals.length > 0 ? pyVals.reduce((s: number, v) => s + (v ?? 0), 0) / pyVals.length : null;
   const pyCol =
     avgPy == null
       ? "var(--muted)"
@@ -43,7 +62,7 @@ export function QualityScoreTable({ qual, pos }) {
   const scVals = qualSorted
     .filter((q) => activeTickers.has(normTicker(q.t)) && q.sc != null)
     .map((q) => q.sc);
-  const avgSc = scVals.length > 0 ? scVals.reduce((s, v) => s + v, 0) / scVals.length : null;
+  const avgSc = scVals.length > 0 ? scVals.reduce((s: number, v) => s + (v ?? 0), 0) / scVals.length : null;
   const scCol =
     avgSc == null
       ? "var(--muted)"
@@ -58,7 +77,7 @@ export function QualityScoreTable({ qual, pos }) {
   const g1Vals = qualSorted
     .filter((q) => activeTickers.has(normTicker(q.t)) && q.g1 != null)
     .map((q) => q.g1);
-  const avgG1 = g1Vals.length > 0 ? g1Vals.reduce((s, v) => s + v, 0) / g1Vals.length : null;
+  const avgG1 = g1Vals.length > 0 ? g1Vals.reduce((s: number, v) => s + (v ?? 0), 0) / g1Vals.length : null;
   const g1Col =
     avgG1 == null
       ? "var(--muted)"
@@ -73,7 +92,7 @@ export function QualityScoreTable({ qual, pos }) {
   const g3Vals = qualSorted
     .filter((q) => activeTickers.has(normTicker(q.t)) && q.g3 != null)
     .map((q) => q.g3);
-  const avgG3 = g3Vals.length > 0 ? g3Vals.reduce((s, v) => s + v, 0) / g3Vals.length : null;
+  const avgG3 = g3Vals.length > 0 ? g3Vals.reduce((s: number, v) => s + (v ?? 0), 0) / g3Vals.length : null;
   const g3Col =
     avgG3 == null
       ? "var(--muted)"
@@ -88,7 +107,7 @@ export function QualityScoreTable({ qual, pos }) {
   const g5Vals = qualSorted
     .filter((q) => activeTickers.has(normTicker(q.t)) && q.g5 != null)
     .map((q) => q.g5);
-  const avgG5 = g5Vals.length > 0 ? g5Vals.reduce((s, v) => s + v, 0) / g5Vals.length : null;
+  const avgG5 = g5Vals.length > 0 ? g5Vals.reduce((s: number, v) => s + (v ?? 0), 0) / g5Vals.length : null;
   const g5Col =
     avgG5 == null
       ? "var(--muted)"
@@ -101,15 +120,15 @@ export function QualityScoreTable({ qual, pos }) {
             : "var(--red)";
   // ── Table rows + per-column metrics (shared by body rows and the Média row) ──
   const tableRows = qualSorted.filter((q) => activeTickers.has(normTicker(q.t)));
-  const yocOf = (q) => {
+  const yocOf = (q: QualityItem) => {
     const p = posMap[q.t] || posMap[normTicker(q.t)];
     const av = p ? getAv(p) : 0;
-    return p?.n > 0 && q.dy > 0 && p.cv > 0 && av > 0 ? cx(p, q.dy).yoc : null;
+    return p && p.n > 0 && q.dy != null && q.dy > 0 && p.cv > 0 && av > 0 ? cx(p, q.dy).yoc : null;
   };
-  const shYieldOf = (q) => (q.dy != null || q.buyback != null ? (q.dy || 0) + (q.buyback || 0) : null);
+  const shYieldOf = (q: QualityItem) => (q.dy != null || q.buyback != null ? (q.dy || 0) + (q.buyback || 0) : null);
   // Chowder Rule = dividend yield + 5Y dividend growth (same definition used in the stock modal / Analytics)
-  const chowderOf = (q) => (q.dy != null && q.g5 != null ? q.dy + q.g5 : null);
-  const METRIC_KEYS = [
+  const chowderOf = (q: QualityItem) => (q.dy != null && q.g5 != null ? q.dy + q.g5 : null);
+  const METRIC_KEYS: MetricKey[] = [
     "g1",
     "g3",
     "g5",
@@ -127,7 +146,7 @@ export function QualityScoreTable({ qual, pos }) {
     "revgr",
     "opmar",
   ];
-  const rowMetrics = (q) => ({
+  const rowMetrics = (q: QualityItem): Metrics => ({
     g1: q.g1,
     g3: q.g3,
     g5: q.g5,
@@ -146,14 +165,14 @@ export function QualityScoreTable({ qual, pos }) {
     opmar: q.opmar,
   });
   const metricRows = tableRows.map((q) => ({ q, m: rowMetrics(q) }));
-  const meanOf = (vals) => {
-    const v = vals.filter((x) => x != null && !isNaN(x));
+  const meanOf = (vals: (number | null | undefined)[]) => {
+    const v = vals.filter((x): x is number => x != null && !isNaN(x));
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
   };
-  const avgM = Object.fromEntries(METRIC_KEYS.map((k) => [k, meanOf(metricRows.map((r) => r.m[k]))]));
+  const avgM = Object.fromEntries<number | null>(METRIC_KEYS.map((k) => [k, meanOf(metricRows.map((r) => r.m[k]))]));
   const avgScore = meanOf(tableRows.map((q) => q.sc));
   // Chowder tiers mirror the score bands in calcScore: ≤8 / 8-10 / 10-12 / 12-15 / >15
-  const chowderTier = (v) => {
+  const chowderTier = (v: number | null | undefined) => {
     if (v == null) return { bg: "", fg: "var(--muted)" };
     if (v <= 0.08) return { bg: "#3b0a0a", fg: "var(--red)" };
     if (v <= 0.1) return { bg: "#431407", fg: "var(--tier-warn)" };
@@ -161,7 +180,7 @@ export function QualityScoreTable({ qual, pos }) {
     if (v <= 0.15) return { bg: "#14532d", fg: "#86efac" };
     return { bg: "#052e16", fg: "var(--green)" };
   };
-  const badgeCell = (key, tier, text, title) => (
+  const badgeCell = (key: string, tier: { bg: string; fg: string }, text: string, title?: string) => (
     <td key={key} title={title}>
       <span
         style={{
@@ -181,7 +200,7 @@ export function QualityScoreTable({ qual, pos }) {
       </span>
     </td>
   );
-  const chowderCell = (v) =>
+  const chowderCell = (v: number | null | undefined) =>
     badgeCell(
       "chowder",
       chowderTier(v),
@@ -193,7 +212,7 @@ export function QualityScoreTable({ qual, pos }) {
           : "12% ou abaixo — não cumpre a Chowder Rule",
     );
   // Yield tiers mirror the Shareholder Yield score bands in calcScore (<0.5 / 0.5-1.5 / 1.5-2.5 / 2.5-3.5 / 3.5-4.5 / 4.5-8 / >8)
-  const yieldTier = (v) => {
+  const yieldTier = (v: number | null | undefined) => {
     if (v == null) return { bg: "", fg: "var(--muted)" };
     if (v > 0.08) return { bg: "#2a1010", fg: "var(--red)" };
     if (v >= 0.045) return { bg: "#052e16", fg: "var(--green)" };
@@ -203,7 +222,7 @@ export function QualityScoreTable({ qual, pos }) {
     if (v >= 0.005) return { bg: "#2a1010", fg: "var(--red)" };
     return { bg: "#3b0a0a", fg: "var(--red)" };
   };
-  const yieldCell = (v) =>
+  const yieldCell = (v: number | null | undefined) =>
     badgeCell(
       "dy",
       yieldTier(v),
@@ -214,13 +233,13 @@ export function QualityScoreTable({ qual, pos }) {
           ? "Acima de 8% — atenção a possível yield trap"
           : "Escala do Shareholder Yield (score)",
     );
-  const numCell = (key, color, text, extra) => (
+  const numCell = (key: string, color: string, text: string, extra?: CSSProperties) => (
     <td key={key} style={{ textAlign: "right", color, ...(extra || {}) }}>
       {text}
     </td>
   );
   // Cells after the Score column, in header order. `m` is one row's metrics (or the averages).
-  const metricCells = (m) => {
+  const metricCells = (m: Partial<Metrics>) => {
     const yocCol =
       m.yoc == null
         ? "var(--muted)"
@@ -503,7 +522,7 @@ export function QualityScoreTable({ qual, pos }) {
     </div>
   );
 }
-export function IncomeRecovery({ pos, income, qual, cfg }) {
+export function IncomeRecovery({ pos, income, qual, cfg }: Pick<AppData, 'pos' | 'income' | 'qual' | 'cfg'>) {
   const THIS_YEAR = new Date().getFullYear();
   const qualMap = useMemo(() => buildQualMap(qual || []), [qual]);
   const rows = useMemo(() => {
@@ -538,7 +557,7 @@ export function IncomeRecovery({ pos, income, qual, cfg }) {
   }, [pos, income, qualMap]);
   // C9 FIX: convert all USD amounts to EUR before summing — previously mixed currencies directly
   const fx = cfg?.fxEurUsd || 1.08;
-  const toE = (cat, v) => (cat === "USD" ? v / fx : v);
+  const toE = (cat: Cat, v: number) => (cat === "USD" ? v / fx : v);
   const totCostAll = rows.reduce((s, r) => s + toE(r.cat, r.cost), 0);
   const totRecAll = rows.reduce((s, r) => s + toE(r.cat, r.received), 0);
   const totAnnAll = rows.reduce((s, r) => s + toE(r.cat, r.annual), 0);
@@ -687,7 +706,14 @@ export function IncomeRecovery({ pos, income, qual, cfg }) {
     </div>
   );
 }
-export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold }) {
+export function Port({
+  pos,
+  income,
+  qual,
+  cfg,
+  sold,
+  setSold,
+}: Pick<AppData, 'pos' | 'setPos' | 'income' | 'qual' | 'setQual' | 'cfg' | 'sold' | 'setSold'>) {
   const qualMap = useMemo(() => buildQualMap(qual || []), [qual]);
   // Total histórico recebido por ticker (soma de todos os anos no income tracker)
   const histIncome = useMemo(
@@ -700,7 +726,7 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
   const [portTab, setPortTab] = useState("posicoes");
   const tots = useMemo(() => {
     const r = pos.reduce(
-      (a, p) => {
+      (a: { USD: { v: number; c: number }; EUR: { v: number; c: number }; ETF: { v: number; c: number }; all: number }, p) => {
         const x = cx(p);
         a[p.cat].v += x.val;
         a[p.cat].c += x.cost;
@@ -716,13 +742,13 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
     if (flt === "TODAS") arr = pos;
     else arr = pos.filter((p) => p.cat === flt);
     // attach computed fields for sorting
-    const withCalc = arr.map((p) => {
+    const withCalc = arr.map((p): PosRow => {
       const q = getQual(qualMap, p.t);
       const c = cx(p, q?.dy);
       const hi = histIncome[normTicker(p.t)] || histIncome[p.t] || 0;
       const qsc = q?.sc ?? 0;
       const av = getAv(p);
-      const autoYoc = q?.dy > 0 && p.cv > 0 && av > 0 ? c.yoc : null;
+      const autoYoc = (q?.dy ?? 0) > 0 && p.cv > 0 && av > 0 ? c.yoc : null;
       return {
         ...p,
         av,
@@ -738,7 +764,7 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
         _totalret: c.pl + hi,
       };
     });
-    const keyMap = {
+    const keyMap: Record<string, string> = {
       ticker: "t",
       sector: "sec",
       qtd: "n",
@@ -758,9 +784,10 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
     };
     const k = keyMap[sf] || "_peso";
     return withCalc.sort((a, b) => {
-      let va = a[k] ?? -Infinity,
-        vb = b[k] ?? -Infinity;
-      if (typeof va === "string") return sd === "asc" ? va.localeCompare(vb) : vb.localeCompare(va);
+      const va = (a as unknown as Record<string, number | string | null>)[k] ?? -Infinity,
+        vb = (b as unknown as Record<string, number | string | null>)[k] ?? -Infinity;
+      if (typeof va === "string" || typeof vb === "string")
+        return sd === "asc" ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
       return sd === "asc" ? va - vb : vb - va;
     });
   }, [pos, flt, sf, sd, tots, qualMap, histIncome]);
@@ -771,13 +798,13 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
   const holdTotals = useMemo(() => {
     const fx = cfg?.fxEurUsd || 1.08;
     const inUsd = flt === "USD";
-    const conv = (p, v) => (!inUsd && p.cat === "USD" ? v / fx : v);
+    const conv = (p: Position, v: number) => (!inUsd && p.cat === "USD" ? v / fx : v);
     let cost = 0,
       val = 0,
       pl = 0,
       totRet = 0,
       peso = 0;
-    const scs = [];
+    const scs: number[] = [];
     // Yield and YoC weighted like the Dashboard: annual income ÷ value (yield) and ÷ cost (YoC), in EUR.
     let incV = 0,
       valY = 0,
@@ -788,7 +815,7 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
       const c = cx(p, q?.dy);
       const dy = q?.dy || 0;
       const yld = dy > 0 && p.cv > 0 ? dy : c.yld;
-      const yoc = dy > 0 && p.cv > 0 && p.av > 0 ? c.yoc : null;
+      const yoc = dy > 0 && p.cv > 0 && (p.av || 0) > 0 ? c.yoc : null;
       cost += conv(p, c.cost);
       val += conv(p, c.val);
       pl += conv(p, c.pl);
@@ -796,17 +823,17 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
       peso += c.val / tots.all;
       if (q && q.sc != null) scs.push(q.sc);
       const fxW = cfg?.fxEurUsd || 1.08,
-        w = (v) => (p.cat === "USD" ? v / fxW : v);
+        w = (v: number) => (p.cat === "USD" ? v / fxW : v);
       if (yld > 0 && p.cv > 0 && p.n > 0) {
         incV += w(yld * p.cv * p.n);
         valY += w(p.cv * p.n);
       }
-      if (yoc > 0 && p.av > 0 && p.n > 0) {
-        incC += w(yoc * p.av * p.n);
-        costY += w(p.av * p.n);
+      if (yoc != null && yoc > 0 && (p.av || 0) > 0 && p.n > 0) {
+        incC += w(yoc * (p.av || 0) * p.n);
+        costY += w((p.av || 0) * p.n);
       }
     });
-    const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+    const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
     return {
       n: filtered.length,
       sym: inUsd ? "$" : "€",
@@ -825,7 +852,7 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
   /* ── P/L summary cards ── */
   const plSummary = useMemo(() => {
     const fx = cfg?.fxEurUsd || 1.08;
-    const toE = (p, v) => (p.cat === "USD" ? v / fx : v);
+    const toE = (p: Position, v: number) => (p.cat === "USD" ? v / fx : v);
     // H2 FIX: convert USD P&L to EUR before summing — previously summed raw mixed currencies
     const unrealized = (tots.USD.v - tots.USD.c) / fx + (tots.EUR.v - tots.EUR.c) + (tots.ETF.v - tots.ETF.c);
     // H3 FIX: use fifoEngine realPL per sell — raw buy/sell totals bypassed FIFO and overstated cost for partial exits
@@ -837,15 +864,15 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
     const realized = realizedTrades + realizedIncome;
     return { unrealized, realized, total: unrealized + realized };
   }, [tots, sold, pos, income, cfg]);
-  const ts = (f) => {
+  const ts = (f: string) => {
     if (sf === f) setSd((d) => (d === "desc" ? "asc" : "desc"));
     else {
       setSf(f);
       setSd("desc");
     }
   };
-  const SA = (f) => (sf === f ? (sd === "desc" ? " ↓" : " ↑") : "");
-  const TH = ({ f, label, align }) => (
+  const SA = (f: string) => (sf === f ? (sd === "desc" ? " ↓" : " ↑") : "");
+  const TH = ({ f, label, align }: { f: string; label: string; align?: 'left' | 'right' | 'center' }) => (
     <th
       className="srt cursor-pointer hover:text-slate-200"
       style={align ? { textAlign: align } : {}}
@@ -982,7 +1009,7 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
         portTab === "posicoes" && (
           <div>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
-              {["USD", "EUR", "ETF"].map((cat) => {
+              {(["USD", "EUR", "ETF"] as const).map((cat) => {
                 const t = tots[cat];
                 const pl = t.v - t.c;
                 const plp = t.c > 0 ? pl / t.c : 0;
@@ -1133,7 +1160,7 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
                     // Auto-compute YoC and Yield from position data
                     const _dy = _q?.dy || 0;
                     const _yld = _dy > 0 && p.cv > 0 ? _dy : c.yld;
-                    const _yoc = _dy > 0 && p.cv > 0 && p.av > 0 ? c.yoc : null;
+                    const _yoc = _dy > 0 && p.cv > 0 && (p.av || 0) > 0 ? c.yoc : null;
                     return (
                       <tr key={p.id || p.t}>
                         <td className="font-mono">
@@ -1165,7 +1192,7 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
                           })()}
                         </td>
                         <td className="text-muted">{_yld > 0 ? fp(_yld) : "—"}</td>
-                        <td className="text-muted">{_yoc > 0 ? fp(_yoc) : "—"}</td>
+                        <td className="text-muted">{_yoc != null && _yoc > 0 ? fp(_yoc) : "—"}</td>
                         <td className="text-[var(--muted)]">{fp(c.val / tots.all)}</td>
                       </tr>
                     );
@@ -1238,7 +1265,7 @@ export function Port({ pos, setPos, income, qual, setQual, cfg, sold, setSold })
     </div>
   );
 }
-export function ResetButton({ onReset }) {
+export function ResetButton({ onReset }: { onReset: () => void }) {
   const [confirm, setConfirm] = useState(false);
   if (!confirm)
     return (
