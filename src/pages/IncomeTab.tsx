@@ -1,15 +1,24 @@
-// @ts-nocheck
+import type { AppData, Config, Position, QualityItem } from '../types';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { DgIn, TableSection } from '../components/BarChart';
 import { payoutMetricColor, scoreColor, yieldMetricColor } from '../components/metricColors';
 import { Shdr, TickerLink } from '../components/ui';
 import { CUR_YEAR, DCFG, YEARS } from '../lib/constants';
-import { fn, getSoldDivByYear, getSoldDivTotal } from '../lib/fifo';
+import { fn, getSoldDivTotal } from '../lib/fifo';
 import { buildQualMap, getIncome, getIncomeYear, hasDividend, mkTotals, normTicker } from '../lib/portfolio';
 import { calcScore } from '../lib/scoring';
 import { HoldingsEdit } from './TransactionsPage';
 
-export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialTab }) {
+export function Income({
+  pos,
+  setPos,
+  income,
+  qual,
+  setQual,
+  sold,
+  cfg,
+  initialTab,
+}: Pick<AppData, 'pos' | 'setPos' | 'income' | 'qual' | 'setQual' | 'sold' | 'cfg'> & { initialTab?: string }) {
   const [sf, setSf] = useState(String(CUR_YEAR - 1)); // last full year
   const [sd, setSd] = useState("desc");
   const qualMap = useMemo(() => buildQualMap(qual || []), [qual]);
@@ -19,7 +28,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
   const displayYears = useMemo(() => {
     const yearsWithData = new Set([CUR_YEAR]);
     Object.values(income || {}).forEach((yr) => {
-      Object.entries(yr || {}).forEach(([y, v]) => {
+      Object.entries(yr || {}).forEach(([y, v]: [string, number]) => {
         if (v > 0) yearsWithData.add(Number(y));
       });
     });
@@ -44,20 +53,20 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
           p.cat === "USD" ? a.stocksUSD.push(p) : a.stocksEUR.push(p);
           return a;
         },
-        { stocksUSD: [], stocksEUR: [] },
+        { stocksUSD: [] as Position[], stocksEUR: [] as Position[] },
       ),
     [pos, qualMap, income],
   );
-  const ts = (f) => {
+  const ts = (f: string) => {
     if (sf === f) setSd((d) => (d === "desc" ? "asc" : "desc"));
     else {
       setSf(f);
       setSd("desc");
     }
   };
-  const SA = (f) => (sf === f ? (sd === "desc" ? " ↓" : " ↑") : "");
+  const SA = (f: string) => (sf === f ? (sd === "desc" ? " ↓" : " ↑") : "");
   const sortGrp = useCallback(
-    (grp) =>
+    (grp: Position[]) =>
       [...grp].sort((a, b) => {
         const yk = parseInt(sf);
         if (!isNaN(yk)) {
@@ -79,7 +88,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
   const sortedEUR = useMemo(() => sortGrp(stocksEUR), [stocksEUR, sf, sd, income]);
   // Writes directly to the position's own divByYear (setPos), instead of a
   // separate income state — dividend history lives on the position itself.
-  const upd = (ticker, year, v) => {
+  const upd = (ticker: string, year: number | string, v: string) => {
     const val = parseFloat(v) || 0;
     setPos((prev) =>
       prev.map((p) =>
@@ -94,27 +103,27 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
   };
   const totUSD = useMemo(() => mkTotals(stocksUSD, income), [stocksUSD, income]);
   const totEUR = useMemo(() => mkTotals(stocksEUR, income), [stocksEUR, income]);
-  const rowTotal = (t) => getIncome(income, t);
+  const rowTotal = (t: string) => getIncome(income, t);
   /* Helper: sum divByYear across all years for a sold position */
-  const getSoldDivByYear = (p, y) => (p.divByYear && p.divByYear[y]) || 0;
+  const getSoldDivByYear = (p: Position, y: number | string) => (p.divByYear && p.divByYear[y]) || 0;
   /* Sold positions split by currency (only those with div data) */
   const { soldUSD, soldEUR } = useMemo(() => {
-    const exitDate = (p) =>
+    const exitDate = (p: Position): string =>
       p.exit ||
       p.transactions
         ?.slice()
         .sort((x, y) => y.date.localeCompare(x.date))
         .find((t) => t.type === "sell")?.date ||
       "";
-    const byExit = (a, b) => exitDate(b).localeCompare(exitDate(a));
+    const byExit = (a: Position, b: Position) => exitDate(b).localeCompare(exitDate(a));
     const res = (sold || []).reduce(
       (a, p) => {
-        const hasDivData = p.divByYear || p.div > 0;
+        const hasDivData = p.divByYear || (p.div || 0) > 0;
         if (!hasDivData) return a;
         p.cat === "USD" ? a.soldUSD.push(p) : a.soldEUR.push(p);
         return a;
       },
-      { soldUSD: [], soldEUR: [] },
+      { soldUSD: [] as Position[], soldEUR: [] as Position[] },
     );
     res.soldUSD.sort(byExit);
     res.soldEUR.sort(byExit);
@@ -147,13 +156,13 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
   // ── Qual editing (moved from Qualidade page) ─────────────────────────────
   // calcScore is global — defined at top level
   const [qualLastUpdate, setQualLastUpdate] = useState("");
-  function updQ(ticker, field, raw) {
-    const v = raw === "" || raw === null ? null : parseFloat(raw);
-    const parsed = isNaN(v) ? null : v;
+  function updQ(ticker: string, field: string, raw: string | number | null) {
+    const v = raw === "" || raw === null ? null : parseFloat(String(raw));
+    const parsed = v == null || isNaN(v) ? null : v;
     setQual((prev) => {
       const next = prev.map((q) => {
         if (q.t !== ticker) return q;
-        const updated = { ...q, [field]: parsed };
+        const updated: QualityItem = { ...q, [field]: parsed };
         updated.sc = calcScore(updated);
         return updated;
       });
@@ -174,7 +183,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
     () => new Set((pos || []).filter((p) => p.n > 0).map((p) => normTicker(p.t))),
     [pos],
   );
-  const TH = ({ f, label, align }) => (
+  const TH = ({ f, label, align }: { f: string; label: string; align?: 'left' | 'right' | 'center' }) => (
     <th
       className="srt cursor-pointer hover:text-slate-200"
       style={align ? { textAlign: align } : {}}
@@ -183,7 +192,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
       {label + SA(f)}
     </th>
   );
-  const tabBtn = (id, label) => (
+  const tabBtn = (id: string, label: string) => (
     <button
       onClick={() => setQtab(id)}
       style={{
@@ -373,7 +382,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
                                         {tot > 0 ? sym + fn(tot) : "—"}
                                       </td>
                                       <td className="mono-sm-italic text-right">
-                                        {p.div > 0 ? sym + fn(p.div) : "—"}
+                                        {(p.div || 0) > 0 ? sym + fn(p.div) : "—"}
                                       </td>
                                     </tr>
                                   );
@@ -486,7 +495,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
                                         {tot > 0 ? sym + fn(tot) : "—"}
                                       </td>
                                       <td className="mono-sm-italic text-right">
-                                        {p.div > 0 ? sym + fn(p.div) : "—"}
+                                        {(p.div || 0) > 0 ? sym + fn(p.div) : "—"}
                                       </td>
                                     </tr>
                                   );
@@ -603,7 +612,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
-                              onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                             />
                           </td>
                           <td>
@@ -619,7 +628,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
-                              onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                             />
                           </td>
                           <td>
@@ -635,7 +644,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
-                              onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                             />
                           </td>
                           <td>
@@ -661,7 +670,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
-                              onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                             />
                           </td>
                           <td>
@@ -683,7 +692,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
                               onBlur={(e) =>
                                 updQ(q.t, "debt", e.target.value === "" ? null : parseFloat(e.target.value))
                               }
-                              onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                             />
                           </td>
                           <td>
@@ -711,7 +720,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
-                              onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                             />
                           </td>
                           <td>
@@ -739,7 +748,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
-                              onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                             />
                           </td>
                           <td>
@@ -767,7 +776,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
-                              onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                             />
                           </td>
                           <td>
@@ -795,7 +804,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
-                              onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                             />
                           </td>
                         </tr>
@@ -868,7 +877,7 @@ export function Income({ pos, setPos, income, qual, setQual, sold, cfg, initialT
 }
 // Statutory (no-treaty) withholding rate for a country flag: cfg.whtByCountry[flag].domestic,
 // else DCFG's table. null when unknown.
-export function domesticWhtRate(cfg, flag) {
+export function domesticWhtRate(cfg: Config | null | undefined, flag: string): number | null {
   const v = ((cfg && cfg.whtByCountry) || {})[flag]?.domestic ?? DCFG.whtByCountry[flag]?.domestic;
   return Number.isFinite(v) ? v : null;
 }

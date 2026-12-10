@@ -1,4 +1,6 @@
-// @ts-nocheck
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import type { Config, IncomeMap, Position, QualityItem, WhtCountry } from '../types';
+import type { FifoSale } from '../lib/fifo';
 import { useEffect } from 'react';
 import { decelTone } from './dividendCards';
 import { MicroLabel, SectionHead } from './ui';
@@ -8,18 +10,19 @@ import { buildQualMap, getIncome, getIncomeYear, getQual, incomeByYear } from '.
 import { cgRateForHoldingBase } from '../lib/tax';
 
 // A row counts as "sem info" when its value is empty or a dash placeholder (-, –, —).
-export const smNoInfo = (v) => v == null || (typeof v === "string" && /^\s*[-\u2013\u2014]?\s*$/.test(v));
+export const smNoInfo = (v: unknown): boolean => v == null || (typeof v === "string" && /^\s*[-\u2013\u2014]?\s*$/.test(v));
 // Drops whole blocks (SectionHead + its rows) where every row is "sem info" and there is no other content.
 // Items before the first SectionHead (TER, nota, ...) are always kept.
-export function pruneEmptySections(items) {
-  const out = [];
-  let head = null,
-    body = [];
+type Block = ReactElement<Record<string, unknown>> | false | null | undefined | '' | 0;
+export function pruneEmptySections(items: Block[]): Block[] {
+  const out: Block[] = [];
+  let head: Block | null = null,
+    body: Block[] = [];
   const flush = () => {
     if (head === null) {
       out.push(...body);
     } else {
-      const rows = body.filter((e) => e && e.props && e.props["data-kind"] === "row");
+      const rows = body.filter((e): e is ReactElement<Record<string, unknown>> => !!e && !!e.props && e.props["data-kind"] === "row");
       const other = body.filter((e) => e && !(e.props && e.props["data-kind"] === "row"));
       if (rows.some((e) => !e.props["data-empty"]) || other.length > 0) out.push(head, ...body);
     }
@@ -35,7 +38,7 @@ export function pruneEmptySections(items) {
   flush();
   return out;
 }
-export function SMRow(label, value, color) {
+export function SMRow(label: ReactNode, value: ReactNode, color?: string) {
   return (
     <div
       data-kind="row"
@@ -55,13 +58,13 @@ export function SMRow(label, value, color) {
     </div>
   );
 }
-export function pnlColor(v) {
+export function pnlColor(v: number | null | undefined): string {
   return v == null ? "var(--muted)" : v >= 0 ? "var(--green)" : "var(--red)";
 }
 // Tier colors for the visual "Factores" cards — green/amber/red bands, same
 // spirit as scoreColor() but reused for metrics that aren't quality scores
 // (yield, payout, growth, debt, streak). higherIsBetter flips the direction.
-export function factorTier(val, goodAt, okAt, higherIsBetter = true) {
+export function factorTier(val: number | null | undefined, goodAt: number, okAt: number, higherIsBetter = true) {
   if (val == null) return { bg: "#1c1c1f", fg: "#4b5563" };
   const pass = higherIsBetter ? val >= goodAt : val <= goodAt;
   const mid = higherIsBetter ? val >= okAt : val <= okAt;
@@ -69,7 +72,17 @@ export function factorTier(val, goodAt, okAt, higherIsBetter = true) {
   if (mid) return { bg: "#3d3108", fg: "var(--tier-ok)" };
   return { bg: "#3b0a0a", fg: "var(--red)" };
 }
-export function FactorCard({ icon, label, value, tier }) {
+export function FactorCard({
+  icon,
+  label,
+  value,
+  tier,
+}: {
+  icon: ReactNode;
+  label: ReactNode;
+  value: ReactNode;
+  tier: { bg: string; fg: string };
+}) {
   return (
     <div
       style={{
@@ -104,7 +117,7 @@ export function FactorCard({ icon, label, value, tier }) {
 }
 // Bloco "Factores": 6 indicadores-chave (yield, growth 5Y, chowder, payout, streak, dívida/EBITDA).
 // Usado na página Teses (já não aparece na modal das posições).
-export function StockFactors({ q }) {
+export function StockFactors({ q }: { q: Partial<QualityItem> }) {
   const dy = q.dy;
   const chowder = dy != null && q.g5 != null ? dy + q.g5 : null;
   return (
@@ -149,7 +162,7 @@ export function StockFactors({ q }) {
   );
 }
 // Bloco "Sinais": sinal de crescimento do dividendo (1Y vs 5Y) + barras. Usado na página Teses.
-export function StockSignals({ q }) {
+export function StockSignals({ q }: { q: Partial<QualityItem> }) {
   const g1 = q.g1,
     g5 = q.g5;
   let signal = null;
@@ -166,7 +179,15 @@ export function StockSignals({ q }) {
       const barW1 = Math.min((Math.abs(g1) / maxG) * 100, 100);
       const barW5 = Math.min((Math.abs(g5) / maxG) * 100, 100);
       // One line per period: label · bar · value.
-      const row = (label, w, val, col, bar, bold, last) => (
+      const row = (
+        label: string,
+        w: number,
+        val: string,
+        col: string,
+        bar: CSSProperties,
+        bold: boolean,
+        last: boolean,
+      ) => (
         <div
           style={{
             display: "flex",
@@ -231,7 +252,7 @@ export function StockSignals({ q }) {
   );
 }
 // Blocos "Qualidade do Dividendo" e "Fundamentais" (métricas por empresa). Usados na página Teses.
-export function StockDividendQuality({ q }) {
+export function StockDividendQuality({ q }: { q: Partial<QualityItem> }) {
   return (
     <div>
       {SMRow("DGR 1Y", q.g1 != null ? fp(q.g1) : "—", pnlColor(q.g1))}
@@ -247,7 +268,7 @@ export function StockDividendQuality({ q }) {
     </div>
   );
 }
-export function StockFundamentals({ q }) {
+export function StockFundamentals({ q }: { q: Partial<QualityItem> }) {
   const dy = q.dy;
   return (
     <div>
@@ -261,9 +282,25 @@ export function StockFundamentals({ q }) {
     </div>
   );
 }
-export function StockModal({ ticker, pos, sold, income, qual, cfg, onClose }) {
+export function StockModal({
+  ticker,
+  pos,
+  sold,
+  income,
+  qual,
+  cfg,
+  onClose,
+}: {
+  ticker: string | null;
+  pos: Position[];
+  sold: Position[];
+  income: IncomeMap | null | undefined;
+  qual: QualityItem[];
+  cfg: Config;
+  onClose: () => void;
+}) {
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
@@ -300,10 +337,10 @@ export function StockModal({ ticker, pos, sold, income, qual, cfg, onClose }) {
   const isEtf = p.cat === "ETF";
   const sym = currencySymbol(p.cat);
   const qm = buildQualMap(qual || []);
-  const q = getQual(qm, p.t) || {};
+  const q: Partial<QualityItem> = getQual(qm, p.t) || {};
   const fifo = fifoEngine(p.transactions || []);
   const country = p.country || (cfg?.posCountry || {})[p.t] || "🌐";
-  const whtInfo = (cfg?.whtByCountry || {})[country] || {};
+  const whtInfo: Partial<WhtCountry> = (cfg?.whtByCountry || {})[country] || {};
   const whtRate = whtInfo.treaty ?? whtInfo.domestic ?? 0;
   const taxRate = cfg?.taxRate || 0.28;
   // ── Section 2: Position & Cost Basis ──
@@ -324,16 +361,16 @@ export function StockModal({ ticker, pos, sold, income, qual, cfg, onClose }) {
   const cumDiv = isSold ? getSoldDivTotal(p) : getIncome(income, p.t);
   // Open positions: shares held + shares already sold + dividends, over the cost of every buy.
   const openTR = isSold ? null : positionTotalReturn(p, income);
-  const totalReturn = isSold ? realizedPL + cumDiv : openTR.total;
+  const totalReturn = isSold || !openTR ? realizedPL + cumDiv : openTR.total;
   // for sold, p.n now 0, use original avg cost × original qty via transactions
   const soldQty = p.transactions?.filter((t) => t.type === "buy").reduce((s, t) => s + t.n, 0) || p.n || 0;
   const soldCostBasis = soldQty * avCost;
-  const totalReturnPct = isSold ? (soldCostBasis > 0 ? totalReturn / soldCostBasis : 0) : openTR.pct;
+  const totalReturnPct = isSold || !openTR ? (soldCostBasis > 0 ? totalReturn / soldCostBasis : 0) : openTR.pct;
   // ── Section 4: Income & Dividends ──
-  const dy = q.dy;
+  const dy = q.dy ?? null;
   const curYear = new Date().getFullYear();
-  const annualIncomeEst = dy > 0 ? dy * shares * curPrice : getIncomeYear(income, p.t, curYear - 1) || 0;
-  const yoc = avCost > 0 && dy > 0 ? (dy * curPrice) / avCost : 0;
+  const annualIncomeEst = dy != null && dy > 0 ? dy * shares * curPrice : getIncomeYear(income, p.t, curYear - 1) || 0;
+  const yoc = avCost > 0 && dy != null && dy > 0 ? (dy * curPrice) / avCost : 0;
   const whtEst = annualIncomeEst * whtRate;
   const netAfterWht = annualIncomeEst * (1 - whtRate);
   const costRecoveryPct =
@@ -370,11 +407,11 @@ export function StockModal({ ticker, pos, sold, income, qual, cfg, onClose }) {
   const sharesByTier = (() => {
     if (isSold) return [];
     const today = new Date(todayStr + "T00:00:00");
-    const out = {};
+    const out: Record<string, { label: string; n: number; rate: number }> = {};
     (fifoEngine(p.transactions || []).lots || [])
       .filter((l) => l.remaining > 1e-9 && l.date)
       .forEach((l) => {
-        const yrs = (today - new Date(l.date + "T00:00:00")) / (365.25 * 86400000);
+        const yrs = (today.getTime() - new Date(l.date + "T00:00:00").getTime()) / (365.25 * 86400000);
         const k = holdingTierLabel(yrs);
         out[k] = out[k] || { label: k, n: 0, rate: cgRateForHoldingBase(yrs, taxRate) };
         out[k].n += l.remaining;
@@ -385,7 +422,7 @@ export function StockModal({ ticker, pos, sold, income, qual, cfg, onClose }) {
   const sortedTx = (p.transactions || [])
     .map((tx, index) => ({ tx, index }))
     .sort((a, b) => b.tx.date.localeCompare(a.tx.date) || a.index - b.index);
-  const sellsByDate = {};
+  const sellsByDate: Record<string, FifoSale> = {};
   fifo.sells.forEach((s) => {
     sellsByDate[s.date] = s;
   });
@@ -672,6 +709,6 @@ export function StockModal({ ticker, pos, sold, income, qual, cfg, onClose }) {
     </div>
   );
 }
-export function pct2(v) {
+export function pct2(v: number | null | undefined): string {
   return v != null ? (v * 100).toFixed(2) + "%" : "—";
 }

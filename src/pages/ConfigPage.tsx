@@ -1,4 +1,6 @@
-// @ts-nocheck
+import type { ReactElement } from 'react';
+import type { AppData, Config, StatusMsg } from '../types';
+import { errMessage } from '../lib/utils';
 import { useState } from 'react';
 import { MicroLabel, Shdr } from '../components/ui';
 import { fetchBenchmarkCache } from '../lib/benchmarks';
@@ -15,7 +17,6 @@ export function Conf({
   pos,
   setPos,
   sold,
-  setSold,
   income,
   qual,
   setQual,
@@ -23,15 +24,20 @@ export function Conf({
   exportCSV,
   importData,
   exportData,
+}: Pick<AppData, 'wealth' | 'cfg' | 'setCfg' | 'pos' | 'setPos' | 'sold' | 'setSold' | 'income' | 'qual' | 'setQual'> & {
+  onReset: () => void;
+  exportCSV: () => void;
+  importData: () => void;
+  exportData: () => void;
 }) {
   const [confTab, setConfTab] = useState("config");
-  const [fxStatus, setFxStatus] = useState(null);
+  const [fxStatus, setFxStatus] = useState<StatusMsg | null>(null);
   const updateFxFromEcb = async () => {
     setFxStatus({ loading: true, text: "A obter taxa do BCE…" });
     try {
       const { date, rates } = await fetchEcbRates();
       const usd = Math.round(rates.USD * 10000) / 10000;
-      const next = { fxEurUsd: usd, fxEurUsdAsOf: date };
+      const next: Partial<Config> = { fxEurUsd: usd, fxEurUsdAsOf: date };
       // Daily history used by the Tax page: fill everything from the first
       // transaction (or the last stored day) up to today with ECB reference rates.
       const old = cfg?.fxHistory && typeof cfg.fxHistory.rates === "object" ? cfg.fxHistory : null;
@@ -56,10 +62,10 @@ export function Conf({
         text: `Actualizado: ${usd.toFixed(4)} (BCE, ${date}) · histórico ${days[0]} → ${days[days.length - 1]} (${Object.keys(hist).length} dias novos)`,
       });
     } catch (error) {
-      setFxStatus({ error: true, text: error.message });
+      setFxStatus({ error: true, text: errMessage(error) });
     }
   };
-  const [benchStatus, setBenchStatus] = useState(null);
+  const [benchStatus, setBenchStatus] = useState<StatusMsg | null>(null);
   const updateBenchmarks = async () => {
     const key = readPriceKey("alphavantage");
     if (!key) {
@@ -78,10 +84,10 @@ export function Conf({
       }));
       setBenchStatus({ text: "Actualizado com dados até " + next.asOf + "." });
     } catch (error) {
-      setBenchStatus({ error: true, text: error.message });
+      setBenchStatus({ error: true, text: errMessage(error) });
     }
   };
-  const tabBtn = (id, label) => (
+  const tabBtn = (id: string, label: string) => (
     <button key={id} className={"fb" + (confTab === id ? " on" : "")} onClick={() => setConfTab(id)}>
       {label}
     </button>
@@ -182,7 +188,7 @@ export function Conf({
                       <button
                         className="btn-secondary ml-0"
                         style={{ fontSize: 12, padding: "4px 8px" }}
-                        disabled={fxStatus && fxStatus.loading}
+                        disabled={!!fxStatus?.loading}
                         onClick={updateFxFromEcb}
                         title="Taxa de referência do Banco Central Europeu"
                       >
@@ -207,7 +213,7 @@ export function Conf({
                             e.target.value = (cfg?.fxEurUsd || 1.08).toFixed(4);
                           }
                         }}
-                        onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                       />
                       <span className="text-xs text-[var(--muted)]">USD/€</span>
                     </div>
@@ -249,10 +255,10 @@ export function Conf({
                           if (!isNaN(v) && v > 0) {
                             setCfg((c) => ({ ...c, portfolioGoal: v }));
                           } else {
-                            e.target.value = cfg?.portfolioGoal || 100000;
+                            e.target.value = String(cfg?.portfolioGoal || 100000);
                           }
                         }}
-                        onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                       />
                       <span className="text-xs text-[var(--muted)]">€</span>
                     </div>
@@ -295,7 +301,7 @@ export function Conf({
                         if (v) setCfg((c) => ({ ...c, portfolioOwner: v }));
                         else e.target.value = cfg?.portfolioOwner || "Eu";
                       }}
-                      onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                     />
                   </div>
                   <div
@@ -336,7 +342,7 @@ export function Conf({
                             e.target.value = ((cfg?.taxRate || 0.28) * 100).toFixed(1);
                           }
                         }}
-                        onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                       />
                       <span className="text-xs text-[var(--muted)]">%</span>
                     </div>
@@ -439,7 +445,7 @@ export function Conf({
                     <button
                       className="btn-secondary ml-0"
                       style={{ fontSize: 12, padding: "4px 8px" }}
-                      disabled={benchStatus && benchStatus.loading}
+                      disabled={!!benchStatus?.loading}
                       onClick={updateBenchmarks}
                       title="Retorno total anual do SPY (S&P 500) e URTH (MSCI World) — 2 pedidos ao Alpha Vantage"
                     >
@@ -464,7 +470,7 @@ export function Conf({
               <Shdr title="Sistema de Pontuação" hint="103 pts" />
               <div className="flex flex-col gap-4">
                 {(() => {
-                  function ST(title, rows) {
+                  function ST(title: string, rows: [string, number, string, string][]) {
                     const maxPts = Math.max(...rows.map((r) => r[1]));
                     return (
                       <div key={title} data-tiers={rows.length}>
@@ -532,9 +538,9 @@ export function Conf({
                     );
                   }
                   // Most tiers first, so metrics with a similar number of rows share a grid row.
-                  const byTiers = (...items) =>
+                  const byTiers = (...items: ReactElement<{ "data-tiers": number }>[]) =>
                     items
-                      .map((el, i) => [el, i])
+                      .map((el, i) => [el, i] as const)
                       .sort((a, b) => b[0].props["data-tiers"] - a[0].props["data-tiers"] || a[1] - b[1])
                       .map((x) => x[0]);
                   return [

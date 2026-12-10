@@ -1,17 +1,17 @@
-// @ts-nocheck
+import type { Config, Position, SetState } from '../types';
 import { useState } from 'react';
 import { Shdr } from '../components/ui';
 import { calcHoldingYears } from '../lib/constants';
 import { currencySymbol, fn, fp, getAv, getSoldDivTotal, getSoldSummary } from '../lib/fifo';
 
-export function SoldPage({ sold, setSold, cfg }) {
+export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<Position[]>; cfg: Config }) {
   const SOLD = sold || [];
   const [soldFlt, setSoldFlt] = useState("TODAS");
   const fx = cfg?.fxEurUsd || 1.1; // 1 EUR = fx USD
-  const toEur = (p, val) => (p.cat === "USD" ? val / fx : val);
+  const toEur = (p: Position, val: number) => (p.cat === "USD" ? val / fx : val);
   // Delegate to shared top-level utility
-  const holdingYears = (entry, exit) => calcHoldingYears(entry, exit);
-  const isEtf = (p) => p.cat === "ETF" || (p.sec && p.sec.startsWith("ETF"));
+  const holdingYears = (entry: string | null | undefined, exit: string | null | undefined) => calcHoldingYears(entry, exit);
+  const isEtf = (p: Position) => p.cat === "ETF" || (p.sec && p.sec.startsWith("ETF"));
   const soldAll = SOLD.filter(
     (p) => soldFlt === "TODAS" || (soldFlt === "Acções" && !isEtf(p)) || (soldFlt === "ETFs" && isEtf(p)),
   );
@@ -32,8 +32,8 @@ export function SoldPage({ sold, setSold, cfg }) {
   const totPl = totReal - totCost;
   const totTotal = totPl + totDiv;
   // read-only display helpers (editing happens in Config → 📁 Holdings - Sold)
-  const noteTxt = (t, p) => <span className="text-[10px] text-[var(--muted)]">{p.note || "—"}</span>;
-  const divIn = (t, p) => {
+  const noteTxt = (_t: string, p: Position) => <span className="text-[10px] text-[var(--muted)]">{p.note || "—"}</span>;
+  const divIn = (_t: string, p: Position) => {
     // Non-distributive: EUR ETF with 0 div
     if (p && p.cat === "EUR" && (p.div || 0) === 0)
       return <span style={{ color: "var(--muted)", fontSize: 13 }}>-</span>;
@@ -61,12 +61,12 @@ export function SoldPage({ sold, setSold, cfg }) {
       </div>
       <Shdr title="Posições Fechadas" />
       {(() => {
-        const byYear = closedWithData.reduce((a, p) => {
+        const byYear = closedWithData.reduce<Record<string, Position[]>>((a, p) => {
           const exitDate = getSoldSummary(p).exitDate;
           const y = exitDate ? exitDate.slice(0, 4) : "—";
           return { ...a, [y]: [...(a[y] || []), p] };
         }, {});
-        const years = Object.keys(byYear).sort((a, b) => b - a);
+        const years = Object.keys(byYear).sort((a, b) => Number(b) - Number(a));
         const headers = [
           "Ticker",
           "Qtd",
@@ -81,7 +81,7 @@ export function SoldPage({ sold, setSold, cfg }) {
           "P&L%",
           "Total%",
         ];
-        const renderRow = (p) => {
+        const renderRow = (p: Position) => {
           const sym = currencySymbol(p.cat);
           const summary = getSoldSummary(p);
           const av = summary.quantity > 0 ? summary.costBasis / summary.quantity : getAv(p);
