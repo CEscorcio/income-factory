@@ -131,9 +131,9 @@ export function GroupSection({
   income: IncomeMap | null | undefined;
   DISP_YEARS: number[];
   GROWTH: number;
-  sortField?: string | null;
+  sortField?: string | number | null;
   sortDir?: 'asc' | 'desc';
-  sortVal?: ((p: Position, field: string) => number | string) | null;
+  sortVal?: ((p: Position, field: string | number) => number | string) | null;
 }) {
   const sortedGrp = useMemo(() => {
     if (!sortField || !sortVal) return grp;
