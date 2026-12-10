@@ -1,4 +1,3 @@
-import type { QualityItem } from '../types';
 
 // Threshold/color lookup + cell renderer for dividend-growth-rate table cells
 // (Quality Score table). Hoisted to top level — was previously defined inside
@@ -17,7 +16,13 @@ export function gcDivGrowth(v: number | null | undefined, thr: { min: number; bg
   for (const t of thr) if (v >= t.min) return { bg: t.bg, fg: t.fg };
   return { bg: "", fg: "" };
 }
-export function DgCell({ q, field }: { q: QualityItem; field: 'g1' | 'g3' | 'g5' | 'g10' }) {
+export function DgCell({
+  q,
+  field,
+}: {
+  q: Partial<Record<'g1' | 'g3' | 'g5' | 'g10', number | null>>;
+  field: 'g1' | 'g3' | 'g5' | 'g10';
+}) {
   const v = q[field];
   const { bg, fg } = gcDivGrowth(v, DIVGR_THR);
   return (
