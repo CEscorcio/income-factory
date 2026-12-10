@@ -1,4 +1,16 @@
-// @ts-nocheck
+import type { CSSProperties } from 'react';
+import type { AppData, Config, Position, SetState, Transaction } from '../types';
+import { errMessage } from '../lib/utils';
+
+// New transaction being typed (numbers stay text until saved).
+interface DraftTx {
+  date: string;
+  type: 'buy' | 'sell';
+  n: string;
+  price: string;
+  fee: string;
+  broker: string;
+}
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { StaleDot } from '../components/StaleDot';
 import { BrokerSelect, brokerListOf } from '../components/brokers';
@@ -11,7 +23,7 @@ import { validateTransactionHistory } from '../lib/validation';
 import { Income } from './IncomeTab';
 
  /* == INCOME == */
-export function AllTransactions({ pos, sold, cfg }) {
+export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold' | 'cfg'>) {
   const fx = cfg?.fxEurUsd || 1.08;
   const [sf, setSf] = useState("date");
   const [sd, setSd] = useState("desc");
@@ -37,7 +49,7 @@ export function AllTransactions({ pos, sold, cfg }) {
       // they're a realized/completed event by definition.
       const fifo = fifoEngine(txs);
       return txs.map((tx) => {
-        let status;
+        let status: 'closed' | 'partial' | 'active';
         if (tx.type === "sell") status = "closed";
         else {
           const lot = fifo.lots.find((l) => l.date === tx.date && Math.abs(l.n - tx.n) < 0.0001);
@@ -67,7 +79,7 @@ export function AllTransactions({ pos, sold, cfg }) {
   );
   const hasNoBroker = useMemo(() => rows.some((r) => !r.broker), [rows]);
   const years = useMemo(
-    () => [...new Set(rows.map((r) => r.date?.slice(0, 4)).filter(Boolean))].sort((a, b) => b - a),
+    () => [...new Set(rows.map((r) => r.date?.slice(0, 4)).filter(Boolean))].sort((a, b) => Number(b) - Number(a)),
     [rows],
   );
   const filtered = useMemo(() => {
@@ -113,7 +125,7 @@ export function AllTransactions({ pos, sold, cfg }) {
   const totalSells = filtered
     .filter((r) => r.type === "sell")
     .reduce((s, r) => s + (r.isUSD ? r.total / fx : r.total), 0);
-  const thS = {
+  const thS: CSSProperties = {
     padding: "8px 10px",
     textAlign: "left",
     fontSize: 12,
@@ -126,9 +138,9 @@ export function AllTransactions({ pos, sold, cfg }) {
     userSelect: "none",
     whiteSpace: "nowrap",
   };
-  const thR = { ...thS, textAlign: "right" };
-  const col = (f) => (sf === f ? (sd === "asc" ? "▲" : "▼") : "");
-  const sort = (f) => () => {
+  const thR: CSSProperties = { ...thS, textAlign: "right" };
+  const col = (f: string) => (sf === f ? (sd === "asc" ? "▲" : "▼") : "");
+  const sort = (f: string) => () => {
     if (sf === f) setSd((d) => (d === "asc" ? "desc" : "asc"));
     else {
       setSf(f);
@@ -490,9 +502,18 @@ export function AllTransactions({ pos, sold, cfg }) {
     </div>
   );
 }
-export function TransactionsPage({ cfg, pos, setPos, sold, setSold, income, qual, setQual }) {
+export function TransactionsPage({
+  cfg,
+  pos,
+  setPos,
+  sold,
+  setSold,
+  income,
+  qual,
+  setQual,
+}: Pick<AppData, 'cfg' | 'pos' | 'setPos' | 'sold' | 'setSold' | 'income' | 'qual' | 'setQual'>) {
   const [txTab, setTxTab] = useState("alltx");
-  const tabBtn = (id, label) => (
+  const tabBtn = (id: string, label: string) => (
     <button key={id} className={"fb" + (txTab === id ? " on" : "")} onClick={() => setTxTab(id)}>
       {label}
     </button>
@@ -521,12 +542,12 @@ export function TransactionsPage({ cfg, pos, setPos, sold, setSold, income, qual
     </div>
   );
 }
-export function SoldTxEdit({ sold, setSold, cfg }) {
+export function SoldTxEdit({ sold, setSold, cfg }: Pick<AppData, 'sold' | 'setSold' | 'cfg'>) {
   const [flt, setFlt] = useState("TODAS");
   const [yrFlt, setYrFlt] = useState("TODOS");
   const [sf, setSf] = useState("exit");
   const [sd, setSd] = useState("desc");
-  const sts = (f) => {
+  const sts = (f: string) => {
     if (sf === f) setSd((d) => (d === "asc" ? "desc" : "asc"));
     else {
       setSf(f);
@@ -537,13 +558,13 @@ export function SoldTxEdit({ sold, setSold, cfg }) {
   // setSold adapter — TxAccordion calls setPos(prev=>...) updating by id/t
   // We need to bridge that to setSold
   const setSoldPos = useCallback(
-    (updater) => {
-      setSold((prev) => updater(prev));
+    (updater: Position[] | ((prev: Position[]) => Position[])) => {
+      setSold((prev) => (typeof updater === "function" ? updater(prev) : updater));
     },
     [setSold],
   );
   const SOLD = sold || [];
-  const getExitYear = (p) => {
+  const getExitYear = (p: Position) => {
     const d =
       p.exit ||
       (p.transactions || [])
@@ -555,7 +576,7 @@ export function SoldTxEdit({ sold, setSold, cfg }) {
     return d ? d.slice(0, 4) : null;
   };
   const exitYears = useMemo(() => {
-    const ys = new Set();
+    const ys = new Set<string>();
     SOLD.forEach((p) => {
       const y = getExitYear(p);
       if (y) ys.add(y);
@@ -583,7 +604,7 @@ export function SoldTxEdit({ sold, setSold, cfg }) {
           return sd === "asc" ? va.localeCompare(vb) : vb.localeCompare(va);
         }
         if (sf === "exit") {
-          const getExit = (p) =>
+          const getExit = (p: Position) =>
             p.exit ||
             (p.transactions || [])
               .filter((t) => t.type === "sell")
@@ -654,9 +675,19 @@ export function SoldTxEdit({ sold, setSold, cfg }) {
     </div>
   );
 }
-export function TxAccordion({ p, setPos, cfg, isSold }) {
+export function TxAccordion({
+  p,
+  setPos,
+  cfg,
+  isSold,
+}: {
+  p: Position;
+  setPos: SetState<Position[]>;
+  cfg: Config;
+  isSold?: boolean;
+}) {
   const [open, setOpen] = useState(false);
-  const [draftTx, setDraftTx] = useState(null);
+  const [draftTx, setDraftTx] = useState<DraftTx | null>(null);
   const [txError, setTxError] = useState("");
   const sym = currencySymbol(p.cat);
   const pid = p.id || p.t;
@@ -711,7 +742,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
       .slice()
       .reverse();
   }, [txsSorted, sells, hasTx]);
-  const setAllBrokers = (broker) => {
+  const setAllBrokers = (broker: string) => {
     if (!broker || !transactions.length) return;
     const changing = transactions.filter((tx) => tx.broker && tx.broker !== broker).length;
     if (
@@ -746,19 +777,19 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
       broker: "",
     });
   };
-  const commitTxEdit = (idx, field, value, input) => {
-    let parsed = value;
+  const commitTxEdit = (idx: number, field: keyof Transaction, value: string, input: { value: string }) => {
+    let parsed: string | number = value;
     if (["n", "price", "fee"].includes(field)) {
       try {
         parsed = parseMarketNumber(value, field);
       } catch (error) {
-        setTxError(error.message);
+        setTxError(errMessage(error));
         input.value = String(transactions[idx]?.[field] ?? 0);
         return;
       }
     }
     const txs = [...transactions];
-    txs[idx] = { ...txs[idx], [field]: parsed };
+    txs[idx] = { ...txs[idx], [field]: parsed } as Transaction;
     if (field === "broker" && !parsed) delete txs[idx].broker;
     const error = validateTransactionHistory(txs);
     if (error) {
@@ -770,8 +801,9 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
     setPos((prev) => prev.map((x) => ((x.id || x.t) === pid ? { ...x, transactions: txs } : x)));
   };
   const saveDraftTx = () => {
+    if (!draftTx) return;
     try {
-      const candidate = {
+      const candidate: Transaction = {
         date: draftTx.date,
         type: draftTx.type,
         n: parseMarketNumber(draftTx.n, "Quantidade"),
@@ -792,10 +824,10 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
       setDraftTx(null);
       setTxError("");
     } catch (error) {
-      setTxError(error.message);
+      setTxError(errMessage(error));
     }
   };
-  const delTx = (idx) => {
+  const delTx = (idx: number) => {
     if (!window.confirm("Apagar esta transacção?")) return;
     const txs = [...transactions];
     txs.splice(idx, 1);
@@ -843,7 +875,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
   // P.Actual (cv) input. Defined once and called from both rows below,
   // instead of writing the same isSold ternary out twice (which is exactly
   // what caused the earlier regression: one copy got fixed, the other didn't).
-  const priceOrExitCell = (exitDateFallback) => (
+  const priceOrExitCell = (exitDateFallback?: string) => (
     <td
       style={
         isSold
@@ -917,12 +949,12 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                   className="ed"
                   type="date"
                   value={draftTx.date}
-                  onChange={(e) => setDraftTx({ ...draftTx, date: e.target.value })}
+                  onChange={(e) => setDraftTx({ ...draftTx!, date: e.target.value })}
                   style={{ width: 130 }}
                 />
                 <select
                   value={draftTx.type}
-                  onChange={(e) => setDraftTx({ ...draftTx, type: e.target.value })}
+                  onChange={(e) => setDraftTx({ ...draftTx!, type: e.target.value as DraftTx['type'] })}
                   style={{ background: "var(--s2)", color: "var(--text)", padding: 4 }}
                 >
                   <option value="buy">BUY</option>
@@ -935,7 +967,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                   step="any"
                   placeholder="Qtd"
                   value={draftTx.n}
-                  onChange={(e) => setDraftTx({ ...draftTx, n: e.target.value })}
+                  onChange={(e) => setDraftTx({ ...draftTx!, n: e.target.value })}
                   style={{ width: 76 }}
                 />
                 <input
@@ -945,7 +977,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                   step="any"
                   placeholder="Preço"
                   value={draftTx.price}
-                  onChange={(e) => setDraftTx({ ...draftTx, price: e.target.value })}
+                  onChange={(e) => setDraftTx({ ...draftTx!, price: e.target.value })}
                   style={{ width: 88 }}
                 />
                 <input
@@ -955,7 +987,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                   step="any"
                   placeholder="Fee"
                   value={draftTx.fee}
-                  onChange={(e) => setDraftTx({ ...draftTx, fee: e.target.value })}
+                  onChange={(e) => setDraftTx({ ...draftTx!, fee: e.target.value })}
                   style={{ width: 76 }}
                 />
                 <BrokerSelect
@@ -1053,7 +1085,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {displayRows.map((tx, i) => {
+                  {displayRows.map((tx) => {
                     const isBuy = tx.type === "buy";
                     return (
                       <tr
@@ -1235,12 +1267,12 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                     className="ed"
                     type="date"
                     value={draftTx.date}
-                    onChange={(e) => setDraftTx({ ...draftTx, date: e.target.value })}
+                    onChange={(e) => setDraftTx({ ...draftTx!, date: e.target.value })}
                     style={{ width: 130 }}
                   />
                   <select
                     value={draftTx.type}
-                    onChange={(e) => setDraftTx({ ...draftTx, type: e.target.value })}
+                    onChange={(e) => setDraftTx({ ...draftTx!, type: e.target.value as DraftTx['type'] })}
                     style={{ background: "var(--s2)", color: "var(--text)", padding: 4 }}
                   >
                     <option value="buy">BUY</option>
@@ -1253,7 +1285,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                     step="any"
                     placeholder="Qtd"
                     value={draftTx.n}
-                    onChange={(e) => setDraftTx({ ...draftTx, n: e.target.value })}
+                    onChange={(e) => setDraftTx({ ...draftTx!, n: e.target.value })}
                     style={{ width: 76 }}
                   />
                   <input
@@ -1263,7 +1295,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                     step="any"
                     placeholder="Preço"
                     value={draftTx.price}
-                    onChange={(e) => setDraftTx({ ...draftTx, price: e.target.value })}
+                    onChange={(e) => setDraftTx({ ...draftTx!, price: e.target.value })}
                     style={{ width: 88 }}
                   />
                   <input
@@ -1273,7 +1305,7 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
                     step="any"
                     placeholder="Fee"
                     value={draftTx.fee}
-                    onChange={(e) => setDraftTx({ ...draftTx, fee: e.target.value })}
+                    onChange={(e) => setDraftTx({ ...draftTx!, fee: e.target.value })}
                     style={{ width: 76 }}
                   />
                   <BrokerSelect
@@ -1358,11 +1390,11 @@ export function TxAccordion({ p, setPos, cfg, isSold }) {
     </>
   );
 }
-export function HoldingsEdit({ pos, setPos, cfg, qual }) {
+export function HoldingsEdit({ pos, setPos, cfg }: Pick<AppData, 'pos' | 'setPos' | 'cfg'> & { qual?: AppData['qual'] }) {
   const [hsf, setHsf] = useState("name");
   const [hsd, setHsd] = useState("asc");
   const [hFlt, setHFlt] = useState("TODAS");
-  const hts = (f) => {
+  const hts = (f: string) => {
     if (hsf === f) setHsd((d) => (d === "asc" ? "desc" : "asc"));
     else {
       setHsf(f);
