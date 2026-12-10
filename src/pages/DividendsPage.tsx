@@ -1,4 +1,5 @@
-// @ts-nocheck
+import type { CSSProperties } from 'react';
+import type { AppData, Position } from '../types';
 import { useState, useMemo } from 'react';
 import { BarChart } from '../components/BarChart';
 import { DividendDatesButton } from '../components/DividendDatesButton';
@@ -13,10 +14,18 @@ import { CHART_PALETTE, buildDividendCalendarData, buildQualMap, getIncome, getI
 import { whtRateForCountry } from '../lib/tax';
 import { IncomeRecovery } from './HoldingsPage';
 
-export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) {
+export function DividendosPage({
+  pos,
+  income,
+  qual,
+  sold,
+  cfg,
+  setCfg,
+  teses,
+}: Pick<AppData, 'pos' | 'income' | 'qual' | 'sold' | 'cfg' | 'setCfg' | 'teses'>) {
   const [incTab, setIncTab] = useState("posicoes");
-  const [incSortField, setIncSortField] = useState("total");
-  const [incSortDir, setIncSortDir] = useState("desc");
+  const [incSortField, setIncSortField] = useState<string | number>("total");
+  const [incSortDir, setIncSortDir] = useState<'asc' | 'desc'>("desc");
   // Per-ticker annual income (2025 = current year)
   // ── Qualidade state (moved from Qual page) ─────────────────────────────
   const qualMap = useMemo(() => buildQualMap(qual), [qual]);
@@ -27,8 +36,8 @@ export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) 
   // "Todas": active positions plus sold tickers no longer held, in one table.
   const allWithDiv = useMemo(() => {
     const held = new Set(stocks.map((p) => p.t));
-    const closed = [];
-    const seen = new Set();
+    const closed: Position[] = [];
+    const seen = new Set<string>();
     (sold || []).forEach((p) => {
       if (held.has(p.t) || seen.has(p.t)) return;
       if (!(getIncome(income, p.t) > 0)) return;
@@ -57,7 +66,7 @@ export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) 
       .slice(0, 25);
   }, [stocks, qualMap]);
   // Colour palette for donut
-  const [hov, setHov] = useState(null);
+  const [hov, setHov] = useState<string | null>(null);
   // Uses shared top-level svgArc utility
   /* Grand totals for the inception card — using divByYear for sold positions */
   const { grandTotalUSD, grandTotalEUR } = useMemo(() => {
@@ -83,14 +92,14 @@ export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) 
   }, [stocksUSD_div, stocksEUR_div, income, sold]);
   /* Sold positions split by currency for the dividend table */
   const soldWithDivUSD = useMemo(
-    () => (sold || []).filter((p) => p.cat === "USD" && (p.divByYear || p.div > 0)),
+    () => (sold || []).filter((p) => p.cat === "USD" && (p.divByYear || (p.div || 0) > 0)),
     [sold],
   );
   const soldWithDivEUR = useMemo(
-    () => (sold || []).filter((p) => p.cat !== "USD" && (p.divByYear || p.div > 0)),
+    () => (sold || []).filter((p) => p.cat !== "USD" && (p.divByYear || (p.div || 0) > 0)),
     [sold],
   );
-  const getSoldDivByYear_dp = (p, y) => (p.divByYear && p.divByYear[y]) || 0;
+  const getSoldDivByYear_dp = (p: Position, y: number | string) => (p.divByYear && p.divByYear[y]) || 0;
   // Years to show as columns — derived from years that actually have dividend
   // data (income for active positions, divByYear for sold ones), not from the
   // earliest buy transaction. A position bought in 2022 but first paying a
@@ -137,7 +146,7 @@ export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) 
         /* ── Top cards: Total Dividends · Avg Yield · Div CAGR 1Y / 3Y / 5Y ── */
         (() => {
           const divStocks2 = stocks.filter(
-            (p) => getQual(qualMap, p.t)?.dy > 0 && p.n > 0 && p.cv > 0 && getAv(p) > 0,
+            (p) => (getQual(qualMap, p.t)?.dy ?? 0) > 0 && p.n > 0 && p.cv > 0 && getAv(p) > 0,
           );
           const totDiv2 = divStocks2.reduce((s, p) => s + (getQual(qualMap, p.t)?.dy || 0) * p.cv * p.n, 0);
           const totVal2 = divStocks2.reduce((s, p) => s + p.cv * p.n, 0);
@@ -148,7 +157,7 @@ export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) 
            so each position loses max(WHT, PT rate) of its dividend. Same WHT source as Fiscalidade. */
           const ptRate = cfg?.taxRate ?? 0.28;
           const posCountry = cfg?.posCountry || {};
-          const effRate = (p) =>
+          const effRate = (p: Position) =>
             Math.max(
               ptRate,
               whtRateForCountry(cfg, p.country || posCountry[p.t] || posCountry[normTicker(p.t)] || "🌐"),
@@ -163,10 +172,10 @@ export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) 
           const sBy2 = buildSoldByYear(sold || []);
           const tU2 = mkTotals(stocksUSD_div, income);
           const tE2 = mkTotals(stocksEUR_div, income);
-          const addS2 = (t, sb) => Object.fromEntries(YEARS.map((y) => [y, (t[y] || 0) + (sb[y] || 0)]));
+          const addS2 = (t: Record<string, number>, sb: Record<string, number>) => Object.fromEntries(YEARS.map((y) => [y, (t[y] || 0) + (sb[y] || 0)]));
           const tUf2 = addS2(tU2, sBy2.USD);
           const tEf2 = addS2(tE2, sBy2.EUR);
-          const totByY = (y) => (tUf2[y] || 0) + (tEf2[y] || 0);
+          const totByY = (y: string | number) => (tUf2[y] || 0) + (tEf2[y] || 0);
           /* use last COMPLETED year as baseline — skip current year if <80% of prev */
           const prevYearTotal = totByY(String(CUR_YEAR - 1));
           const curYearTotal = totByY(String(CUR_YEAR));
@@ -242,11 +251,13 @@ export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) 
                   </div>,
                 ]}
               />
-              {[
-                ["1Y", cagr1, prev1Y],
-                ["3Y", cagr3, prev3Yr],
-                ["5Y", cagr5, prev5Yr],
-              ].map(([k, v, base]) => (
+              {(
+                [
+                  ["1Y", cagr1, prev1Y],
+                  ["3Y", cagr3, prev3Yr],
+                  ["5Y", cagr5, prev5Yr],
+                ] as const
+              ).map(([k, v, base]) => (
                 <Kpi
                   key={k}
                   label={k + " Div CAGR"}
@@ -272,7 +283,7 @@ export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) 
           const tE = mkTotals(stocksEUR_div, income);
           // Add SOLD dividends per year using shared buildSoldByYear
           const sBy = buildSoldByYear(sold);
-          const addSold = (tot, soldByYear) =>
+          const addSold = (tot: Record<string, number>, soldByYear: Record<string, number>) =>
             Object.fromEntries(YEARS.map((y) => [y, (tot[y] || 0) + (soldByYear[y] || 0)]));
           const tUf = {
             ...addSold(tU, sBy.USD),
@@ -387,7 +398,7 @@ export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) 
                     fontWeight={700}
                     fill="var(--blue)"
                   >
-                    {hov ? (items.find((x) => x.t === hov)?.yld * 100 || 0).toFixed(1) + "%" : "por Ticker"}
+                    {hov ? ((items.find((x) => x.t === hov)?.yld ?? 0) * 100 || 0).toFixed(1) + "%" : "por Ticker"}
                   </text>
                 </svg>
                 <div className="donut-legend">
@@ -449,15 +460,15 @@ export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) 
             const all = incTab === "todas";
             const grpUSD = all ? allUSD_div : stocksUSD_div,
               grpEUR = all ? allEUR_div : stocksEUR_div;
-            const sortVal = (p, field) => {
+            const sortVal = (p: Position, field: string | number): number | string => {
               if (field === "ticker") return p.t;
               if (field === "est") return positionEstAnnual(p, qualMap) || 0;
               if (field === "estNext") return (positionEstAnnual(p, qualMap) || 0) * GROWTH;
               if (field === "total") return getIncome(income, p.t);
               return getIncomeYear(income, p.t, field); // field is a year number
             };
-            const sortIcon = (field) => (incSortField === field ? (incSortDir === "desc" ? " ↓" : " ↑") : "");
-            const thSort = (field, label, extraStyle) => (
+            const sortIcon = (field: string | number) => (incSortField === field ? (incSortDir === "desc" ? " ↓" : " ↑") : "");
+            const thSort = (field: string | number, label: string | number, extraStyle?: CSSProperties) => (
               <th
                 key={field}
                 style={{ cursor: "pointer", userSelect: "none", ...extraStyle }}
@@ -727,21 +738,21 @@ export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) 
         /* ── Row 3b: Dividendos de Posições Vendidas (por ano) ── */
         incTab === "fechadas" &&
           (() => {
-            const soldWithDiv = (sold || []).filter((p) => p.div > 0);
+            const soldWithDiv = (sold || []).filter((p) => (p.div || 0) > 0);
             if (soldWithDiv.length === 0) return null;
-            const byYear = soldWithDiv.reduce((a, p) => {
+            const byYear = soldWithDiv.reduce<Record<string, { USD: number; EUR: number; items: Position[] }>>((a, p) => {
               const y = p.exit ? p.exit.slice(0, 4) : "—";
               const prev = a[y] || { USD: 0, EUR: 0, items: [] };
               return {
                 ...a,
                 [y]: {
-                  USD: prev.USD + (p.cat === "USD" ? p.div : 0),
-                  EUR: prev.EUR + (p.cat !== "USD" ? p.div : 0),
+                  USD: prev.USD + (p.cat === "USD" ? p.div || 0 : 0),
+                  EUR: prev.EUR + (p.cat !== "USD" ? p.div || 0 : 0),
                   items: [...prev.items, p],
                 },
               };
             }, {});
-            const years = Object.keys(byYear).sort((a, b) => b - a);
+            const years = Object.keys(byYear).sort((a, b) => Number(b) - Number(a));
             return (
               <div className="card my-4">
                 <Shdr title="Dividendos de Posições Vendidas" />
@@ -1009,10 +1020,10 @@ export function DividendosPage({ pos, income, qual, sold, cfg, setCfg, teses }) 
                 {
                   // Footer: when the data behind the calendar was last refreshed (prices and payment dates).
                   (() => {
-                    const pad = (n) => String(n).padStart(2, "0");
-                    const dt = (iso) => {
+                    const pad = (n: number) => String(n).padStart(2, "0");
+                    const dt = (iso: string) => {
                       const d = new Date(iso);
-                      return isNaN(d)
+                      return isNaN(d.getTime())
                         ? null
                         : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}` +
                             (String(iso).length > 10 ? ` ${pad(d.getHours())}:${pad(d.getMinutes())}` : "");
