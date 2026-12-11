@@ -2,3 +2,7 @@
 income-factory_*.json
 income-factory.json
 income-factory-backup_*.json
+
+# Build
+node_modules/
+dist/

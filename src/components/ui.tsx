@@ -1,0 +1,231 @@
+import { useState, memo, createContext, useContext, createElement } from 'react';
+import type { CSSProperties, KeyboardEvent, ReactNode, SyntheticEvent } from 'react';
+
+// Context providing the "open stock detail modal" function to any ticker
+// display anywhere in the tree, without prop-drilling setSelectedTicker
+// through every intermediate page/table component. Default no-op so any
+// ticker rendered outside the provider (shouldn't happen) fails silently
+// instead of throwing.
+export const TickerCtx = createContext<(t: string) => void>(() => {});
+// ── Stock Detail Modal ──────────────────────────────────────────────────
+// Click-to-inspect modal on any ticker. Consolidates position, P&L, income,
+// quality, fundamentals and tax data already held in app state into one view.
+export function TickerLink({
+  t,
+  className,
+  style,
+  children,
+}: {
+  t: string;
+  className?: string;
+  style?: CSSProperties;
+  children?: ReactNode;
+}) {
+  const openTicker = useContext(TickerCtx);
+  return (
+    <span
+      className={className}
+      style={{
+        cursor: "pointer",
+        textDecoration: "underline",
+        textDecorationStyle: "dotted",
+        textDecorationColor: "var(--muted)",
+        ...style,
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        openTicker(t);
+      }}
+    >
+      {children != null ? children : t}
+    </span>
+  );
+}
+export function SectionHead(label: ReactNode) {
+  return (
+    <div
+      data-kind="sec"
+      style={{
+        fontSize: 11,
+        fontWeight: 700,
+        letterSpacing: ".08em",
+        textTransform: "uppercase",
+        color: "var(--muted)",
+        borderBottom: "1px solid var(--border)",
+        paddingBottom: 4,
+        marginBottom: 8,
+        marginTop: 14,
+      }}
+    >
+      {label}
+    </div>
+  );
+}
+// Shared small uppercase stat label (e.g. "PADI", "Quality Score", "Avg Score")
+// — was hand-styled ~24 times with slightly different fontSize/letterSpacing/
+// marginBottom depending on who wrote that bit of code. tag defaults to 'div'
+// since most callers were block-level; pass tag:'span' for inline contexts.
+export interface MicroLabelOpts {
+  tag?: string;
+  size?: number;
+  weight?: number;
+  spacing?: string;
+  mb?: number;
+}
+export function MicroLabel(text: ReactNode, opts?: MicroLabelOpts) {
+  const o: MicroLabelOpts = opts || {};
+  return createElement(
+    o.tag || "div",
+    {
+      style: {
+        fontSize: o.size || 10,
+        fontWeight: o.weight != null ? o.weight : 700,
+        letterSpacing: o.spacing || ".06em",
+        textTransform: "uppercase",
+        color: "var(--muted)",
+        marginBottom: o.mb != null ? o.mb : 0,
+      },
+    },
+    text,
+  );
+}
+// Error boundaries: a render error in one page (or the stock modal) shows a
+// recoverable message instead of unmounting the whole app. The data in
+// localStorage is untouched, so the user can still export it.
+// Makes a non-button element (sortable <th>, clickable row) usable from the keyboard.
+export function pressable<E extends object = object>(onPress: (e: SyntheticEvent) => void, extra?: E) {
+  return {
+    ...extra,
+    onClick: onPress,
+    role: "button",
+    tabIndex: 0,
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onPress(e);
+      }
+    },
+  };
+}
+export function errorText(error: unknown): string {
+  return String((error && (error as { message?: string }).message) || error || "Erro desconhecido");
+}
+/* ── Reusable info tooltip: hover/tap a small (i) icon to reveal text ── */
+export const InfoTooltip = memo(function InfoTooltip({ text, side = "right" }: { text: ReactNode; side?: 'left' | 'right' }) {
+  const [show, setShow] = useState(false);
+  return (
+    <span
+      style={{ position: "relative", display: "inline-flex", alignItems: "center", cursor: "help" }}
+      onMouseEnter={() => setShow(true)}
+      onMouseLeave={() => setShow(false)}
+      onClick={(e) => {
+        e.stopPropagation();
+        setShow((s) => !s);
+      }}
+    >
+      <span
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 14,
+          height: 14,
+          borderRadius: "50%",
+          border: "1px solid var(--muted)",
+          fontSize: 11,
+          color: "var(--muted)",
+          fontWeight: 700,
+          lineHeight: 1,
+        }}
+      >
+        i
+      </span>
+      {show && (
+        <div
+          style={{
+            position: "absolute",
+            [side === "right" ? "left" : "right"]: "18px",
+            top: "50%",
+            transform: "translateY(-50%)",
+            background: "#1c1c1f",
+            border: "1px solid var(--border)",
+            borderRadius: 6,
+            padding: "8px 10px",
+            fontSize: 12,
+            color: "var(--text)",
+            lineHeight: 1.4,
+            width: 180,
+            zIndex: 50,
+            boxShadow: "0 8px 24px rgba(0,0,0,.5)",
+            textAlign: "left",
+            fontWeight: 400,
+            letterSpacing: "normal",
+            textTransform: "none",
+          }}
+        >
+          {text}
+        </div>
+      )}
+    </span>
+  );
+});
+export const Kpi = memo(function Kpi({ label, value, accent, sub }: { label: ReactNode; value: string; accent?: string; sub?: ReactNode }) {
+  const vc =
+    "font-mono text-[22px] font-medium tracking-tight text-slate-200" +
+    (value[0] === "+" ? " pos" : value[0] === "-" ? " neg" : accent === "go" ? " go" : "");
+  return (
+    <div className={"kpi kpi-" + accent}>
+      <div className="text-[10px] font-bold tracking-[.06em] uppercase text-slate-500 mb-2">{label}</div>
+      <div className={vc}>{value}</div>
+      {sub && <div className="font-mono text-[10px] text-slate-500 mt-1">{sub}</div>}
+    </div>
+  );
+});
+export const Shdr = memo(function Shdr({ title, hint, noRule }: { title: ReactNode; hint?: ReactNode; noRule?: boolean }) {
+  return (
+    <div className="flex items-center gap-2.5 mb-3.5">
+      <h3 className="shdr-title font-bold text-[13px] tracking-[.06em] uppercase whitespace-nowrap text-slate-200">
+        {title}
+      </h3>
+      {!noRule && <div className="flex-1 h-px bg-[var(--border)]" />}
+      {hint && <span className="font-mono text-[10px] text-slate-500">{hint}</span>}
+    </div>
+  );
+});
+// ── Shared slider control ──────────────────────────────────────────────────
+export function Slider({
+  label,
+  value,
+  set,
+  min,
+  max,
+  step,
+  color,
+  fmt,
+}: {
+  label: ReactNode;
+  value: number;
+  set: (v: number) => void;
+  min: number;
+  max: number;
+  step: number;
+  color: string;
+  fmt?: (v: number) => ReactNode;
+}) {
+  const display = fmt ? fmt(value) : value + "%";
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "nowrap" }}>
+      <span style={{ fontSize: 11, color: "var(--muted)", width: 90, flexShrink: 0 }}>{label}</span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        style={{ width: 110, accentColor: color }}
+        onInput={(e) => set(parseFloat(e.currentTarget.value))}
+      />
+      <span style={{ fontSize: 13, color, fontWeight: 700, width: 48 }}>{display}</span>
+    </div>
+  );
+}

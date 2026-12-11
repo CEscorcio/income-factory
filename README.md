@@ -52,10 +52,16 @@ API keys are stored only in the browser, unless you tick "Incluir as chaves no i
 ## Project structure
 
 ```
-index.html            the whole app: React 18 + Tailwind, inlined, no build step
-sw.js                 service worker (offline cache)
-manifest.webmanifest  PWA manifest
-icons/                app icons
+index.html            page shell (Vite entry)
+src/                  the app: React 18 + TypeScript
+  App.tsx             state, storage, import/export, tabs
+  types.ts            shared data types
+  lib/                calculations and data handling, no UI
+  components/         shared UI
+  pages/              one file per tab
+  release.ts          APP_RELEASE
+public/               copied as-is: sw.js (offline cache), manifest.webmanifest, icons/
+.github/workflows/    deploy.yml: builds and publishes to GitHub Pages
 data-schema.md        format of income-factory.json
 app-guide.md          pages and calculations
 CLAUDE.md             instructions for Claude Code
@@ -64,13 +70,23 @@ CLAUDE.md             instructions for Claude Code
 
 ## Development
 
-There is no build. Edit `index.html` and open it in a browser (a file opened locally keeps its own separate data).
+Requires Node 22.
+
+```bash
+npm ci
+```
+
+```bash
+npm run dev
+```
+
+`npm run build` type-checks and builds into `dist/`; `npm run preview` serves that build at http://localhost:4173/income-factory/ (data in the browser is kept per address, so it is separate from the live app).
 
 Publishing a change:
 
 1. Bump the release in **both** places, with the same value:
-   - `window.APP_RELEASE` in `index.html` (`AAAA-MM-DD`, or `AAAA-MM-DD.N` for several releases on one day);
-   - `CACHE` in `sw.js` (`income-factory-<same value>`), so installed apps download the new version.
-2. Merge into `master`. GitHub Pages publishes `master` automatically.
+   - `APP_RELEASE` in `src/release.ts` (`AAAA-MM-DD`, or `AAAA-MM-DD.N` for several releases on one day);
+   - `CACHE` in `public/sw.js` (`income-factory-<same value>`), so installed apps download the new version.
+2. Merge into `master`. The `Deploy` workflow builds the app and publishes it to GitHub Pages (Settings → Pages → Source must be "GitHub Actions").
 
 With Claude Code, `/release` does step 1.

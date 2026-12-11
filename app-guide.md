@@ -1,6 +1,6 @@
 # Income Factory — App Guide
 
-Single-file React app (`index.html`), installable as a PWA. Data lives in the browser's localStorage and is moved in and out with one file, `income-factory.json` (see `data-schema.md`). Interface text is in Portuguese; numbers use pt-PT formatting.
+React + TypeScript app (built with Vite, source in `src/`), installable as a PWA. Data lives in the browser's localStorage and is moved in and out with one file, `income-factory.json` (see `data-schema.md`). Interface text is in Portuguese; numbers use pt-PT formatting.
 
 ## 1. Pages (top tabs)
 
@@ -184,4 +184,4 @@ real(y)   = nominal(y) / (1+inflation)^y
 - **Teses currency**: the symbol follows the position currency unless `meta.currency` is set (e.g. `£`).
 - **↻ Cotações** (top bar): opens Config and starts Cotações online; review the results and click Aplicar. An amber dot on the button means some active position has a price that isn't live (older than 4 days or not from an online provider).
 - **Saving**: changes are saved automatically to localStorage (less than a second after each change). Export `income-factory.json` regularly as backup, keep it out of the repository, and tick "Incluir as chaves…" only if you want the API keys inside it.
-- **Release**: the start screen shows "Última release: DD/MM/AAAA · #N" from `window.APP_RELEASE`, so you can tell which version is installed.
+- **Release**: the start screen shows "Última release: DD/MM/AAAA · #N" from `APP_RELEASE` (`src/release.ts`), so you can tell which version is installed.
