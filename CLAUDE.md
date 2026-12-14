@@ -18,7 +18,7 @@ Income Factory: a personal dividend-portfolio PWA, built by the `Deploy` GitHub 
   - `public/`: copied as-is (`sw.js`, `manifest.webmanifest`, `icons/`).
   - `src/release.ts`: `APP_RELEASE`.
 - **State and storage.** `App()` owns the state (`pos`, `sold`, `qual`, `cfg`, `wealth`, `teses`, `analysis`) and autosaves each to localStorage under `if_fp`, `if_fs`, `if_fq`, `if_fc`, `if_fw`, `if_ft`, `if_fa`; valuation history is `if_vh`; the Finnhub earnings-dates cache is `if_fh`; Alpha Vantage requests made today are counted in `if_avday`. API keys are `if_pricekey_<provider>`.
-- **Pages** (top tabs, rendered in `App`): `Dash`, `Port` (Holdings), `DividendosPage`, `TransactionsPage`, `AnalyticsPage`, `TesesPage`, `AnalysisPage` (Análise), `PatrimonioPage`, `TaxCalcPage`, `Conf` (Config).
+- **Pages** (top tabs, rendered in `App`): `Dash`, `Port` (Holdings), `DividendosPage`, `TransactionsPage`, `AnalyticsPage`, `TesesPage`, `AnalysisPage` (Calculadoras), `PatrimonioPage`, `TaxCalcPage`, `Conf` (Config).
 - **Find code by name** (grep `src/`). Key places:
   - defaults: `DCFG`; scoring: `calcScore`, `cleanQuality`; FIFO: `fifoEngine`
   - validation: `validateImported*`, `validateTransactionHistory`

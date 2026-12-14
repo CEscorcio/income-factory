@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react';
 import type { AppData, Position } from '../types';
 import { useState, useMemo } from 'react';
 import { BarChart } from '../components/BarChart';
-import { DividendDatesButton } from '../components/DividendDatesButton';
 import { DividendosEstPorPosicaoPie } from '../components/distribution';
 import { ChowderRuleCard, DecelerationCard, DividendSummaryTable, GroupSection, positionEstAnnual } from '../components/dividendCards';
 import { scoreTone } from '../components/teses';
@@ -20,9 +19,8 @@ export function DividendosPage({
   qual,
   sold,
   cfg,
-  setCfg,
   teses,
-}: Pick<AppData, 'pos' | 'income' | 'qual' | 'sold' | 'cfg' | 'setCfg' | 'teses'>) {
+}: Pick<AppData, 'pos' | 'income' | 'qual' | 'sold' | 'cfg' | 'teses'>) {
   const [incTab, setIncTab] = useState("posicoes");
   const [incSortField, setIncSortField] = useState<string | number>("total");
   const [incSortDir, setIncSortDir] = useState<'asc' | 'desc'>("desc");
@@ -846,7 +844,6 @@ export function DividendosPage({
                     margin: "4px 0 12px",
                   }}
                 >
-                  <DividendDatesButton pos={pos} cfg={cfg} setCfg={setCfg} />
                   {calendar.annualEUR > 0 && (
                     <div
                       style={{
@@ -1049,7 +1046,7 @@ export function DividendosPage({
                           " · datas de pagamento " +
                           (dates
                             ? dates + " (" + ev.length + " acções dos EUA)"
-                            : "ainda não obtidas (botão Actualizar datas)")}
+                            : "ainda não obtidas (Config → Dados → Actualizar datas)")}
                       </div>
                     );
                   })()

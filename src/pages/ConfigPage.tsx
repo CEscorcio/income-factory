@@ -2,6 +2,8 @@ import type { ReactElement } from 'react';
 import type { AppData, Config, StatusMsg } from '../types';
 import { errMessage } from '../lib/utils';
 import { useState } from 'react';
+import { DividendDatesButton } from '../components/DividendDatesButton';
+import { EarningsDatesButton } from '../components/EarningsDatesButton';
 import { MicroLabel, Shdr } from '../components/ui';
 import { fetchBenchmarkCache } from '../lib/benchmarks';
 import { earliestDataDate, fetchEcbHistory, fetchEcbRates } from '../lib/fx';
@@ -120,6 +122,17 @@ export function Conf({
                     <button className="btn-secondary ml-0 flex-1" onClick={exportData}>
                       Exportar
                     </button>
+                  </div>
+                </div>
+                <div className="input-row">
+                  {MicroLabel("Datas de dividendos e resultados", { size: 9, mb: 8 })}
+                  <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 }}>
+                    Datas e valores de dividendos (Alpha Vantage) para o calendário de dividendos, e datas de
+                    resultados (Finnhub) para os Próximos eventos do Dashboard.
+                  </div>
+                  <div style={{ display: "grid", gap: 8 }}>
+                    <DividendDatesButton pos={pos} cfg={cfg} setCfg={setCfg} />
+                    <EarningsDatesButton pos={pos} cfg={cfg} />
                   </div>
                 </div>
                 <PricePanel cfg={cfg} setCfg={setCfg} pos={pos} setPos={setPos} wealth={wealth} />
