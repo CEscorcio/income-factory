@@ -295,6 +295,8 @@ export interface AnalysisEntry {
   inputs?: Partial<AnalysisInputs>;
   use?: Partial<Record<AnalysisMethod, boolean>>;
   values?: Partial<Record<AnalysisMethod, AnalysisRange | null>>;
+  // Margin of safety chosen on the Análise page (0–0.5, steps of 0.05).
+  mos?: number;
 }
 export type AnalysisMap = Record<string, AnalysisEntry>;
 
