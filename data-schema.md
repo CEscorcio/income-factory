@@ -286,7 +286,8 @@ Written by the **Análise** page (button *Guardar previsão*). One entry per tic
     },
     "use":    { "dcf": true, "gordon": true, "pe": true, "graham": false },
     "values": { "dcf": { "lo": 41.0, "c": 45.2, "hi": 50.1 }, "gordon": { "lo": 44.0, "c": 49.4, "hi": 56.3 },
-                "pe": { "lo": 47.4, "c": 52.7, "hi": 58.0 }, "graham": null }   // null = no reading
+                "pe": { "lo": 47.4, "c": 52.7, "hi": 58.0 }, "graham": null },  // null = no reading
+    "mos": 0.2                       // optional: margin of safety (0–0.5, steps of 0.05); buy price = forecast × (1 − mos)
   }
 }
 ```
