@@ -161,7 +161,7 @@ Fair value of one stock with four methods. Money is per share in the position's 
 - These are calculations from the inputs given, not recommendations.
 
 ### 2.6g PADI projection (Dashboard)
-Projected annual dividend income for Y+1, 3, 5, 10 and 15: `income(y+1) = income(y) × (1 + DGR) + monthly contribution × yield`, starting from today's PADI. Three sliders (dividend growth, monthly contribution, target yield) start at `cfg.divGrowth`, `cfg.monthlyCapital` and `cfg.targetYield`; changes are not saved, and *Repor Config* puts the Config values back.
+Projected annual dividend income for Y+1, 3, 5, 10 and 15: `income(y+1) = income(y) × (1 + DGR) + 12 × monthly contribution × yield`, starting from today's PADI. Three sliders (dividend growth, monthly contribution, target yield) start at `cfg.divGrowth`, `cfg.monthlyCapital` and `cfg.targetYield`; changes are not saved, and *Repor Config* puts the Config values back.
 
 ### 2.7 DRIP (Dividends page)
 For each active position: `estimated annual dividend = dy × shares × price`; `DRIP units = dividend ÷ price`. The progress bar shows the fractional part (progress toward the next whole share).
