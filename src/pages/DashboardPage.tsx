@@ -21,7 +21,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { DividendDatesButton } from '../components/DividendDatesButton';
 import { StaleDot } from '../components/StaleDot';
 import { nextDividendOf } from '../components/dividendCards';
-import { InfoTooltip, Kpi, MicroLabel, Shdr, TickerLink } from '../components/ui';
+import { InfoTooltip, Kpi, MicroLabel, Shdr, Slider, TickerLink } from '../components/ui';
 import { CUR_YEAR, monthlyExpensesTotal } from '../lib/constants';
 import { MONTH_ABBR_PT, addDays, isoDay, whenLabel } from '../lib/dates';
 import { paymentMonthsFor } from '../lib/dividendEvents';
@@ -398,6 +398,21 @@ export function Dash({
     }
   }, [pos, cfg]);
   const feed = useFinnhubFeed(pos, cfg);
+  // PADI projection: simulated with sliders, starting from the Config values (not saved).
+  const cfgPadi = {
+    dgr: (cfg?.divGrowth || 0.03) * 100,
+    cap: cfg?.monthlyCapital || 1200,
+    yld: (cfg?.targetYield || 0.045) * 100,
+  };
+  const [padiDgr, setPadiDgr] = useState(cfgPadi.dgr);
+  const [padiCap, setPadiCap] = useState(cfgPadi.cap);
+  const [padiYld, setPadiYld] = useState(cfgPadi.yld);
+  useEffect(() => {
+    setPadiDgr(cfgPadi.dgr);
+    setPadiCap(cfgPadi.cap);
+    setPadiYld(cfgPadi.yld);
+  }, [cfgPadi.dgr, cfgPadi.cap, cfgPadi.yld]);
+  const padiChanged = padiDgr !== cfgPadi.dgr || padiCap !== cfgPadi.cap || padiYld !== cfgPadi.yld;
   const m = useMemo(() => {
     const qm = buildQualMap(qual || []);
     const calcs = pos.map((p) => ({ p, c: cx(p, getQual(qm, p.t)?.dy) }));
@@ -882,9 +897,9 @@ export function Dash({
               // no separate arbitrary income target.
               const totalExpMensal = monthlyExpensesTotal(cfg);
               const GOAL = totalExpMensal * 12;
-              const MONTHLY_CAP = cfg?.monthlyCapital || 1200;
-              const YIELD = cfg?.targetYield || 0.045;
-              const DIV_GROWTH = cfg?.divGrowth || 0.03;
+              const MONTHLY_CAP = padiCap;
+              const YIELD = padiYld / 100;
+              const DIV_GROWTH = padiDgr / 100;
               // Single source of truth for projected income — used for BOTH the annual
               // figure and the monthly coverage bar below, so the two numbers can never
               // silently disagree (previously each had its own slightly different formula:
@@ -914,7 +929,8 @@ export function Dash({
               const pctMonthly = totalExpMensal > 0 ? Math.min(monthlyEUR / totalExpMensal, 1) * 100 : 0;
               const incomeAt = (y: number) => {
                 let v = cur;
-                for (let i = 0; i < y; i++) v = v * (1 + DIV_GROWTH) + MONTHLY_CAP * YIELD;
+                // A year of contributions (12 months) earns the target yield, as in the Analytics snowball.
+                for (let i = 0; i < y; i++) v = v * (1 + DIV_GROWTH) + 12 * MONTHLY_CAP * YIELD;
                 return v;
               };
               const color =
@@ -943,7 +959,7 @@ export function Dash({
                           text={
                             "Fórmula: divAnterior × (1 + " +
                             (DIV_GROWTH * 100).toFixed(0) +
-                            "% DGR) + €" +
+                            "% DGR) + 12 × €" +
                             MONTHLY_CAP +
                             " × " +
                             (YIELD * 100).toFixed(1) +
@@ -1017,6 +1033,49 @@ export function Dash({
                         {pctMonthly.toFixed(1) + "%"}
                       </span>
                     </div>
+                  </div>
+                  <div className="padi-sliders">
+                    <Slider
+                      label="Crescimento div."
+                      value={padiDgr}
+                      set={setPadiDgr}
+                      min={0}
+                      max={12}
+                      step={0.5}
+                      color="var(--gold)"
+                    />
+                    <Slider
+                      label="Aporte mensal"
+                      value={padiCap}
+                      set={setPadiCap}
+                      min={0}
+                      max={Math.max(5000, Math.ceil(cfgPadi.cap / 500) * 500)}
+                      step={50}
+                      color="var(--blue)"
+                      fmt={(v) => "€" + v}
+                    />
+                    <Slider
+                      label="Yield alvo"
+                      value={padiYld}
+                      set={setPadiYld}
+                      min={0}
+                      max={10}
+                      step={0.25}
+                      color="var(--green)"
+                    />
+                    {padiChanged && (
+                      <button
+                        className="feed-btn"
+                        title="Repor os valores da Config"
+                        onClick={() => {
+                          setPadiDgr(cfgPadi.dgr);
+                          setPadiCap(cfgPadi.cap);
+                          setPadiYld(cfgPadi.yld);
+                        }}
+                      >
+                        Repor Config
+                      </button>
+                    )}
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     {[1, 3, 5, 10, 15].map((y) => {

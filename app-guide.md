@@ -155,8 +155,13 @@ Fair value of one stock with four methods. Money is per share in the position's 
   - `d0 = dy × price`, `dg = g5` kept between 0% and 4%, `rd` 8%;
   - forward EPS = EPS × (1 + g1), else the bull scenario's EPS, else `d0 ÷ payout`; usual P/E = the bull scenario's multiple, else today's P/E (8–30); low and high = ± 10%;
   - Graham uses the thesis EPS and book value (or NAV) per share when there is one.
+- **Sliders**: every input has a slider under its box; both edit the same value. Rates and P/E multiples have fixed ranges (`g1` −10% to 25%, `gt` 0–5%, `r` and `rd` 4–15%, `dg` 0–12%, P/E 1–60); money inputs go from 0 to the larger of 2 × the suggested value, 25% of the price and the current value (net debt also goes as far below 0).
+- **Margem de segurança**: buy price = central value × (1 − margin), margin 0–50% in steps of 5% (slider or one button per step; 20% to start). It also shows today's margin, `1 − price ÷ central value`, and marks in green the steps whose buy price is at or above today's price. The margin is saved with the forecast (`mos`).
 - **Guardar previsão** saves the result with today's date in the `analysis` section. **Dashboard → Cotações da carteira → Previsão** shows it, green above the current price and red below; the tooltip gives the date, the range and the upside.
 - These are calculations from the inputs given, not recommendations.
+
+### 2.6g PADI projection (Dashboard)
+Projected annual dividend income for Y+1, 3, 5, 10 and 15: `income(y+1) = income(y) × (1 + DGR) + 12 × monthly contribution × yield`, starting from today's PADI. Three sliders (dividend growth, monthly contribution, target yield) start at `cfg.divGrowth`, `cfg.monthlyCapital` and `cfg.targetYield`; changes are not saved, and *Repor Config* puts the Config values back.
 
 ### 2.7 DRIP (Dividends page)
 For each active position: `estimated annual dividend = dy × shares × price`; `DRIP units = dividend ÷ price`. The progress bar shows the fractional part (progress toward the next whole share).

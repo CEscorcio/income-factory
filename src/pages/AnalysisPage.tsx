@@ -52,6 +52,42 @@ export function AnalysisField({
     </span>
   );
 }
+// Slider range for a field. Rates and multiples have fixed ranges; money values are per share,
+// so their range follows the suggested value and the share price (net debt can be negative).
+const FIELD_RANGE: Partial<Record<keyof AnalysisInputs, [number, number, number]>> = {
+  g1: [-0.1, 0.25, 0.005],
+  gt: [0, 0.05, 0.0025],
+  r: [0.04, 0.15, 0.0025],
+  dg: [0, 0.12, 0.0025],
+  rd: [0.04, 0.15, 0.0025],
+  peL: [1, 60, 0.5],
+  peM: [1, 60, 0.5],
+  peH: [1, 60, 0.5],
+};
+const niceStep = (span: number) => {
+  const raw = span / 200;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? raw;
+};
+export function fieldRange(
+  k: keyof AnalysisInputs,
+  value: number | null,
+  suggested: number | null | undefined,
+  price: number | null,
+): [number, number, number] {
+  const fixed = FIELD_RANGE[k];
+  if (fixed) {
+    const [lo, hi, step] = fixed;
+    return [Math.min(lo, value ?? lo), Math.max(hi, value ?? hi), step];
+  }
+  const top = Math.max(2 * Math.abs(suggested ?? 0), 0.25 * (price ?? 0), Math.abs(value ?? 0), 1);
+  const step = niceStep(top);
+  const hi = Math.ceil(top / step) * step;
+  return [k === "nd" ? -hi : 0, hi, step];
+}
+// Margin of safety: steps of 5% from 0 to 50%.
+export const MOS_STEPS = Array.from({ length: 11 }, (_, i) => (i * 5) / 100);
+export const MOS_DEFAULT = 0.2;
 export function analysisUpside(value: number | null | undefined, price: number | null | undefined): number | null {
   return value != null && price != null && value > 0 && price > 0 ? value / price - 1 : null;
 }
@@ -205,8 +241,10 @@ export function AnalysisPage({
   };
   const [S, setS] = useState(fromSaved);
   const [msg, setMsg] = useState("");
+  const [mos, setMos] = useState(saved?.mos ?? MOS_DEFAULT);
   useEffect(() => {
     setS(fromSaved());
+    setMos(saved?.mos ?? MOS_DEFAULT);
     setMsg("");
   }, [ticker, defaults]);
   const select = (
@@ -278,7 +316,7 @@ export function AnalysisPage({
   };
   const today = new Date().toISOString().slice(0, 10);
   const save = () => {
-    setAnalysis((prev) => ({ ...(prev || {}), [ticker]: buildAnalysisEntry(p, S, today) }));
+    setAnalysis((prev) => ({ ...(prev || {}), [ticker]: { ...buildAnalysisEntry(p, S, today), mos } }));
     setMsg(
       "Previsão guardada a " +
         today.split("-").reverse().join("/") +
@@ -293,12 +331,26 @@ export function AnalysisPage({
     });
     setMsg("Previsão apagada.");
   };
-  const field = (k: keyof AnalysisInputs, label: string, kind: FieldKind) => (
-    <div className="an-row" key={k}>
-      <label htmlFor={"an-" + k}>{label + (kind === "money" ? " (" + sym + ")" : "")}</label>
-      <AnalysisField id={"an-" + k} kind={kind} value={S[k]} onChange={(v) => set(k, v)} />
-    </div>
-  );
+  const field = (k: keyof AnalysisInputs, label: string, kind: FieldKind) => {
+    const [lo, hi, step] = fieldRange(k, S[k], defaults?.[k], price);
+    const v = S[k];
+    return (
+      <div className="an-row an-row-sl" key={k}>
+        <label htmlFor={"an-" + k}>{label + (kind === "money" ? " (" + sym + ")" : "")}</label>
+        <AnalysisField id={"an-" + k} kind={kind} value={v} onChange={(x) => set(k, x)} />
+        <input
+          type="range"
+          className="an-slider"
+          aria-label={label}
+          min={lo}
+          max={hi}
+          step={step}
+          value={v ?? Math.min(Math.max(0, lo), hi)}
+          onChange={(e) => set(k, Math.round(parseFloat(e.currentTarget.value) / step) * step)}
+        />
+      </div>
+    );
+  };
   const where =
     R.tot && price
       ? price > R.tot.hi
@@ -504,6 +556,109 @@ export function AnalysisPage({
             <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 10 }}>
               É uma ferramenta de cálculo com as hipóteses acima, não uma recomendação de investimento.
             </div>
+          </div>
+          <div className="card mb-4">
+            <Shdr title="Margem de segurança" />
+            <p className="an-hint" style={{ marginTop: 0 }}>
+              Desconto pedido sobre o valor central antes de comprar, para cobrir erros nas hipóteses. Escolhe a
+              margem no slider ou num dos passos de 5%.
+            </p>
+            <div className="an-mos-ctl">
+              <label htmlFor="an-mos" className="an-lbl">
+                Margem
+              </label>
+              <input
+                id="an-mos"
+                type="range"
+                className="an-slider"
+                min={0}
+                max={0.5}
+                step={0.05}
+                value={mos}
+                onChange={(e) => setMos(Math.round(parseFloat(e.currentTarget.value) * 20) / 20)}
+              />
+              <b className="an-num" style={{ minWidth: 44, textAlign: "right" }}>
+                {fn(mos * 100, 0) + "%"}
+              </b>
+            </div>
+            {R.tot ? (
+              (() => {
+                const c = R.tot.c;
+                const buy = c * (1 - mos);
+                const actual = price ? 1 - price / c : null;
+                const ok = price != null && price <= buy;
+                return (
+                  <>
+                    <div className="an-mos-stats">
+                      <div>
+                        <div className="an-lbl">Preço de compra</div>
+                        <div className="an-num" style={{ fontSize: 22, fontWeight: 800 }}>
+                          {money(buy)}
+                        </div>
+                        <div className="an-lbl">{money(c) + " − " + fn(mos * 100, 0) + "%"}</div>
+                      </div>
+                      <div>
+                        <div className="an-lbl">Preço de hoje</div>
+                        <div className="an-num an-price" style={{ fontSize: 22, fontWeight: 800 }}>
+                          {money(price)}
+                        </div>
+                        <div className="an-lbl" style={{ color: ok ? "var(--green)" : "var(--red)" }}>
+                          {price == null
+                            ? "Sem preço"
+                            : ok
+                              ? "Abaixo do preço de compra"
+                              : "Acima do preço de compra (" + pct(price / buy - 1) + ")"}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="an-lbl">Margem ao preço de hoje</div>
+                        <div
+                          className="an-num"
+                          style={{
+                            fontSize: 22,
+                            fontWeight: 800,
+                            color: actual == null ? undefined : actual >= mos ? "var(--green)" : "var(--red)",
+                          }}
+                        >
+                          {actual == null ? "—" : pct(actual)}
+                        </div>
+                        <div className="an-lbl">1 − preço ÷ valor central</div>
+                      </div>
+                    </div>
+                    <div className="an-mos-steps" role="group" aria-label="Margem de segurança em passos de 5%">
+                      {MOS_STEPS.map((m) => {
+                        const b = c * (1 - m);
+                        const under = price != null && price <= b;
+                        const sel = Math.abs(m - mos) < 1e-9;
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            className={"an-mos-step" + (sel ? " on" : "") + (under ? " ok" : "")}
+                            aria-pressed={sel}
+                            onClick={() => setMos(m)}
+                            title={
+                              under
+                                ? "O preço de hoje está abaixo deste preço de compra"
+                                : "O preço de hoje está acima deste preço de compra"
+                            }
+                          >
+                            <span>{fn(m * 100, 0) + "%"}</span>
+                            <b>{money(b)}</b>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="an-hint">
+                      A verde, os passos em que o preço de hoje já está abaixo do preço de compra. A margem é
+                      guardada com a previsão.
+                    </p>
+                  </>
+                );
+              })()
+            ) : (
+              <p className="an-hint">Sem valor central: liga pelo menos um método com hipóteses válidas.</p>
+            )}
           </div>
           <div className="card mb-4">
             <Shdr title="A conta de cada método" />
