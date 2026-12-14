@@ -929,7 +929,8 @@ export function Dash({
               const pctMonthly = totalExpMensal > 0 ? Math.min(monthlyEUR / totalExpMensal, 1) * 100 : 0;
               const incomeAt = (y: number) => {
                 let v = cur;
-                for (let i = 0; i < y; i++) v = v * (1 + DIV_GROWTH) + MONTHLY_CAP * YIELD;
+                // A year of contributions (12 months) earns the target yield, as in the Analytics snowball.
+                for (let i = 0; i < y; i++) v = v * (1 + DIV_GROWTH) + 12 * MONTHLY_CAP * YIELD;
                 return v;
               };
               const color =
@@ -958,7 +959,7 @@ export function Dash({
                           text={
                             "Fórmula: divAnterior × (1 + " +
                             (DIV_GROWTH * 100).toFixed(0) +
-                            "% DGR) + €" +
+                            "% DGR) + 12 × €" +
                             MONTHLY_CAP +
                             " × " +
                             (YIELD * 100).toFixed(1) +
