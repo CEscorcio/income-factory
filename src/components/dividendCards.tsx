@@ -847,7 +847,6 @@ export function DividendSummaryTable({
             </button>
           ))}
         </div>
-        <span className="dst-hint">Clica numa linha para ver o detalhe · o cabeçalho ordena</span>
         <input
           className="dst-search"
           type="search"

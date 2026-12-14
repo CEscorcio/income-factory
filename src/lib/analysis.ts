@@ -34,34 +34,44 @@ export interface AnalysisResult {
 // of the methods that are on is the forecast, saved per ticker in the data file's `analysis`
 // section (localStorage if_fa) with the date. Money values are per share in the position's currency.
 export const ANALYSIS_METHODS: Record<AnalysisMethod, string> = { dcf: "DCF", gordon: "Gordon", pe: "P/E previsto", graham: "Graham" };
-export const ANALYSIS_TYPES: Record<AnalysisType, { n: string; ex: string; use: AnalysisMethod[]; t: string }> = {
+// `ex` is the short example in the type hint; `list` the stocks where these methods matter most
+// (US by ticker, Europe by name), shown in the "Que métodos usar" table.
+export const ANALYSIS_TYPES: Record<
+  AnalysisType,
+  { n: string; ex: string; list: string[]; use: AnalysisMethod[]; t: string }
+> = {
   defensiva: {
     n: "Defensiva de dividendo",
     ex: "KO, PG, PEP, MCD",
+    list: ["KO", "PEP", "PG", "JNJ", "MCD", "CL", "KMB", "PM", "MO", "GIS", "HSY", "MDLZ", "ABBV", "Nestlé", "Unilever", "Danone", "Diageo", "Reckitt", "L'Oréal", "Sanofi", "Jerónimo Martins"],
     use: ["dcf", "gordon", "pe"],
     t: "Lucros e dividendos estáveis e previsíveis: DCF, Gordon e P/E funcionam. O Graham não, porque o valor da marca não está no balanço.",
   },
   crescimento: {
     n: "Crescimento",
     ex: "dividendo pequeno ou nenhum",
+    list: ["MSFT", "AAPL", "GOOGL", "AMZN", "META", "NVDA", "V", "MA", "ADBE", "COST", "ASML", "LVMH", "Hermès", "Novo Nordisk", "SAP"],
     use: ["dcf", "pe"],
     t: "O valor está nos fluxos de caixa futuros: DCF e P/E previsto. O Gordon não serve com dividendos pequenos e o Graham penaliza quem reinveste.",
   },
   banco: {
     n: "Banco ou seguradora",
     ex: "JPM, NN",
+    list: ["JPM", "BAC", "WFC", "USB", "PNC", "TRV", "CB", "ALL", "AFL", "MET", "PRU", "Santander", "BBVA", "ING", "BNP Paribas", "BCP", "Allianz", "AXA", "Zurich", "NN Group", "Legal & General"],
     use: ["pe", "gordon", "graham"],
     t: "Num banco o fluxo de caixa livre não tem significado (o dinheiro dos clientes passa pelas contas), por isso o DCF fica de fora. P/E, dividendo e valor contabilístico são as medidas certas.",
   },
   ciclica: {
     n: "Cíclica ou industrial",
     ex: "XOM, Corticeira",
+    list: ["XOM", "CVX", "CAT", "DE", "HON", "MMM", "DOW", "LYB", "NUE", "FCX", "BHP", "Rio Tinto", "Shell", "TotalEnergies", "Galp", "BASF", "Siemens", "Corticeira Amorim", "Navigator", "Altri"],
     use: ["pe", "graham", "dcf"],
     t: "Os lucros sobem e descem com o ciclo: usa lucros e fluxos médios de 5 anos, não os do último ano. O Graham funciona porque os activos físicos estão no balanço. O Gordon engana quando o dividendo varia.",
   },
   rendimento: {
     n: "REIT ou utility",
     ex: "O, VICI, Iberdrola",
+    list: ["O", "VICI", "PLD", "SPG", "AMT", "WPC", "NNN", "ADC", "STAG", "NEE", "DUK", "SO", "D", "ED", "Iberdrola", "EDP", "REN", "Enel", "National Grid"],
     use: ["gordon", "dcf"],
     t: "Pagam quase tudo em dividendos, que crescem devagar: Gordon e DCF. O P/E engana porque as amortizações deprimem o lucro contabilístico.",
   },
