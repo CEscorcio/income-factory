@@ -153,6 +153,70 @@ export function ValueBadge({ value, price }: { value: number | null | undefined;
     </span>
   );
 }
+// Margin of safety gauge: a half circle from "Subavaliada" (price at half the value or less, left)
+// to "Sobreavaliada" (price at 1.5 × the value or more, right); fair value is the top. The arc fills
+// up to today's price ÷ value and the tick marks the margin asked for (buy price = value × (1 − target)).
+// Green when today's margin reaches the target, amber when positive but short of it, red when negative.
+export function MosGauge({
+  value,
+  price,
+  target,
+  sym,
+  small,
+}: {
+  value: number | null | undefined;
+  price: number | null | undefined;
+  target: number;
+  sym: string;
+  small?: boolean;
+}) {
+  const ok = value != null && price != null && value > 0 && price > 0;
+  const margin = ok ? 1 - price! / value! : null;
+  const cx = 110,
+    cy = 104,
+    r = 84;
+  const at = (ratio: number) => clampNum(ratio - 0.5, 0, 1);
+  const pt = (t: number) => [cx - r * Math.cos(Math.PI * t), cy - r * Math.sin(Math.PI * t)];
+  const arc = (t: number) => {
+    const [x0, y0] = pt(0),
+      [x1, y1] = pt(Math.max(t, 0.001));
+    return `M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`;
+  };
+  const t = ok ? at(price! / value!) : 0;
+  const cls = margin == null ? "" : margin >= target - 1e-9 ? "ok" : margin >= 0 ? "mid" : "bad";
+  const tt = at(1 - target);
+  const [ix, iy] = [cx - (r - 13) * Math.cos(Math.PI * tt), cy - (r - 13) * Math.sin(Math.PI * tt)];
+  const [ox, oy] = [cx - (r + 13) * Math.cos(Math.PI * tt), cy - (r + 13) * Math.sin(Math.PI * tt)];
+  return (
+    <div className={"an-gauge" + (small ? " sm" : "")}>
+      <svg viewBox="0 0 220 118" role="img" aria-label={"Margem de segurança " + (margin == null ? "sem leitura" : fn(margin * 100, 2) + "%")}>
+        <path d={arc(1)} className="an-g-trk" />
+        {ok && <path d={arc(t)} className={"an-g-fill " + cls} />}
+        <line x1={ix} y1={iy} x2={ox} y2={oy} className="an-g-tick">
+          <title>{"Margem pedida: " + fn(target * 100, 0) + "%"}</title>
+        </line>
+        <text x={cx} y={cy - 22} textAnchor="middle" className={"an-g-val " + cls}>
+          {margin == null ? "—" : fn(margin * 100, 2) + "%"}
+        </text>
+        <text x={cx} y={cy - 2} textAnchor="middle" className="an-g-lbl">
+          Margem de segurança
+        </text>
+      </svg>
+      <div className="an-g-ends">
+        <span>Subavaliada</span>
+        <span>Sobreavaliada</span>
+      </div>
+      {!small && (
+        <div className="an-g-foot">
+          {"Preço actual: "}
+          <b className="an-num">{price ? sym + fn(price) : "—"}</b>
+          {" | Valor: "}
+          <b className="an-num">{value ? sym + fn(value) : "—"}</b>
+        </div>
+      )}
+    </div>
+  );
+}
 // "Football field": one range bar per method on a common price scale, today's price as a line.
 export function AnalysisRanges({
   S,
@@ -585,6 +649,7 @@ export function AnalysisPage({
           <div className="an-big an-num">{x ? money(x.c) : "sem leitura"}</div>
           <ValueBadge value={x?.c} price={price} />
         </div>
+        <MosGauge value={x?.c} price={price} target={mos} sym={sym} small />
         <div className="an-mh-r">
           <div>
             <span className="an-lbl">{"Intervalo "}</span>
@@ -1402,6 +1467,28 @@ export function AnalysisPage({
                 <span className="an-lbl">{"Métodos no total "}</span>
                 <b className="an-num">{R.on.length ? R.on.map((k) => TAB_NAME[k]).join(", ") : "—"}</b>
               </div>
+            </div>
+          </div>
+          <div className="an-g-box">
+            <MosGauge value={R.tot?.c} price={price} target={mos} sym={sym} />
+            <div className="an-mos-ctl an-g-ctl">
+              <label htmlFor="an-mos-top" className="an-lbl">
+                Margem pedida
+              </label>
+              <input
+                id="an-mos-top"
+                type="range"
+                className="an-slider"
+                min={0}
+                max={0.5}
+                step={0.05}
+                value={mos}
+                onChange={(e) => setMos(Math.round(parseFloat(e.currentTarget.value) * 20) / 20)}
+              />
+              <b className="an-num">{fn(mos * 100, 0) + "%"}</b>
+            </div>
+            <div className="an-lbl" style={{ textAlign: "center" }}>
+              {"Preço de compra " + (R.tot ? money(R.tot.c * (1 - mos)) : "—")}
             </div>
           </div>
         </div>
