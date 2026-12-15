@@ -186,6 +186,49 @@ export function thesisMetric(thesis: Thesis | null | undefined, re: RegExp, curr
   }
   return null;
 }
+// History of one per-share metric from the thesis, oldest first: [{ year, v }].
+export interface HistPoint {
+  year: number;
+  v: number;
+}
+function thesisRow(thesis: Thesis | null | undefined, re: RegExp, currency: string): Map<number, number> {
+  const out = new Map<number, number>();
+  const years = (thesis?.financialsYears || []).map((y) => parseInt(String(y), 10));
+  for (const row of thesis?.financials || []) {
+    if (!re.test(String(row?.metric || "")) || !Array.isArray(row.values)) continue;
+    row.values.forEach((raw, i) => {
+      const v = parseThesisMoney(raw, currency);
+      if (v != null && Number.isFinite(years[i]) && !out.has(years[i])) out.set(years[i], v);
+    });
+  }
+  return out;
+}
+// Free cash flow per share by year: FFO/AFFO per share when the thesis has it, else
+// free cash flow ÷ shares, with that year's shares = net income ÷ EPS.
+export function thesisFcfHistory(thesis: Thesis | null | undefined, currency: string): HistPoint[] {
+  const ffo = thesisRow(thesis, /^(affo por a|affo per share|ffo per share)/i, currency);
+  if (ffo.size) return [...ffo].map(([year, v]) => ({ year, v })).sort((a, b) => a.year - b.year);
+  const fcf = thesisRow(thesis, /^free cash flow/i, currency);
+  const ni = thesisRow(thesis, /^(net income|adjusted net (profit|earnings)|net result)/i, currency);
+  const eps = thesisRow(thesis, /^(adjusted diluted eps|eps ajustado|eps)\b/i, currency);
+  const out: HistPoint[] = [];
+  fcf.forEach((f, year) => {
+    const n = ni.get(year),
+      e = eps.get(year);
+    if (n != null && e != null && n > 0 && e > 0) out.push({ year, v: f / (n / e) });
+  });
+  return out.sort((a, b) => a.year - b.year);
+}
+// Dividend per share by year from the thesis dividend history, only when it is in the position's
+// currency (pence histories are left out). Partial years are skipped.
+export function thesisDividendHistory(thesis: Thesis | null | undefined, currency: string): HistPoint[] {
+  const d = thesis?.dividends;
+  if (!d?.history || (d.currency && d.currency !== currency)) return [];
+  return d.history
+    .filter((h) => !h.partial && isNum(h.dps) && h.dps > 0 && isNum(h.year))
+    .map((h) => ({ year: h.year, v: h.dps as number }))
+    .sort((a, b) => a.year - b.year);
+}
 // The thesis' bull scenario line reads "EPS €1,20 × P/E 21x = valor justo €25,2".
 export function thesisBullCase(thesis: Thesis | null | undefined, currency: string): { pe: number | null; eps: number | null } {
   const sym = currency === "USD" ? "$" : "€";
