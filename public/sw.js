@@ -1,5 +1,5 @@
 // Bump CACHE (and APP_RELEASE in src/release.ts) with every release.
-const CACHE = 'income-factory-2026-12-14.3';
+const CACHE = 'income-factory-2026-12-15';
 const ASSETS = [
   './',
   'manifest.webmanifest',
