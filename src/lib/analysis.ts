@@ -21,6 +21,48 @@ export interface AnalysisDcfResult {
   tv: number;
 }
 export type MethodRange = AnalysisRange & { D?: AnalysisDcfResult };
+// One projected year of the DCF (per share).
+export interface DcfYear {
+  t: number;
+  g: number;
+  f: number;
+  df: number;
+  pv: number;
+}
+// One projected year of the dividend model (per share).
+export interface DivYear {
+  t: number;
+  g: number;
+  d: number;
+  pv: number;
+}
+// One projected year of the margin model (totals).
+export interface MarginYear {
+  t: number;
+  sales: number;
+  m: number;
+  ebit: number;
+  nopat: number;
+  fcff: number;
+  pv: number;
+  mature: boolean;
+}
+export interface MarginResult {
+  rows: MarginYear[];
+  sumPv: number;
+  tv: number;
+  ev: number;
+  perShare: number;
+  v: number;
+  nopatMature: number;
+}
+export interface DivResult {
+  rows: DivYear[];
+  sumPv: number;
+  tvRaw: number;
+  tv: number;
+  v: number;
+}
 export interface AnalysisResult {
   m: Record<AnalysisMethod, MethodRange | null>;
   on: AnalysisMethod[];
@@ -28,12 +70,18 @@ export interface AnalysisResult {
   impl: number | null;
 }
 
-// ── Análise: fair value of one stock with four methods ───────────────────────
-// DCF (two stages), Gordon (dividends), forward P/E and Graham, each with a low–high range.
+// ── Análise: fair value of one stock with five methods ───────────────────────
+// DCF (two stages), Gordon (dividends, two stages), Margens, forward P/E and Graham, each with a low–high range.
 // A stock type turns on the methods that suit it; at least two stay on. The central value
 // of the methods that are on is the forecast, saved per ticker in the data file's `analysis`
 // section (localStorage if_fa) with the date. Money values are per share in the position's currency.
-export const ANALYSIS_METHODS: Record<AnalysisMethod, string> = { dcf: "DCF", gordon: "Gordon", pe: "P/E previsto", graham: "Graham" };
+export const ANALYSIS_METHODS: Record<AnalysisMethod, string> = {
+  dcf: "DCF",
+  gordon: "Gordon",
+  margens: "Margens",
+  pe: "P/E previsto",
+  graham: "Graham",
+};
 // `ex` is the short example in the type hint; `list` the stocks where these methods matter most
 // (US by ticker, Europe by name), shown in the "Que métodos usar" table.
 export const ANALYSIS_TYPES: Record<
@@ -51,8 +99,8 @@ export const ANALYSIS_TYPES: Record<
     n: "Crescimento",
     ex: "dividendo pequeno ou nenhum",
     list: ["MSFT", "AAPL", "GOOGL", "AMZN", "META", "NVDA", "V", "MA", "ADBE", "COST", "ASML", "LVMH", "Hermès", "Novo Nordisk", "SAP"],
-    use: ["dcf", "pe"],
-    t: "O valor está nos fluxos de caixa futuros: DCF e P/E previsto. O Gordon não serve com dividendos pequenos e o Graham penaliza quem reinveste.",
+    use: ["dcf", "pe", "margens"],
+    t: "O valor está nos fluxos de caixa futuros: DCF, P/E previsto e o modelo de margens (quando a margem ainda está a subir). O Gordon não serve com dividendos pequenos e o Graham penaliza quem reinveste.",
   },
   banco: {
     n: "Banco ou seguradora",
@@ -65,8 +113,8 @@ export const ANALYSIS_TYPES: Record<
     n: "Cíclica ou industrial",
     ex: "XOM, Corticeira",
     list: ["XOM", "CVX", "CAT", "DE", "HON", "MMM", "DOW", "LYB", "NUE", "FCX", "BHP", "Rio Tinto", "Shell", "TotalEnergies", "Galp", "BASF", "Siemens", "Corticeira Amorim", "Navigator", "Altri"],
-    use: ["pe", "graham", "dcf"],
-    t: "Os lucros sobem e descem com o ciclo: usa lucros e fluxos médios de 5 anos, não os do último ano. O Graham funciona porque os activos físicos estão no balanço. O Gordon engana quando o dividendo varia.",
+    use: ["pe", "graham", "dcf", "margens"],
+    t: "Os lucros sobem e descem com o ciclo: usa lucros e fluxos médios de 5 anos, não os do último ano; no modelo de margens, a margem madura é a média do ciclo. O Graham funciona porque os activos físicos estão no balanço. O Gordon engana quando o dividendo varia.",
   },
   rendimento: {
     n: "REIT ou utility",
@@ -91,6 +139,18 @@ export const ANALYSIS_NUM_FIELDS: (keyof AnalysisInputs)[] = [
   "peH",
   "epsT",
   "bv",
+  "dn",
+  "dgt",
+  "sb",
+  "sh",
+  "m0",
+  "mm",
+  "my",
+  "gs",
+  "tx",
+  "da",
+  "cx",
+  "wc",
 ];
 export const ANALYSIS_METHOD_KEYS = Object.keys(ANALYSIS_METHODS) as AnalysisMethod[];
 export const analysisUseOf = (type: AnalysisType): Record<AnalysisMethod, boolean> =>
@@ -158,11 +218,15 @@ export function analysisDefaults(
   const ffo = thesisMetric(thesis, /^(affo por a|affo per share|ffo per share)/i, cur);
   const netDebt = thesisMetric(thesis, /^(adjusted )?net debt$/i, cur);
   const bull = thesisBullCase(thesis, cur);
+  const sales = thesisMetric(thesis, /^(total revenue|revenue|net sales|receitas?|vendas)\b/i, cur);
+  const opInc = thesisMetric(thesis, /^(operating income|ebit\b|resultado operacional)/i, cur);
+  const m0 = pos(sales) && opInc != null ? round4(opInc / sales) : isNum(q?.opmar) ? q!.opmar : null;
   const type = analysisTypeFor(q);
   // Cyclical earnings get a lower growth cap; the dividend growth cap keeps Gordon at least 4 p.p. under the 8% return.
   const g1 = clampNum(isNum(q?.g5) ? q!.g5 : 0.04, 0, type === "ciclica" ? 0.04 : 0.07);
   const d0 = q && pos(q.dy) && price ? q.dy * price : null;
   const peM = bull.pe ?? (pos(eps) && price ? clampNum(round1(price / eps), 8, 30) : 15);
+  const dg = clampNum(isNum(q?.g5) ? q!.g5 : 0.03, 0, 0.04);
   return {
     type,
     use: analysisUseOf(type),
@@ -172,7 +236,7 @@ export function analysisDefaults(
     g1,
     gt: 0.025,
     d0,
-    dg: clampNum(isNum(q?.g5) ? q!.g5 : 0.03, 0, 0.04),
+    dg,
     rd: 0.08,
     eps: pos(eps) ? eps * (1 + g1) : (bull.eps ?? (d0 && q && isNum(q.py) && q.py >= 0.15 ? d0 / q.py : null)),
     peL: round1(peM * 0.9),
@@ -180,6 +244,19 @@ export function analysisDefaults(
     peH: round1(peM * 1.1),
     epsT: pos(eps) ? eps : null,
     bv: thesisMetric(thesis, /(book value|valor contabil|NAV per share)/i, cur),
+    // Two-stage Gordon: with the perpetual growth equal to dg it is the one-stage formula.
+    dn: 10,
+    dgt: dg,
+    sb: pos(sales) ? sales : null,
+    sh: shares,
+    m0,
+    mm: m0,
+    my: 5,
+    gs: clampNum(isNum(q?.revgr) ? q!.revgr : 0.04, -0.05, 0.15),
+    tx: cur === "USD" ? 0.21 : 0.25,
+    da: 0.04,
+    cx: 0.05,
+    wc: 0.1,
   };
 }
 export function analysisDcf(
@@ -201,6 +278,75 @@ export function analysisDcf(
 }
 export function analysisGordon(d0: number | null, g: number | null, r: number | null): number | null {
   return pos(d0) && isNum(g) && isNum(r) && r - g > 0.002 ? (d0 * (1 + g)) / (r - g) : null;
+}
+// The DCF year by year (same numbers as analysisDcf), for the table and chart.
+export function analysisDcfYears(S: Pick<AnalysisInputs, 'fcf' | 'g1' | 'r'>): DcfYear[] {
+  if (!pos(S.fcf) || !isNum(S.g1) || !isNum(S.r)) return [];
+  const rows: DcfYear[] = [];
+  let f = S.fcf;
+  for (let t = 1; t <= 10; t++) {
+    const g = t <= 5 ? S.g1 : S.g1 / 2;
+    f *= 1 + g;
+    const df = 1 / Math.pow(1 + S.r, t);
+    rows.push({ t, g, f, df, pv: f * df });
+  }
+  return rows;
+}
+// Dividend discount model in two stages: n years growing at g, then g2 for ever, at return r.
+// With g2 = g it equals the one-stage Gordon formula.
+export function analysisDividends(
+  d0: number | null,
+  g: number | null,
+  n: number | null,
+  g2: number | null,
+  r: number | null,
+): DivResult | null {
+  if (!pos(d0) || !isNum(g) || !isNum(g2) || !isNum(r) || r - g2 <= 0.002) return null;
+  const years = clampNum(Math.round(isNum(n) ? n : 0), 0, 30);
+  const rows: DivYear[] = [];
+  let d = d0,
+    sumPv = 0;
+  for (let t = 1; t <= years; t++) {
+    d *= 1 + g;
+    const pv = d / Math.pow(1 + r, t);
+    sumPv += pv;
+    rows.push({ t, g, d, pv });
+  }
+  const tvRaw = (d * (1 + g2)) / (r - g2);
+  const tv = tvRaw / Math.pow(1 + r, years);
+  return { rows, sumPv, tvRaw, tv, v: sumPv + tv };
+}
+// Margin model: sales grow at gs; the operating margin moves in a straight line from m0 to mm
+// in my years and stays there. FCFF = NOPAT + D&A − CAPEX − working capital on the extra sales,
+// for 10 years plus a terminal value, discounted at r. Per share = value ÷ shares − net debt per share.
+export function analysisMargins(S: AnalysisInputs, r: number | null = S.r): MarginResult | null {
+  const { sb, sh, m0, mm, my, gs, tx, da, cx, wc, gt, nd } = S;
+  if (!pos(sb) || !pos(sh) || !isNum(m0) || !isNum(mm) || !isNum(gs) || !isNum(r) || !isNum(gt) || r <= gt) return null;
+  const yrs = Math.max(1, Math.round(isNum(my) ? my : 1));
+  const tax = isNum(tx) ? tx : 0,
+    dA = isNum(da) ? da : 0,
+    cX = isNum(cx) ? cx : 0,
+    wC = isNum(wc) ? wc : 0;
+  const rows: MarginYear[] = [];
+  let prev = sb,
+    sumPv = 0;
+  for (let t = 1; t <= 10; t++) {
+    const sales = sb * Math.pow(1 + gs, t);
+    const m = m0 + (mm - m0) * Math.min(t / yrs, 1);
+    const ebit = sales * m;
+    const nopat = ebit * (1 - tax);
+    const fcff = nopat + sales * (dA - cX) - wC * (sales - prev);
+    const pv = fcff / Math.pow(1 + r, t);
+    sumPv += pv;
+    rows.push({ t, sales, m, ebit, nopat, fcff, pv, mature: t === Math.min(yrs, 10) });
+    prev = sales;
+  }
+  const last = rows[rows.length - 1];
+  const tv = (last.fcff * (1 + gt)) / (r - gt) / Math.pow(1 + r, 10);
+  const ev = sumPv + tv;
+  const perShare = ev / sh;
+  const matureRow = rows[Math.min(yrs, 10) - 1];
+  return { rows, sumPv, tv, ev, perShare, v: perShare - (nd || 0), nopatMature: matureRow.nopat };
 }
 // Growth in years 1–5 that makes the DCF equal today's price (reverse DCF).
 export function analysisImpliedGrowth(S: AnalysisState, price: number | null | undefined): number | null {
@@ -226,13 +372,15 @@ export function analysisCalc(S: AnalysisState, price: number | null | undefined)
   const D = analysisDcf(S.fcf, S.g1, S.gt, S.r, S.nd);
   const dcfAt = (r: number) => analysisDcf(S.fcf, S.g1, S.gt, r, S.nd)?.v;
   const graham = pos(S.epsT) && pos(S.bv) ? Math.sqrt(22.5 * S.epsT * S.bv) : null;
+  // Gordon range: both growth rates ± 0.5 p.p.
+  const gordonAt = (d: number) =>
+    analysisDividends(S.d0, isNum(S.dg) ? S.dg + d : null, S.dn, isNum(S.dgt) ? S.dgt + d : null, S.rd)?.v;
+  const M = analysisMargins(S);
+  const marginAt = (r: number) => analysisMargins(S, r)?.v;
   const m: Record<AnalysisMethod, MethodRange | null> = {
     dcf: D ? range(dcfAt(S.r! + 0.005), D.v, dcfAt(Math.max(S.r! - 0.005, S.gt! + 0.001)), { D }) : null,
-    gordon: range(
-      analysisGordon(S.d0, isNum(S.dg) ? S.dg - 0.005 : null, S.rd),
-      analysisGordon(S.d0, S.dg, S.rd),
-      analysisGordon(S.d0, isNum(S.dg) ? S.dg + 0.005 : null, S.rd),
-    ),
+    gordon: range(gordonAt(-0.005), gordonAt(0), gordonAt(0.005)),
+    margens: M ? range(marginAt(S.r! + 0.005), M.v, marginAt(Math.max(S.r! - 0.005, S.gt! + 0.001))) : null,
     pe: pos(S.eps) ? range(S.eps * (S.peL ?? NaN), S.eps * (S.peM ?? NaN), S.eps * (S.peH ?? NaN)) : null,
     graham: graham ? range(graham * 0.9, graham, graham * 1.1) : null,
   };
@@ -258,10 +406,14 @@ export function analysisWarnings(S: AnalysisState, R: AnalysisResult): string[] 
     w.push(
       `O valor terminal é ${Math.round((D.tv / (D.pv + D.tv)) * 100)}% do DCF: quase tudo depende do que acontece depois do ano 10.`,
     );
-  if (S.use.gordon && isNum(S.rd) && isNum(S.dg) && S.rd - S.dg < 0.02)
+  if (S.use.gordon && isNum(S.rd) && isNum(S.dgt) && S.rd - S.dgt < 0.02)
     w.push(
-      "No Gordon, o retorno exigido está a menos de 2 p.p. do crescimento do dividendo: pequenas mudanças fazem o valor disparar.",
+      "No Gordon, o retorno exigido está a menos de 2 p.p. do crescimento perpétuo do dividendo: pequenas mudanças fazem o valor disparar.",
     );
+  if (S.use.margens && !R.m.margens)
+    w.push("O modelo de margens não tem leitura: faltam as vendas, o número de acções ou as margens.");
+  if (S.use.margens && isNum(S.gs) && isNum(S.gt) && S.gs < S.gt)
+    w.push("No modelo de margens, as vendas crescem menos do que o crescimento perpétuo: confirma as duas taxas.");
   const fora = ANALYSIS_METHOD_KEYS.filter((k) => S.use[k] && !T.use.includes(k));
   if (fora.length)
     w.push(
@@ -281,6 +433,7 @@ export function analysisWarnings(S: AnalysisState, R: AnalysisResult): string[] 
     );
   return w;
 }
+export const round4 = (v: number): number => Math.round(v * 1e4) / 1e4;
 export const round6 = (v: unknown): number | null => (isNum(v) ? Math.round(v * 1e6) / 1e6 : null);
 export const round2 = (v: unknown): number | null => (isNum(v) ? Math.round(v * 100) / 100 : null);
 export function buildAnalysisEntry(p: Position, S: AnalysisState, today: string): AnalysisEntry {
