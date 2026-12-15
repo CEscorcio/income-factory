@@ -285,7 +285,7 @@ export function AnalysisPage({
         marginBottom: 20,
       }}
     >
-      <Shdr title="Análise" />
+      <Shdr title="Calculadoras" />
       {select}
     </div>
   );
@@ -810,7 +810,7 @@ export function AnalysisPage({
                       <td>
                         <b>{t.n}</b>
                         <br />
-                        <span style={{ color: "var(--muted)" }}>{t.ex}</span>
+                        <span style={{ color: "var(--muted)" }}>{t.list.join(", ")}</span>
                       </td>
                       {ANALYSIS_METHOD_KEYS.map((mk) =>
                         t.use.includes(mk) ? (

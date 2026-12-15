@@ -1427,7 +1427,7 @@ export function App() {
     ["transactions", "Transactions"],
     ["analytics", "Analytics"],
     ["teses", "Teses"],
-    ["analise", "Análise"],
+    ["analise", "Calculadoras"],
     ["patrimonio", "Net Worth"],
     ["taxcalc", "Tax"],
     ["config", "Config"],
@@ -1572,7 +1572,6 @@ export function App() {
                 qual={safeQual}
                 sold={safeSold}
                 cfg={cfgLoaded}
-                setCfg={setCfgLoaded}
                 teses={teses}
               />
             )}
