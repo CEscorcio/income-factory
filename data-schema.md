@@ -267,7 +267,7 @@ Conventions used so far:
 
 ## 5b. `analysis` (optional)
 
-Written by the **Análise** page (button *Guardar previsão*). One entry per ticker; `forecast` is shown in the **Previsão** column of *Cotações da carteira* on the Dashboard. A file without this section imports fine. Money values are per share in the position's currency; rates are decimals.
+Written by the **Calculadoras** page (button *Guardar previsão*). One entry per ticker; `forecast` is shown in the **Previsão** column of *Cotações da carteira* on the Dashboard. A file without this section imports fine. Money values are per share in the position's currency; rates are decimals.
 
 ```jsonc
 "analysis": {
@@ -280,19 +280,24 @@ Written by the **Análise** page (button *Guardar previsão*). One entry per tic
     "type": "defensiva",             // defensiva | crescimento | banco | ciclica | rendimento
     "inputs": {
       "fcf": 2.5, "nd": 4.0, "g1": 0.05, "gt": 0.025, "r": 0.08,  // DCF: FCF and net debt per share, growth 1–5, perpetual growth, discount rate
-      "d0": 1.9, "dg": 0.04, "rd": 0.08,                         // Gordon: annual dividend, dividend growth, required return
+      "d0": 1.9, "dg": 0.04, "rd": 0.08,                         // Gordon: annual dividend, dividend growth in the first years, required return
+      "dn": 10, "dgt": 0.03,                                     // Gordon: years at dg, perpetual dividend growth after them
+      "sb": 12000000000, "sh": 400000000,                        // Margens: sales over the last 12 months and number of shares (totals, not per share)
+      "m0": 0.18, "mm": 0.24, "my": 5, "gs": 0.06,               // Margens: operating margin today, mature margin, years to reach it, sales growth
+      "tx": 0.21, "da": 0.04, "cx": 0.05, "wc": 0.1,             // Margens: tax rate, D&A ÷ sales, CAPEX ÷ sales, working capital ÷ extra sales
       "eps": 3.1, "peL": 15.3, "peM": 17, "peH": 18.7,           // forward P/E: forward EPS, low / usual / high P/E
       "epsT": 2.95, "bv": null                                   // Graham: trailing EPS, book value per share
     },
-    "use":    { "dcf": true, "gordon": true, "pe": true, "graham": false },
+    "use":    { "dcf": true, "gordon": true, "margens": false, "pe": true, "graham": false },
     "values": { "dcf": { "lo": 41.0, "c": 45.2, "hi": 50.1 }, "gordon": { "lo": 44.0, "c": 49.4, "hi": 56.3 },
+                "margens": { "lo": 43.0, "c": 47.9, "hi": 54.0 },
                 "pe": { "lo": 47.4, "c": 52.7, "hi": 58.0 }, "graham": null },  // null = no reading
     "mos": 0.2                       // optional: margin of safety (0–0.5, steps of 0.05); buy price = forecast × (1 − mos)
   }
 }
 ```
 
-Only `forecast` and `date` are checked on import; the rest is kept as written. An entry without `type` is shown with the suggested inputs.
+Only `forecast` and `date` are checked on import; the rest is kept as written. An entry without `type` is shown with the suggested inputs. Entries saved before release 2026-12-15 have no `dn`, `dgt`, Margens inputs or `use.margens`: they open with `dgt = dg` (the one-stage Gordon, same value) and the Margens method off.
 
 ---
 
