@@ -18,7 +18,6 @@ export interface FeedEvent {
 }
 type Feed = ReturnType<typeof useFinnhubFeed>;
 import { useState, useEffect, useMemo } from 'react';
-import { DividendDatesButton } from '../components/DividendDatesButton';
 import { StaleDot } from '../components/StaleDot';
 import { nextDividendOf } from '../components/dividendCards';
 import { InfoTooltip, Kpi, MicroLabel, Shdr, Slider, TickerLink } from '../components/ui';
@@ -95,7 +94,7 @@ export const FEED_KINDS: Record<FeedEvent['kind'], { label: string; color: strin
 };
 export const EARN_HOUR: Record<string, string> = { bmo: "antes da abertura", amc: "após o fecho", dmh: "durante a sessão" };
 export function FeedStatus({ feed, label }: { feed: Feed; label: string }) {
-  const { status, hasKey, refresh } = feed;
+  const { status, hasKey } = feed;
   if (!hasKey)
     return (
       <div className="feed-note">
@@ -111,18 +110,12 @@ export function FeedStatus({ feed, label }: { feed: Feed; label: string }) {
             ? status.error
             : ""}
       </span>
-      {!status?.busy && (
-        <button className="feed-btn" title="Datas de resultados (Finnhub)" onClick={() => refresh(true)}>
-          Actualizar resultados
-        </button>
-      )}
     </div>
   );
 }
 export function UpcomingEventsCard({
   pos,
   cfg,
-  setCfg,
   qual,
   feed,
 }: Pick<AppData, 'pos' | 'cfg' | 'setCfg' | 'qual'> & { feed: Feed }) {
@@ -226,7 +219,6 @@ export function UpcomingEventsCard({
         )}
       </div>
       <div className="feed-foot">
-        {setCfg && <DividendDatesButton pos={pos} cfg={cfg} setCfg={setCfg} />}
         <FeedStatus feed={feed} label="as datas de resultados" />
       </div>
     </div>
@@ -348,7 +340,7 @@ export function PriceWatchlist({
                     (up == null
                       ? ""
                       : " · " + (up >= 0 ? "+" : "") + (up * 100).toFixed(1) + "% face ao preço actual")
-                  : "Sem previsão: faz a análise na página Análise"
+                  : "Sem previsão: faz a análise na página Calculadoras"
               }
             >
               {fcOk ? s + fn(fc.forecast) : "—"}
