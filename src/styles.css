@@ -543,3 +543,27 @@ polyline.an-s-ref{stroke:#fb923c;stroke-width:1.5;stroke-dasharray:5 4;}
 .an-sum{margin-top:10px;}
 .an-sum td:first-child{text-align:left;white-space:normal;font-family:Syne,sans-serif;color:var(--muted);}
 .an-sum tr.an-tot-row td{border-top:2px solid var(--border);color:var(--text);font-size:14px;}
+/* Calculadoras: margin of safety gauge */
+.an-g-box{display:grid;gap:6px;width:260px;max-width:100%;}
+.an-gauge{width:100%;}
+.an-gauge svg{width:100%;height:auto;display:block;overflow:visible;}
+.an-gauge.sm{width:170px;}
+.an-g-trk{fill:none;stroke:var(--s2);stroke-width:20;stroke-linecap:round;}
+.an-g-fill{fill:none;stroke:var(--muted);stroke-width:20;stroke-linecap:round;}
+.an-g-fill.ok{stroke:var(--green);}
+.an-g-fill.mid{stroke:var(--tier-ok);}
+.an-g-fill.bad{stroke:var(--red);}
+.an-g-tick{stroke:var(--text);stroke-width:2.5;}
+.an-g-val{font-family:var(--mono);font-size:24px;font-weight:800;fill:var(--text);}
+.an-g-val.ok{fill:var(--green);}.an-g-val.mid{fill:var(--tier-ok);}.an-g-val.bad{fill:var(--red);}
+.an-g-lbl{font-size:11px;fill:var(--muted);}
+.an-g-ends{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--muted);margin-top:2px;}
+.an-g-foot{text-align:center;font-size:12px;margin-top:4px;}
+.an-g-ctl{margin:4px 0 0;}
+.an-g-ctl b{min-width:36px;text-align:right;}
+.an-gauge.sm .an-g-val{font-size:26px;}
+.an-head{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px 32px;align-items:center;}
+.an-head>.an-stats{grid-column:1;}
+.an-head>.an-g-box{grid-column:2;grid-row:1 / span 2;}
+@media (max-width:760px){.an-head{grid-template-columns:minmax(0,1fr);}.an-head>.an-g-box{grid-column:1;grid-row:auto;justify-self:center;}}
+.an-mh{align-items:center;}
