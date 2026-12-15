@@ -17,7 +17,11 @@ import {
   buildAnalysisEntry,
   clampNum,
   isNum,
+  thesisDividendHistory,
+  thesisFcfHistory,
 } from '../lib/analysis';
+import type { HistPoint } from '../lib/analysis';
+import { positionCurrency } from '../lib/prices';
 import { fn } from '../lib/fifo';
 import { buildQualMap, getQual } from '../lib/portfolio';
 
@@ -416,6 +420,134 @@ export function AnChart({
     </div>
   );
 }
+// "Pressupostos" chart: the past values as bars, today's as a darker bar, then the projected path
+// as a line over a shaded area, with a bracket over each growth phase and the end value labelled.
+export function PathChart({
+  hist,
+  today,
+  proj,
+  phases,
+  name,
+  endLabel,
+  endSub,
+  fmt,
+}: {
+  hist: HistPoint[];
+  today: number;
+  proj: number[];
+  phases: { n: number; label: string }[];
+  name: string;
+  endLabel: string;
+  endSub: string;
+  fmt: (v: number) => string;
+}) {
+  const year = new Date().getFullYear();
+  const past = hist.filter((h) => h.year < year).slice(-10);
+  const W = 760,
+    H = 270,
+    L = 48,
+    Rp = 120,
+    T = 44,
+    B = 26;
+  const n = past.length + 1 + proj.length;
+  const cw = (W - L - Rp) / n;
+  const X = (i: number) => L + cw * (i + 0.5);
+  const hi = Math.max(today, ...past.map((h) => h.v), ...proj) * 1.1;
+  const Y = (v: number) => T + (1 - Math.max(0, v) / hi) * (H - T - B);
+  const step = niceTick(hi);
+  const ticks: number[] = [];
+  for (let v = 0; v <= hi + 1e-9; v += step) ticks.push(v);
+  const i0 = past.length; // index of "Hoje"
+  const labels = [...past.map((h) => String(h.year)), "Hoje", ...proj.map((_, t) => String(year + 1 + t))];
+  const every = n > 16 ? 2 : 1;
+  let at = i0;
+  const brackets = phases
+    .filter((ph) => ph.n > 0)
+    .map((ph) => {
+      const a = at,
+        b = Math.min(at + ph.n, n - 1);
+      at = b;
+      return { x0: X(a) + 4, x1: X(b) - 4, label: ph.label };
+    })
+    .filter((br) => br.x1 > br.x0);
+  const last = proj.length ? proj[proj.length - 1] : today;
+  const bw = cw * 0.62;
+  return (
+    <div className="an-chart an-path">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={name}>
+        <rect x={X(i0)} y={T - 8} width={X(n - 1) - X(i0) + cw / 2} height={H - B - T + 8} className="an-p-area" />
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={L} x2={W - Rp + 10} y1={Y(t)} y2={Y(t)} className="an-grid" />
+            <text x={L - 6} y={Y(t) + 4} textAnchor="end" className="an-axt">
+              {fn(t, step < 1 ? 1 : 0)}
+            </text>
+          </g>
+        ))}
+        {past.map((h, i) => (
+          <rect key={h.year} x={X(i) - bw / 2} y={Y(h.v)} width={bw} height={Y(0) - Y(h.v)} rx={2} className="an-p-hist">
+            <title>{h.year + ": " + fmt(h.v)}</title>
+          </rect>
+        ))}
+        <rect x={X(i0) - bw / 2} y={Y(today)} width={bw} height={Y(0) - Y(today)} rx={2} className="an-p-now" />
+        <line x1={X(i0)} x2={X(i0)} y1={T - 8} y2={Y(today)} className="an-p-div" />
+        <text x={X(i0) - 6} y={Y(today) - 24} textAnchor="end" className="an-p-cap">
+          Ponto de partida
+        </text>
+        <text x={X(i0) - 6} y={Y(today) - 8} textAnchor="end" className="an-p-start">
+          {fmt(today)}
+        </text>
+        {brackets.map((br, i) => (
+          <g key={i} className="an-p-br">
+            <path d={`M ${br.x0} ${T - 2} V ${T - 8} H ${br.x1} V ${T - 2}`} />
+            <text x={(br.x0 + br.x1) / 2} y={T - 14} textAnchor="middle">
+              {br.label}
+            </text>
+          </g>
+        ))}
+        <polyline
+          className="an-p-line"
+          fill="none"
+          points={[today, ...proj].map((v, i) => X(i0 + i) + "," + Y(v)).join(" ")}
+        />
+        {[today, ...proj].map((v, i) => (
+          <circle key={i} cx={X(i0 + i)} cy={Y(v)} r={i === 0 ? 5 : 3.5} className="an-p-dot">
+            <title>{labels[i0 + i] + ": " + fmt(v)}</title>
+          </circle>
+        ))}
+        <text x={X(n - 1) + 12} y={Y(last) - 2} className="an-p-end">
+          {endLabel}
+        </text>
+        <text x={X(n - 1) + 12} y={Y(last) + 16} className="an-p-endsub">
+          {endSub}
+        </text>
+        {labels.map((l, i) =>
+          (i - i0) % every === 0 ? (
+            <text key={i} x={X(i)} y={H - 6} textAnchor="middle" className={"an-axt" + (i === i0 ? " an-p-today" : "")}>
+              {l}
+            </text>
+          ) : null,
+        )}
+      </svg>
+      <div className="an-legend">
+        <span>
+          <i className="an-k-hist" />
+          {name + " de cada ano"}
+        </span>
+        <span>
+          <i className="an-k-path" />
+          Crescimento assumido
+        </span>
+        {!past.length && <span>Sem histórico na tese</span>}
+      </div>
+    </div>
+  );
+}
+function niceTick(hi: number): number {
+  const raw = hi / 5;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? raw;
+}
 type Tab = 'resumo' | AnalysisMethod;
 const TAB_NAME: Record<AnalysisMethod, string> = {
   dcf: "DCF",
@@ -638,6 +770,8 @@ export function AnalysisPage({
       : null;
   const name = (teses || {})[ticker]?.name || (p.name !== ticker && p.name) || ticker;
   const warns = analysisWarnings(S, R);
+  const thesis = (teses || {})[ticker];
+  const cur = positionCurrency(p);
 
   // ── Method tabs: the year-by-year detail on one side, the inputs on the other ──
   const methodHead = (k: AnalysisMethod, extra?: ReactNode) => {
@@ -709,14 +843,24 @@ export function AnalysisPage({
               <span className="an-lbl">{" nos anos 1–5"}</span>
             </div>,
           )}
-          <AnChart
-            labels={rows.map((r) => "A" + r.t)}
-            series={[
-              { name: "Fluxo de caixa livre", v: rows.map((r) => r.f), kind: "bar" },
-              { name: "Valor presente", v: rows.map((r) => r.pv), kind: "pv" },
-            ]}
-            fmt={(v) => money(v, v >= 100 ? 0 : 2)}
-          />
+          {rows.length > 0 && D && (
+            <>
+              <div className="an-lbl">Pressupostos do valor</div>
+              <PathChart
+                hist={thesisFcfHistory(thesis, cur)}
+                today={S.fcf ?? 0}
+                proj={rows.map((r) => r.f)}
+                phases={[
+                  { n: 5, label: (S.g1! >= 0 ? "+" : "") + pct(S.g1) + " por ano" },
+                  { n: 5, label: (S.g1! >= 0 ? "+" : "") + pct(S.g1! / 2) + " por ano" },
+                ]}
+                name="Fluxo de caixa por acção"
+                endLabel={"FCF " + money(rows[rows.length - 1].f)}
+                endSub={"Valor " + money(D.v)}
+                fmt={(v) => money(v)}
+              />
+            </>
+          )}
           {rows.length ? (
             <div style={{ overflowX: "auto" }}>
               <table className="an-tbl an-yr">
@@ -833,15 +977,23 @@ export function AnalysisPage({
             <b className="an-num">{S.d0 != null && S.d0 > 0 && price ? pct(S.d0 / price, 2) : "—"}</b>
           </div>,
         )}
-        {G && n > 0 && (
-          <AnChart
-            labels={G.rows.map((r) => "A" + r.t)}
-            series={[
-              { name: "Dividendo por acção", v: G.rows.map((r) => r.d), kind: "bar" },
-              { name: "Valor presente", v: G.rows.map((r) => r.pv), kind: "pv" },
-            ]}
-            fmt={(v) => money(v, 2)}
-          />
+        {G && (
+          <>
+            <div className="an-lbl">Pressupostos do valor</div>
+            <PathChart
+              hist={thesisDividendHistory(thesis, cur)}
+              today={S.d0 ?? 0}
+              proj={[...G.rows.map((r) => r.d), ...Array.from({ length: 5 }, (_, i) => last * Math.pow(1 + (S.dgt ?? 0), i + 1))]}
+              phases={[
+                { n, label: (S.dg! >= 0 ? "+" : "") + pct(S.dg) + " por ano" },
+                { n: 5, label: (S.dgt! >= 0 ? "+" : "") + pct(S.dgt) + " para sempre" },
+              ]}
+              name="Dividendo por acção"
+              endLabel={"Div. " + money(last * Math.pow(1 + (S.dgt ?? 0), 5), 2)}
+              endSub={"Valor " + money(G.v)}
+              fmt={(v) => money(v, 2)}
+            />
+          </>
         )}
         {G ? (
           <>
