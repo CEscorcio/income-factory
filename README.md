@@ -16,7 +16,7 @@ It tracks positions and transactions, dividends, taxes (Portuguese rules), quali
 | Transactions | Buy/sell log per position; source of truth for shares and average cost (FIFO) |
 | Analytics | Allocation pies, benchmarks, dividend snowball projection |
 | Teses | Written investment thesis per position |
-| Calculadoras | Fair value with DCF, Gordon in two stages, a margin model, forward P/E and Graham by stock type: a Resumo tab with method cards, ranges chart and margin of safety, and one tab per method with the year-by-year calculation and a chart; the saved forecast appears as Previsão on the Dashboard |
+| Calculadoras | Fair value with DCF, Gordon in two stages, forward P/E and Graham by stock type: a Resumo tab with method cards, ranges chart and margin of safety, and one tab per method with the year-by-year calculation and a chart; the saved forecast appears as Previsão on the Dashboard |
 | Net Worth | PPR, Certificados de Aforro, deposits, interest, by owner |
 | Tax | Capital gains (FIFO, holding-period rates), dividend tax, tax harvesting |
 | Config | Settings, EUR/USD from the ECB, online prices, import/export |
