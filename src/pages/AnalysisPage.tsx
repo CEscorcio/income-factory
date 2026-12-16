@@ -11,7 +11,6 @@ import {
   analysisDcfYears,
   analysisDefaults,
   analysisDividends,
-  analysisMargins,
   analysisUseOf,
   analysisWarnings,
   buildAnalysisEntry,
@@ -25,10 +24,10 @@ import { positionCurrency } from '../lib/prices';
 import { fn } from '../lib/fifo';
 import { buildQualMap, getQual } from '../lib/portfolio';
 
-// pct: shown as 4,5 for 0.045; mil: totals shown in millions; yrs: whole years.
-type FieldKind = 'pct' | 'money' | 'num' | 'x' | 'mil' | 'yrs';
-const KIND_SCALE: Record<FieldKind, number> = { pct: 100, money: 1, num: 1, x: 1, mil: 1e-6, yrs: 1 };
-const KIND_UNIT: Record<FieldKind, string> = { pct: "%", money: "", num: "", x: "x", mil: "M", yrs: "anos" };
+// pct: shown as 4,5 for 0.045; yrs: whole years.
+type FieldKind = 'pct' | 'money' | 'num' | 'x' | 'yrs';
+const KIND_SCALE: Record<FieldKind, number> = { pct: 100, money: 1, num: 1, x: 1, yrs: 1 };
+const KIND_UNIT: Record<FieldKind, string> = { pct: "%", money: "", num: "", x: "x", yrs: "anos" };
 
 // A number field that accepts a comma or a dot, in the unit of its kind.
 export function AnalysisField({
@@ -88,16 +87,7 @@ const FIELD_RANGE: Partial<Record<keyof AnalysisInputs, [number, number, number]
   peL: [1, 60, 0.5],
   peM: [1, 60, 0.5],
   peH: [1, 60, 0.5],
-  m0: [-0.2, 0.6, 0.005],
-  mm: [-0.2, 0.6, 0.005],
-  my: [1, 10, 1],
-  gs: [-0.05, 0.25, 0.005],
-  tx: [0, 0.4, 0.01],
-  da: [0, 0.2, 0.005],
-  cx: [0, 0.2, 0.005],
-  wc: [0, 0.5, 0.01],
 };
-const TOTAL_FIELDS: (keyof AnalysisInputs)[] = ["sb", "sh"];
 const niceStep = (span: number) => {
   const raw = span / 200;
   const p = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -114,8 +104,7 @@ export function fieldRange(
     const [lo, hi, step] = fixed;
     return [Math.min(lo, value ?? lo), Math.max(hi, value ?? hi), step];
   }
-  const perShare = !TOTAL_FIELDS.includes(k);
-  const top = Math.max(2 * Math.abs(suggested ?? 0), perShare ? 0.25 * (price ?? 0) : 0, Math.abs(value ?? 0), 1);
+  const top = Math.max(2 * Math.abs(suggested ?? 0), 0.25 * (price ?? 0), Math.abs(value ?? 0), 1);
   const step = niceStep(top);
   const hi = Math.ceil(top / step) * step;
   return [k === "nd" ? -hi : 0, hi, step];
@@ -266,7 +255,6 @@ export function AnalysisRanges({
   const sub: Record<AnalysisMethod, string> = {
     dcf: "taxa ± 0,5 p.p.",
     gordon: "crescimento ± 0,5 p.p.",
-    margens: "taxa ± 0,5 p.p.",
     pe: "P/E baixo a alto",
     graham: "± 10%",
   };
@@ -318,104 +306,6 @@ export function AnalysisRanges({
           )}
         </div>
         <div />
-      </div>
-    </div>
-  );
-}
-// Small SVG chart: bars (light = nominal, solid = present value) and/or lines, one point per label.
-interface ChartSeries {
-  name: string;
-  v: number[];
-  kind: 'bar' | 'pv' | 'line' | 'ref';
-}
-export function AnChart({
-  labels,
-  series,
-  fmt,
-  zero = true,
-}: {
-  labels: string[];
-  series: ChartSeries[];
-  fmt: (v: number) => string;
-  zero?: boolean;
-}) {
-  const W = 640,
-    H = 200,
-    L = 72,
-    B = 22,
-    T = 12,
-    Rp = 8;
-  const all = series.flatMap((s) => s.v).filter(isNum);
-  if (!labels.length || !all.length) return null;
-  let lo = Math.min(...all),
-    hi = Math.max(...all);
-  if (zero) {
-    lo = Math.min(0, lo);
-    hi = Math.max(0, hi);
-  } else {
-    const pad = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1;
-    lo -= pad;
-    hi += pad;
-  }
-  if (hi === lo) hi = lo + 1;
-  const Y = (v: number) => T + ((hi - v) / (hi - lo)) * (H - T - B);
-  const n = labels.length;
-  const cw = (W - L - Rp) / n;
-  const X = (i: number) => L + cw * (i + 0.5);
-  const ticks = [lo, (lo + hi) / 2, hi];
-  return (
-    <div className="an-chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={series.map((s) => s.name).join(", ")}>
-        {ticks.map((t, i) => (
-          <g key={i}>
-            <line x1={L} x2={W - Rp} y1={Y(t)} y2={Y(t)} className="an-grid" />
-            <text x={L - 6} y={Y(t) + 4} textAnchor="end" className="an-axt">
-              {fmt(t)}
-            </text>
-          </g>
-        ))}
-        {zero && lo < 0 && <line x1={L} x2={W - Rp} y1={Y(0)} y2={Y(0)} className="an-zero" />}
-        {series.map((s, si) =>
-          s.kind === "bar" || s.kind === "pv" ? (
-            <g key={si} className={"an-s-" + s.kind}>
-              {s.v.map((v, i) => {
-                const w = cw * (s.kind === "bar" ? 0.7 : 0.4);
-                const y0 = Y(0),
-                  y1 = Y(v);
-                return <rect key={i} x={X(i) - w / 2} y={Math.min(y0, y1)} width={w} height={Math.abs(y1 - y0)} rx={2} />;
-              })}
-            </g>
-          ) : (
-            <polyline
-              key={si}
-              className={"an-s-" + s.kind}
-              fill="none"
-              points={s.v.map((v, i) => X(i) + "," + Y(v)).join(" ")}
-            />
-          ),
-        )}
-        {series
-          .filter((s) => s.kind === "line")
-          .map((s, si) => (
-            <g key={"p" + si} className="an-s-line">
-              {s.v.map((v, i) => (
-                <circle key={i} cx={X(i)} cy={Y(v)} r={3} />
-              ))}
-            </g>
-          ))}
-        {labels.map((l, i) => (
-          <text key={i} x={X(i)} y={H - 6} textAnchor="middle" className="an-axt">
-            {l}
-          </text>
-        ))}
-      </svg>
-      <div className="an-legend">
-        {series.map((s) => (
-          <span key={s.name}>
-            <i className={"an-k-" + s.kind} />
-            {s.name}
-          </span>
-        ))}
       </div>
     </div>
   );
@@ -552,18 +442,16 @@ type Tab = 'resumo' | AnalysisMethod;
 const TAB_NAME: Record<AnalysisMethod, string> = {
   dcf: "DCF",
   gordon: "Dividendos",
-  margens: "Margens",
   pe: "P/E previsto",
   graham: "Graham",
 };
 const METHOD_GROUPS: { n: string; ks: AnalysisMethod[] }[] = [
-  { n: "Fluxo de caixa", ks: ["dcf", "gordon", "margens"] },
+  { n: "Fluxo de caixa", ks: ["dcf", "gordon"] },
   { n: "Lucro e balanço", ks: ["pe", "graham"] },
 ];
 const METHOD_DESC: Record<AnalysisMethod, string> = {
   dcf: "Fluxo de caixa livre dos próximos 10 anos e valor terminal, descontados à taxa exigida.",
   gordon: "Dividendos descontados em duas fases: anos a crescer ao ritmo de hoje e depois para sempre.",
-  margens: "Vendas a crescer e margem operacional a caminhar até à de maturidade: do NOPAT ao valor.",
   pe: "Lucro por acção previsto vezes o P/E habitual da acção.",
   graham: "√(22,5 × lucro × valor contabilístico): para bancos e empresas com activos físicos.",
 };
@@ -590,19 +478,20 @@ export function AnalysisPage({
     [p, qualMap, ticker, teses],
   );
   // Saved inputs win over the suggestions; entries without a type come from an older layout and are ignored.
-  // Entries saved before the two-stage Gordon and the margin model keep their values: the perpetual
-  // dividend growth is the one growth rate they had, and the margin model stays off.
+  // Entries saved before the two-stage Gordon keep their values: the perpetual dividend growth is the
+  // one growth rate they had.
   const fromSaved = (): AnalysisState | null => {
     if (!defaults || !saved?.type || !ANALYSIS_TYPES[saved.type]) return defaults;
     const inp = (saved.inputs || {}) as Partial<AnalysisInputs>;
     const old: Partial<AnalysisInputs> = "dgt" in inp ? {} : { dgt: inp.dg ?? defaults.dgt };
-    const use = saved.use || {};
+    // The Margens method (releases 2026-12-15 to 2026-12-15.2) was removed: its saved inputs and flag are ignored.
+    const { margens: _gone, ...use } = (saved.use || {}) as Record<string, boolean>;
     return {
       ...defaults,
       ...inp,
       ...old,
       type: saved.type,
-      use: { ...defaults.use, ...(saved.use && !("margens" in use) ? { margens: false } : {}), ...use },
+      use: { ...defaults.use, ...use },
     };
   };
   const [S, setS] = useState(fromSaved);
@@ -671,7 +560,6 @@ export function AnalysisPage({
   const T = ANALYSIS_TYPES[S.type];
   const money = (v: number | null | undefined, d?: number) => (v == null || !isNum(v) ? "—" : sym + fn(v, d));
   const pct = (v: number | null | undefined, d = 1) => (isNum(v) ? fn(v * 100, d) + "%" : "—");
-  const mil = (v: number | null | undefined) => (isNum(v) ? fn(v / 1e6, 0) : "—");
   const fmtKind = (kind: FieldKind, v: number) =>
     kind === "pct"
       ? pct(v, 2)
@@ -679,8 +567,6 @@ export function AnalysisPage({
         ? money(v)
         : kind === "x"
           ? fn(v, 1) + "x"
-          : kind === "mil"
-            ? fn(v / 1e6, 0) + " M"
             : kind === "yrs"
               ? fn(v, 0) + " anos"
               : fn(v);
@@ -959,7 +845,6 @@ export function AnalysisPage({
         {field("gt", "Crescimento perpétuo", "pct")}
         {field("r", "Taxa de desconto", "pct")}
         {field("nd", "Dívida líquida por acção", "money")}
-        <p className="an-hint">A taxa, o crescimento perpétuo e a dívida também entram no modelo de margens.</p>
       </>,
     );
   };
@@ -1059,135 +944,6 @@ export function AnalysisPage({
         {field("dn", "Anos a esse ritmo", "yrs")}
         {field("dgt", "Crescimento perpétuo", "pct")}
         {field("rd", "Retorno exigido", "pct")}
-      </>,
-    );
-  };
-
-  const margensTab = () => {
-    const M = analysisMargins(S);
-    const implied = M && price && M.nopatMature > 0 && S.sh ? ((price + (S.nd || 0)) * S.sh) / M.nopatMature : null;
-    const yrs = M?.rows ?? [];
-    return layout(
-      <div className="card mb-4">
-        {methodHead(
-          "margens",
-          <div>
-            <span className="an-lbl">{"Múltiplo implícito "}</span>
-            <b className="an-num">{implied ? fn(implied, 1) + "x" : "—"}</b>
-            <span className="an-lbl">{" NOPAT maduro"}</span>
-          </div>,
-        )}
-        {M ? (
-          <>
-            <div className="an-2ch">
-              <div>
-                <div className="an-lbl">Trajectória da margem</div>
-                <AnChart
-                  labels={["Hoje", ...yrs.map((r) => "A" + r.t)]}
-                  series={[
-                    { name: "Margem operacional", v: [S.m0 ?? 0, ...yrs.map((r) => r.m)].map((v) => v * 100), kind: "line" },
-                    { name: "Margem de maturidade", v: [S.mm ?? 0, ...yrs.map(() => S.mm ?? 0)].map((v) => v * 100), kind: "ref" },
-                  ]}
-                  fmt={(v) => fn(v, 1) + "%"}
-                  zero={false}
-                />
-              </div>
-              <div>
-                <div className="an-lbl">NOPAT e fluxo de caixa (milhões)</div>
-                <AnChart
-                  labels={yrs.map((r) => "A" + r.t)}
-                  series={[
-                    { name: "NOPAT", v: yrs.map((r) => r.nopat / 1e6), kind: "bar" },
-                    { name: "Fluxo de caixa (FCFF)", v: yrs.map((r) => r.fcff / 1e6), kind: "pv" },
-                  ]}
-                  fmt={(v) => fn(v, 0)}
-                />
-              </div>
-            </div>
-            <div className="an-lbl" style={{ marginTop: 8 }}>
-              Do NOPAT ao valor (milhões de {sym})
-            </div>
-            <div style={{ overflowX: "auto" }}>
-              <table className="an-tbl an-yr">
-                <thead>
-                  <tr>
-                    <th>Ano</th>
-                    <th>Vendas</th>
-                    <th>Margem</th>
-                    <th>EBIT</th>
-                    <th>NOPAT</th>
-                    <th>FCFF</th>
-                    <th>Valor presente</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="an-base">
-                    <td>Hoje</td>
-                    <td>{mil(S.sb)}</td>
-                    <td>{pct(S.m0)}</td>
-                    <td>{isNum(S.sb) && isNum(S.m0) ? mil(S.sb * S.m0) : "—"}</td>
-                    <td>—</td>
-                    <td>—</td>
-                    <td>—</td>
-                  </tr>
-                  {yrs.map((r) => (
-                    <tr key={r.t} className={r.mature ? "an-mature" : ""}>
-                      <td>
-                        {r.t}
-                        {r.mature && <span className="an-tag">maduro</span>}
-                      </td>
-                      <td>{mil(r.sales)}</td>
-                      <td>{pct(r.m)}</td>
-                      <td>{mil(r.ebit)}</td>
-                      <td>{mil(r.nopat)}</td>
-                      <td>{mil(r.fcff)}</td>
-                      <td>{mil(r.pv)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <table className="an-tbl an-sum">
-              <tbody>
-                {sumRow("Σ valor presente dos 10 anos", mil(M.sumPv) + " M")}
-                {sumRow("Valor presente do terminal", mil(M.tv) + " M")}
-                {sumRow("= Valor da empresa", mil(M.ev) + " M")}
-                {sumRow("÷ Número de acções", mil(S.sh) + " M")}
-                {sumRow("= Valor da empresa por acção", money(M.perShare))}
-                {sumRow("− Dívida líquida por acção", money(S.nd || 0))}
-                {sumRow("= Valor por acção", <b>{money(M.v)}</b>, "an-tot-row")}
-                {sumRow("NOPAT maduro (ano " + Math.min(Math.max(1, Math.round(S.my ?? 1)), 10) + ")", mil(M.nopatMature) + " M")}
-                {sumRow("Peso do valor terminal", pct(M.tv / M.ev, 0))}
-              </tbody>
-            </table>
-            <p className="an-hint">
-              FCFF = NOPAT + amortizações − CAPEX − fundo de maneio sobre as vendas novas. O múltiplo implícito é o
-              valor da empresa ao preço de hoje (capitalização + dívida) a dividir pelo NOPAT maduro: quanto mais
-              alto, mais o preço já conta com a margem a subir.
-            </p>
-          </>
-        ) : (
-          <p className="an-hint">
-            Sem leitura: preenche as vendas dos últimos 12 meses, o número de acções e as duas margens. Confirma
-            também que a taxa de desconto fica acima do crescimento perpétuo.
-          </p>
-        )}
-      </div>,
-      <>
-        {field("sb", "Vendas, últimos 12 meses", "mil")}
-        {field("sh", "Número de acções", "mil")}
-        {field("m0", "Margem operacional hoje", "pct")}
-        {field("mm", "Margem de maturidade", "pct")}
-        {field("my", "Anos até lá chegar", "yrs")}
-        {field("gs", "Crescimento das vendas", "pct")}
-        {field("tx", "Imposto sobre o lucro", "pct")}
-        {field("da", "Amortizações ÷ vendas", "pct")}
-        {field("cx", "CAPEX ÷ vendas", "pct")}
-        {field("wc", "Fundo de maneio ÷ vendas novas", "pct")}
-        {field("r", "Taxa de desconto", "pct")}
-        {field("gt", "Crescimento perpétuo", "pct")}
-        {field("nd", "Dívida líquida por acção", "money")}
-        <p className="an-hint">As vendas e o número de acções estão em milhões.</p>
       </>,
     );
   };
@@ -1553,8 +1309,6 @@ export function AnalysisPage({
       ? dcfTab()
       : tab === "gordon"
         ? gordonTab()
-        : tab === "margens"
-          ? margensTab()
           : tab === "pe"
             ? peTab()
             : tab === "graham"
