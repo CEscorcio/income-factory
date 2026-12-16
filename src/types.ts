@@ -261,7 +261,7 @@ export interface Thesis {
 export type Theses = Record<string, Thesis>;
 
 // ── Análise ──
-export type AnalysisMethod = 'dcf' | 'gordon' | 'margens' | 'pe' | 'graham';
+export type AnalysisMethod = 'dcf' | 'gordon' | 'pe' | 'graham';
 export type AnalysisType = 'defensiva' | 'crescimento' | 'banco' | 'ciclica' | 'rendimento';
 export interface AnalysisRange {
   lo: number;
@@ -286,17 +286,6 @@ export interface AnalysisInputs {
   // Gordon in two stages: years at dg, then perpetual growth dgt.
   dn: number | null;
   dgt: number | null;
-  // Margin model (totals in the position's currency; discount r, growth gt and net debt nd shared with the DCF).
-  sb: number | null; // sales, last 12 months
-  sh: number | null; // shares outstanding
-  m0: number | null; // operating margin today
-  mm: number | null; // mature operating margin
-  my: number | null; // years to reach it
-  gs: number | null; // sales growth
-  tx: number | null; // tax rate
-  da: number | null; // D&A / sales
-  cx: number | null; // CAPEX / sales
-  wc: number | null; // working capital, share of each extra unit of sales
 }
 export interface AnalysisEntry {
   forecast: number;
