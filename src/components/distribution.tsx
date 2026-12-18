@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react';
 import { Shdr } from './ui';
 import { computeDonutSlices } from '../lib/charts';
 import { cx } from '../lib/fifo';
+import { isBond } from '../lib/assets';
 import { CHART_PALETTE, getQual } from '../lib/portfolio';
 
 // ── Portfolio Distribution: layout partilhado (donut + legenda em lista) ──────────
@@ -192,7 +193,10 @@ export function AssetAllocationPie({ pos, qualMap }: { pos: Position[]; qualMap:
   const a = pos.reduce(
     (acc, p) => {
       const c = cx(p, getQual(qualMap, p.t)?.dy);
-      if (p.cat === "USD") {
+      if (isBond(p)) {
+        acc.valBond += c.val;
+        acc.plBond += c.pl;
+      } else if (p.cat === "USD") {
         acc.valUSD += c.val;
         acc.plUSD += c.pl;
       } else if (p.cat === "EUR") {
@@ -207,13 +211,14 @@ export function AssetAllocationPie({ pos, qualMap }: { pos: Position[]; qualMap:
       }
       return acc;
     },
-    { valUSD: 0, valEUR: 0, valEq: 0, valBo: 0, plUSD: 0, plEUR: 0, plEq: 0, plBo: 0 },
+    { valUSD: 0, valEUR: 0, valEq: 0, valBo: 0, valBond: 0, plUSD: 0, plEUR: 0, plEq: 0, plBo: 0, plBond: 0 },
   );
   const items = [
     { key: "usd", label: "Acções USD", val: a.valUSD, col: "var(--blue)", ...plSub(a.plUSD) },
     { key: "eur", label: "Acções EUR", val: a.valEUR, col: "var(--green)", ...plSub(a.plEUR) },
     { key: "eq", label: "ETF Equity", val: a.valEq, col: "#6366f1", ...plSub(a.plEq) },
     { key: "bo", label: "ETF Bonds", val: a.valBo, col: "#8b5cf6", ...plSub(a.plBo) },
+    ...(a.valBond > 0 ? [{ key: "bond", label: "Bonds", val: a.valBond, col: "#f59e0b", ...plSub(a.plBond) }] : []),
   ];
   return <DistPanel items={items} totalLabel="Carteira" />;
 }
@@ -306,7 +311,10 @@ export function StockEtfPie({ pos, qualMap }: { pos: Position[]; qualMap: QualMa
   const a = pos.reduce(
     (acc, p) => {
       const c = cx(p, getQual(qualMap, p.t)?.dy);
-      if (p.cat === "ETF") {
+      if (isBond(p)) {
+        acc.vBond += c.val;
+        acc.pBond += c.pl;
+      } else if (p.cat === "ETF") {
         acc.vEtf += c.val;
         acc.pEtf += c.pl;
       } else {
@@ -315,11 +323,12 @@ export function StockEtfPie({ pos, qualMap }: { pos: Position[]; qualMap: QualMa
       }
       return acc;
     },
-    { vSt: 0, vEtf: 0, pSt: 0, pEtf: 0 },
+    { vSt: 0, vEtf: 0, vBond: 0, pSt: 0, pEtf: 0, pBond: 0 },
   );
   const items = [
     { key: "stocks", label: "Acções", val: a.vSt, col: "var(--blue)", ...plSub(a.pSt) },
     { key: "etfs", label: "ETFs", val: a.vEtf, col: "#8b5cf6", ...plSub(a.pEtf) },
+    ...(a.vBond > 0 ? [{ key: "bonds", label: "Bonds", val: a.vBond, col: "#f59e0b", ...plSub(a.pBond) }] : []),
   ];
   return <DistPanel items={items} totalLabel="Carteira" />;
 }

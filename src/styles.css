@@ -330,8 +330,11 @@ a{color:var(--blue);text-decoration:none;}
 @media(min-width:1100px){.dash-main{grid-template-columns:minmax(0,2fr) minmax(0,1fr);}}
 .prov-grid{display:grid;grid-template-columns:minmax(0,1fr);column-gap:16px;row-gap:4px;align-items:start;}
 @media(min-width:900px){.prov-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-.pref-grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);}
-@media(min-width:900px){.pref-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.pref-grid>:last-child:nth-child(odd){grid-column:1/-1;}}
+/* Two columns only when the card itself has room (the Config columns are narrow at some widths). */
+.pref-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));}
+.pref-grid>:last-child:nth-child(odd){grid-column:1/-1;}
+.newpos-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
+.newpos-grid .ed{width:100%;box-sizing:border-box;}
 /* Sistema de Pontuação: categories two per row inside each section. */
 .score-cats{display:grid;gap:14px 24px;grid-template-columns:minmax(0,1fr);}
 @media(min-width:900px){.score-cats{grid-template-columns:repeat(2,minmax(0,1fr));}}
@@ -474,15 +477,7 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .an-slider{width:100%;accent-color:var(--accent);margin:2px 0 0;}
 .an-mos-ctl{display:flex;align-items:center;gap:10px;margin:8px 0 14px;}
 .an-mos-ctl .an-slider{flex:1;min-width:0;}
-.an-mos-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px;}
-.an-mos-steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;}
-.an-mos-step{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;background:var(--s2);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:11px;cursor:pointer;}
-.an-mos-step b{font-family:var(--mono);font-size:12px;color:var(--text);}
-.an-mos-step.ok{border-color:rgba(34,197,94,.45);}
-.an-mos-step.ok b{color:var(--green);}
-.an-mos-step.on{outline:2px solid var(--accent);outline-offset:-1px;color:var(--text);}
 /* Dashboard PADI projection sliders */
-.padi-sliders{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:0 0 12px;padding:10px 12px;background:var(--s2);border:1px solid var(--border);border-radius:6px;}
 /* Calculadoras: method tabs, method cards, steppers, year tables, charts */
 .an-badge{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;}
 .an-badge.up{background:rgba(16,185,129,.15);color:var(--green);}
@@ -572,3 +567,14 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .an-p-today{fill:var(--text);font-weight:700;}
 .an-k-hist{background:rgba(45,212,191,.35);}
 .an-k-path{background:var(--tier-ok);height:3px!important;vertical-align:3px!important;}
+.an-tks{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
+.an-tk{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;background:var(--s2);border:1px solid var(--border);color:var(--text);cursor:pointer;}
+.an-tk:hover{border-color:var(--accent);}
+.an-tk.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+/* A row of small buttons that wraps; their status messages go on their own lines below. */
+.btn-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.btn-row .btn-msg{order:1;flex-basis:100%;font-size:12px;line-height:1.4;}
+/* Config → Preferências: label on the left, input on the right; the input drops under the label when the cell is narrow. */
+.pref-cell{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 12px;background:var(--surface);border-radius:6px;border:1px solid var(--border);min-width:0;}
+.pref-cell>:first-child{flex:1 1 150px;min-width:0;}
+.pref-cell>:last-child{margin-left:auto;flex-shrink:0;}

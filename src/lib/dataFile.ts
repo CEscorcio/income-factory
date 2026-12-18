@@ -171,6 +171,9 @@ export function readLegacyPortfolio(data: any): { positions: Position[] | undefi
     return {
       t: p.t,
       cat: p.cat,
+      ...(p.kind ? { kind: p.kind } : {}),
+      ...(p.maturity ? { maturity: p.maturity } : {}),
+      ...(p.ytm != null ? { ytm: p.ytm } : {}),
       sec: p.sec || "",
       name: p.name || p.t,
       country: p.country || "",

@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { dividendEventsToFetch, fetchDividendEventsBatch } from '../lib/dividendEvents';
 import { readPriceKey } from '../lib/priceApi';
 
-// "Actualizar datas": real dividend dates and amounts per share for the active US
+// "↻ Dividendos": real dividend dates and amounts per share for the active US
 // positions (Alpha Vantage), stored in cfg.dividendEvents and used by the dividend calendar.
 export function DividendDatesButton({
   pos,
@@ -54,21 +54,22 @@ export function DividendDatesButton({
     });
   };
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+    <>
       <button
         className="btn-secondary ml-0"
         style={{ fontSize: 12, padding: "5px 10px" }}
         disabled={!!status?.loading}
         onClick={refresh}
-        title="Datas de pagamento e valores por acção das acções dos EUA (Alpha Vantage, até 20 tickers por vez)"
+        title="Actualizar as datas de pagamento e os valores por acção das acções dos EUA (Alpha Vantage, até 20 tickers por vez)"
       >
-        {status && status.loading ? "…" : "Actualizar datas"}
+        {status && status.loading ? "…" : "↻ Dividendos"}
       </button>
-      {status && (
-        <span style={{ fontSize: 12, color: status.error ? "var(--red)" : "var(--muted)" }}>
+      {status?.text && (
+        // Shown on its own line under the row of buttons (see .btn-row in styles.css).
+        <span className="btn-msg" style={{ color: status.error ? "var(--red)" : "var(--muted)" }}>
           {status.text}
         </span>
       )}
-    </div>
+    </>
   );
 }

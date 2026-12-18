@@ -11,6 +11,7 @@ import {
   analysisDcfYears,
   analysisDefaults,
   analysisDividends,
+  analysisTypeFor,
   analysisUseOf,
   analysisWarnings,
   buildAnalysisEntry,
@@ -23,6 +24,7 @@ import type { HistPoint } from '../lib/analysis';
 import { positionCurrency } from '../lib/prices';
 import { fn } from '../lib/fifo';
 import { buildQualMap, getQual } from '../lib/portfolio';
+import { isStock } from '../lib/assets';
 
 // pct: shown as 4,5 for 0.045; yrs: whole years.
 type FieldKind = 'pct' | 'money' | 'num' | 'x' | 'yrs';
@@ -109,8 +111,7 @@ export function fieldRange(
   const hi = Math.ceil(top / step) * step;
   return [k === "nd" ? -hi : 0, hi, step];
 }
-// Margin of safety: steps of 5% from 0 to 50%.
-export const MOS_STEPS = Array.from({ length: 11 }, (_, i) => (i * 5) / 100);
+// Margin of safety asked for: 0 to 50% in steps of 5%.
 export const MOS_DEFAULT = 0.2;
 export function analysisUpside(value: number | null | undefined, price: number | null | undefined): number | null {
   return value != null && price != null && value > 0 && price > 0 ? value / price - 1 : null;
@@ -441,7 +442,7 @@ function niceTick(hi: number): number {
 type Tab = 'resumo' | AnalysisMethod;
 const TAB_NAME: Record<AnalysisMethod, string> = {
   dcf: "DCF",
-  gordon: "Dividendos",
+  gordon: "Gordon",
   pe: "P/E previsto",
   graham: "Graham",
 };
@@ -451,7 +452,7 @@ const METHOD_GROUPS: { n: string; ks: AnalysisMethod[] }[] = [
 ];
 const METHOD_DESC: Record<AnalysisMethod, string> = {
   dcf: "Fluxo de caixa livre dos próximos 10 anos e valor terminal, descontados à taxa exigida.",
-  gordon: "Dividendos descontados em duas fases: anos a crescer ao ritmo de hoje e depois para sempre.",
+  gordon: "Modelo de Gordon: dividendos descontados em duas fases, anos a crescer ao ritmo de hoje e depois para sempre.",
   pe: "Lucro por acção previsto vezes o P/E habitual da acção.",
   graham: "√(22,5 × lucro × valor contabilístico): para bancos e empresas com activos físicos.",
 };
@@ -463,7 +464,7 @@ export function AnalysisPage({
   setAnalysis,
 }: Pick<AppData, 'pos' | 'qual' | 'teses' | 'analysis' | 'setAnalysis'>) {
   const stocks = useMemo(
-    () => (pos || []).filter((p) => p.n > 0 && p.t && p.cat !== "ETF").sort((a, b) => a.t.localeCompare(b.t)),
+    () => (pos || []).filter((p) => p.n > 0 && p.t && isStock(p)).sort((a, b) => a.t.localeCompare(b.t)),
     [pos],
   );
   const [ticker, setTicker] = useState(stocks[0]?.t || "");
@@ -656,6 +657,15 @@ export function AnalysisPage({
       : null;
   const name = (teses || {})[ticker]?.name || (p.name !== ticker && p.name) || ticker;
   const warns = analysisWarnings(S, R);
+  // The portfolio's stocks by type: the saved analysis type, else the one suggested from the quality
+  // data; the stock on screen follows the type being edited.
+  const byType = {} as Record<AnalysisType, string[]>;
+  stocks.forEach((x) => {
+    const sv = (analysis || {})[x.t];
+    const ty: AnalysisType =
+      x.t === ticker ? S.type : sv?.type && ANALYSIS_TYPES[sv.type] ? sv.type : analysisTypeFor(getQual(qualMap, x.t));
+    (byType[ty] ||= []).push(x.t);
+  });
   const thesis = (teses || {})[ticker];
   const cur = positionCurrency(p);
 
@@ -1158,114 +1168,11 @@ export function AnalysisPage({
           É uma ferramenta de cálculo com as hipóteses acima, não uma recomendação de investimento.
         </div>
       </div>
-      <div className="card mb-4">
-        <Shdr title="Margem de segurança" />
-        <p className="an-hint" style={{ marginTop: 0 }}>
-          Desconto pedido sobre o valor central antes de comprar, para cobrir erros nas hipóteses. Escolhe a margem
-          no slider ou num dos passos de 5%.
-        </p>
-        <div className="an-mos-ctl">
-          <label htmlFor="an-mos" className="an-lbl">
-            Margem
-          </label>
-          <input
-            id="an-mos"
-            type="range"
-            className="an-slider"
-            min={0}
-            max={0.5}
-            step={0.05}
-            value={mos}
-            onChange={(e) => setMos(Math.round(parseFloat(e.currentTarget.value) * 20) / 20)}
-          />
-          <b className="an-num" style={{ minWidth: 44, textAlign: "right" }}>
-            {fn(mos * 100, 0) + "%"}
-          </b>
-        </div>
-        {R.tot ? (
-          (() => {
-            const c = R.tot.c;
-            const buy = c * (1 - mos);
-            const actual = price ? 1 - price / c : null;
-            const ok = price != null && price <= buy;
-            return (
-              <>
-                <div className="an-mos-stats">
-                  <div>
-                    <div className="an-lbl">Preço de compra</div>
-                    <div className="an-num" style={{ fontSize: 22, fontWeight: 800 }}>
-                      {money(buy)}
-                    </div>
-                    <div className="an-lbl">{money(c) + " − " + fn(mos * 100, 0) + "%"}</div>
-                  </div>
-                  <div>
-                    <div className="an-lbl">Preço de hoje</div>
-                    <div className="an-num an-price" style={{ fontSize: 22, fontWeight: 800 }}>
-                      {money(price)}
-                    </div>
-                    <div className="an-lbl" style={{ color: ok ? "var(--green)" : "var(--red)" }}>
-                      {price == null
-                        ? "Sem preço"
-                        : ok
-                          ? "Abaixo do preço de compra"
-                          : "Acima do preço de compra (" + pct(price / buy - 1) + ")"}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="an-lbl">Margem ao preço de hoje</div>
-                    <div
-                      className="an-num"
-                      style={{
-                        fontSize: 22,
-                        fontWeight: 800,
-                        color: actual == null ? undefined : actual >= mos ? "var(--green)" : "var(--red)",
-                      }}
-                    >
-                      {actual == null ? "—" : pct(actual)}
-                    </div>
-                    <div className="an-lbl">1 − preço ÷ valor central</div>
-                  </div>
-                </div>
-                <div className="an-mos-steps" role="group" aria-label="Margem de segurança em passos de 5%">
-                  {MOS_STEPS.map((m) => {
-                    const b = c * (1 - m);
-                    const under = price != null && price <= b;
-                    const sel = Math.abs(m - mos) < 1e-9;
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        className={"an-mos-step" + (sel ? " on" : "") + (under ? " ok" : "")}
-                        aria-pressed={sel}
-                        onClick={() => setMos(m)}
-                        title={
-                          under
-                            ? "O preço de hoje está abaixo deste preço de compra"
-                            : "O preço de hoje está acima deste preço de compra"
-                        }
-                      >
-                        <span>{fn(m * 100, 0) + "%"}</span>
-                        <b>{money(b)}</b>
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="an-hint">
-                  A verde, os passos em que o preço de hoje já está abaixo do preço de compra. A margem é guardada com
-                  a previsão.
-                </p>
-              </>
-            );
-          })()
-        ) : (
-          <p className="an-hint">Sem valor central: liga pelo menos um método com hipóteses válidas.</p>
-        )}
-      </div>
       <div className="card">
         <Shdr title="Que métodos usar em cada tipo de acção" />
         <p className="an-hint" style={{ margin: "-6px 0 10px" }}>
-          Usa sempre pelo menos dois: quando concordam, o resultado é mais fiável; quando discordam muito, alguma
-          hipótese está errada.
+          As acções da tua carteira por tipo (clica numa para a abrir). Usa sempre pelo menos dois métodos:
+          quando concordam, o resultado é mais fiável; quando discordam muito, alguma hipótese está errada.
         </p>
         <div style={{ overflowX: "auto" }}>
           <table className="an-tbl an-types">
@@ -1283,7 +1190,23 @@ export function AnalysisPage({
                   <td>
                     <b>{t.n}</b>
                     <br />
-                    <span style={{ color: "var(--muted)" }}>{t.list.join(", ")}</span>
+                    {(byType[k as AnalysisType] || []).length ? (
+                      <span className="an-tks">
+                        {byType[k as AnalysisType].map((tk) => (
+                          <button
+                            key={tk}
+                            type="button"
+                            className={"an-tk" + (tk === ticker ? " on" : "")}
+                            onClick={() => setTicker(tk)}
+                            title={"Abrir " + tk}
+                          >
+                            {tk}
+                          </button>
+                        ))}
+                      </span>
+                    ) : (
+                      <span style={{ color: "var(--muted)" }}>Nenhuma na carteira</span>
+                    )}
                   </td>
                   {ANALYSIS_METHOD_KEYS.map((mk) =>
                     t.use.includes(mk) ? (

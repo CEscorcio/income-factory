@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import type { Config, IncomeMap, Position, QualityItem, WhtCountry } from '../types';
 import type { FifoSale } from '../lib/fifo';
+import { isBond } from '../lib/assets';
 import { useEffect } from 'react';
 import { decelTone } from './dividendCards';
 import { MicroLabel, SectionHead } from './ui';
@@ -527,10 +528,12 @@ export function StockModal({
           <div>
             {((cols) => (isSold ? pruneEmptySections(cols) : cols))([
               isEtf && SMRow("TER", pct2((cfg?.etfTer || {})[p.t])),
+              isBond(p) && SMRow("Vencimento", p.maturity || "—"),
+              isBond(p) && SMRow("Yield na compra", p.ytm != null ? pct2(p.ytm) : "—"),
               p.f === "🔴" && SMRow("Flag", "🔴 marcado para revisão"),
               p.note && SMRow("Nota", p.note),
               SectionHead("Posição & Custo"),
-              !isSold && SMRow("Acções", fn(shares, 2)),
+              !isSold && SMRow(isBond(p) ? "Lotes (100 nominal)" : "Acções", fn(shares, 2)),
               !isSold && SMRow("Preço médio (FIFO)", sym + fn(avCost)),
               !isSold && SMRow("Preço actual", sym + fn(curPrice)),
               !isSold && SMRow("Valor actual", sym + fn(curValue)),
