@@ -330,8 +330,9 @@ a{color:var(--blue);text-decoration:none;}
 @media(min-width:1100px){.dash-main{grid-template-columns:minmax(0,2fr) minmax(0,1fr);}}
 .prov-grid{display:grid;grid-template-columns:minmax(0,1fr);column-gap:16px;row-gap:4px;align-items:start;}
 @media(min-width:900px){.prov-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-.pref-grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);}
-@media(min-width:900px){.pref-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.pref-grid>:last-child:nth-child(odd){grid-column:1/-1;}}
+/* Two columns only when the card itself has room (the Config columns are narrow at some widths). */
+.pref-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));}
+.pref-grid>:last-child:nth-child(odd){grid-column:1/-1;}
 /* Sistema de Pontuação: categories two per row inside each section. */
 .score-cats{display:grid;gap:14px 24px;grid-template-columns:minmax(0,1fr);}
 @media(min-width:900px){.score-cats{grid-template-columns:repeat(2,minmax(0,1fr));}}
@@ -571,3 +572,7 @@ tr.total-row>td{border-top:2px solid var(--border);}
 /* A row of small buttons that wraps; their status messages go on their own lines below. */
 .btn-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
 .btn-row .btn-msg{order:1;flex-basis:100%;font-size:12px;line-height:1.4;}
+/* Config → Preferências: label on the left, input on the right; the input drops under the label when the cell is narrow. */
+.pref-cell{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 12px;background:var(--surface);border-radius:6px;border:1px solid var(--border);min-width:0;}
+.pref-cell>:first-child{flex:1 1 150px;min-width:0;}
+.pref-cell>:last-child{margin-left:auto;flex-shrink:0;}
