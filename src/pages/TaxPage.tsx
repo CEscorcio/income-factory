@@ -1739,7 +1739,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
         </div>
         <div className="tax-split-side">
           <div className="card-sm" style={{ height: "100%" }}>
-            <Shdr title="Redução por Período de Detenção · CIRS Art. 43º" />
+            <Shdr title="Redução por Período de Detenção" />
             {(() => {
               const tiers = [
                 { from: 0, to: 2, label: "< 2 anos", excl: 0 },
