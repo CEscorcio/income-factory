@@ -475,7 +475,6 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .an-mos-ctl{display:flex;align-items:center;gap:10px;margin:8px 0 14px;}
 .an-mos-ctl .an-slider{flex:1;min-width:0;}
 /* Dashboard PADI projection sliders */
-.padi-sliders{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:0 0 12px;padding:10px 12px;background:var(--s2);border:1px solid var(--border);border-radius:6px;}
 /* Calculadoras: method tabs, method cards, steppers, year tables, charts */
 .an-badge{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;}
 .an-badge.up{background:rgba(16,185,129,.15);color:var(--green);}
