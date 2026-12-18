@@ -442,7 +442,7 @@ function niceTick(hi: number): number {
 type Tab = 'resumo' | AnalysisMethod;
 const TAB_NAME: Record<AnalysisMethod, string> = {
   dcf: "DCF",
-  gordon: "Dividendos",
+  gordon: "Gordon",
   pe: "P/E previsto",
   graham: "Graham",
 };
@@ -452,7 +452,7 @@ const METHOD_GROUPS: { n: string; ks: AnalysisMethod[] }[] = [
 ];
 const METHOD_DESC: Record<AnalysisMethod, string> = {
   dcf: "Fluxo de caixa livre dos próximos 10 anos e valor terminal, descontados à taxa exigida.",
-  gordon: "Dividendos descontados em duas fases: anos a crescer ao ritmo de hoje e depois para sempre.",
+  gordon: "Modelo de Gordon: dividendos descontados em duas fases, anos a crescer ao ritmo de hoje e depois para sempre.",
   pe: "Lucro por acção previsto vezes o P/E habitual da acção.",
   graham: "√(22,5 × lucro × valor contabilístico): para bancos e empresas com activos físicos.",
 };
