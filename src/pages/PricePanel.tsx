@@ -27,6 +27,7 @@ import { dividendEventsToFetch, fetchDividendEventsBatch } from '../lib/dividend
 import { fetchEcbRates } from '../lib/fx';
 import { AV_DAILY_LIMIT, RATE_LIMIT_MESSAGE, avUsedToday, fetchQuote, readPriceKey, writePriceKey } from '../lib/priceApi';
 import { PRICE_EXCHANGES, PRICE_PROVIDERS, convertPrice, defaultPriceSymbol, positionCurrency, providerCovers, referenceTickers } from '../lib/prices';
+import { isBond } from '../lib/assets';
 
 // ── Cotações online: test every ticker against a provider (plus an optional fallback
 // for the tickers it can't price), then apply the ones you confirm ──
@@ -97,7 +98,8 @@ export function PricePanel({
   // Active positions plus reference tickers (e.g. an ETF held in a wealth <owner>Investimentos section),
   // whose price is stored in cfg.refPrices instead of a position. They are in EUR.
   const active: PricedItem[] = [
-    ...(pos || []).filter((p) => (p.n == null || p.n > 0) && p.t),
+    // Bonds have no quote on these providers: their price is typed by hand.
+    ...(pos || []).filter((p) => (p.n == null || p.n > 0) && p.t && !isBond(p)),
     ...referenceTickers(wealth, pos, cfg).map((t) => ({
       t,
       cat: "EUR" as const,

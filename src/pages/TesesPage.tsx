@@ -4,6 +4,7 @@ import { StockDividendQuality, StockFactors, StockFundamentals, StockSignals } f
 import { TesesDividends, TesesEtf, TesesFinancials, TesesList, TesesScorecard, TesesSwot, scoreTone, thesisPoints } from '../components/teses';
 import { Shdr } from '../components/ui';
 import { buildQualMap, getQual } from '../lib/portfolio';
+import { isStock } from '../lib/assets';
 
 export function TesesPage({
   pos,
@@ -18,7 +19,7 @@ export function TesesPage({
     // Stocks always; ETFs only when they have a thesis (their distributions by year).
     return [
       ...new Set(
-        (pos || []).filter((p) => p.n > 0 && (p.cat !== "ETF" || (teses || {})[p.t])).map((p) => p.t),
+        (pos || []).filter((p) => p.n > 0 && (isStock(p) || (p.cat === "ETF" && (teses || {})[p.t]))).map((p) => p.t),
       ),
     ].sort();
   }, [pos, teses]);

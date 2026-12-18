@@ -7,6 +7,7 @@ import { AFORRO_MATURITY_YEARS, aforroEndDate } from '../lib/aforro';
 import { DATA_YEARS } from '../lib/constants';
 import { cx, fn, fp } from '../lib/fifo';
 import { priceFreshness } from '../lib/prices';
+import { isBond } from '../lib/assets';
 import { investmentLot, investmentsOf, investmentsSummary, wealthInvestments } from '../lib/wealth';
 
 // Interest of one year in a juros row (the row also holds text fields).
@@ -153,25 +154,26 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
       cost: 0,
       pl: 0,
     });
-  /* ── Portfolio (main owner) — Stocks vs ETFs, in EUR ────────────────────────── */
+  /* ── Portfolio (main owner) — Stocks, ETFs and Bonds, in EUR ───────────────── */
   const fxUsd = cfg?.fxEurUsd || 1.08;
   const portLines = [
     { key: "stocks", label: "Stocks", color: "var(--green)", val: 0, cost: 0, count: 0 },
     { key: "etfs", label: "ETFs", color: "var(--blue)", val: 0, cost: 0, count: 0 },
+    { key: "bonds", label: "Bonds", color: "#f59e0b", val: 0, cost: 0, count: 0 },
   ];
   (pos || [])
     .filter((p) => p.n > 0)
     .forEach((p) => {
       const c = cx(p);
       const fx = p.cat === "USD" ? fxUsd : 1;
-      const line = portLines[p.cat === "ETF" ? 1 : 0];
+      const line = portLines[isBond(p) ? 2 : p.cat === "ETF" ? 1 : 0];
       line.val += c.val / fx;
       line.cost += c.cost / fx;
       line.count++;
     });
   const showPort = matchOwner(PORT_OWNER);
-  const portTotal = showPort ? portLines[0].val + portLines[1].val : 0;
-  const portCost = showPort ? portLines[0].cost + portLines[1].cost : 0;
+  const portTotal = showPort ? portLines.reduce((s, l) => s + l.val, 0) : 0;
+  const portCost = showPort ? portLines.reduce((s, l) => s + l.cost, 0) : 0;
   const portPL = portTotal - portCost;
   /* ── Summary totals ──────────────────────────────────────────────────────── */
   const grandTotal = pprCurrentTotal + aforroTotal + depTotal + depInterest + invSum.value + portTotal;
@@ -247,7 +249,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
               const val = investmentsSummary(investmentsOf(wealth, w.key), pos, cfg).value;
               if (val) vals[w.owner] = (vals[w.owner] || 0) + val;
             });
-            const portAll = portLines[0].val + portLines[1].val;
+            const portAll = portLines.reduce((s, l) => s + l.val, 0);
             if (portAll > 0) vals[PORT_OWNER] = (vals[PORT_OWNER] || 0) + portAll;
             const entries = Object.entries(vals)
               .filter(([, v]) => v > 0)
@@ -895,7 +897,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
                   <tr className="tfoot-total">
                     <td className="text-muted font-semibold">TOTAL</td>
                     <td />
-                    <td className="mono-sm-muted">{portLines[0].count + portLines[1].count}</td>
+                    <td className="mono-sm-muted">{portLines.reduce((s, l) => s + l.count, 0)}</td>
                     <td className="font-mono">{fm(portCost)}</td>
                     <td className="font-mono font-bold">{fm(portTotal)}</td>
                     <td style={{ color: portPL >= 0 ? "var(--green)" : "var(--red)", fontWeight: 700 }}>

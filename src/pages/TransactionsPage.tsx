@@ -18,6 +18,7 @@ import { BROKER_COL } from '../components/distribution';
 import { Shdr, TickerLink, pressable } from '../components/ui';
 import { currencySymbol, fifoEngine, fn, getAv } from '../lib/fifo';
 import { priceFreshness } from '../lib/prices';
+import { isBond, isEtf, isStock } from '../lib/assets';
 import { parseMarketNumber } from '../lib/utils';
 import { validateTransactionHistory } from '../lib/validation';
 import { Income } from './IncomeTab';
@@ -586,10 +587,11 @@ export function SoldTxEdit({ sold, setSold, cfg }: Pick<AppData, 'sold' | 'setSo
   const filtered = useMemo(
     () =>
       SOLD.filter((p) => {
-        if (flt === "Acções" && p.cat === "ETF") return false;
+        if (flt === "Acções" && !isStock(p)) return false;
         if (flt === "USD" && p.cat !== "USD") return false;
         if (flt === "EUR" && p.cat !== "EUR") return false;
-        if (flt === "ETFs" && p.cat !== "ETF") return false;
+        if (flt === "ETFs" && !isEtf(p)) return false;
+        if (flt === "Bonds" && !isBond(p)) return false;
         if (yrFlt !== "TODOS" && getExitYear(p) !== yrFlt) return false;
         return true;
       }),
@@ -624,7 +626,7 @@ export function SoldTxEdit({ sold, setSold, cfg }: Pick<AppData, 'sold' | 'setSo
     <div>
       <Shdr title="Vendidas — Transacções" />
       <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap", alignItems: "center" }}>
-        {["TODAS", "USD", "EUR", "ETFs"].map((f) => (
+        {["TODAS", "USD", "EUR", "ETFs", ...(SOLD.some(isBond) ? ["Bonds"] : [])].map((f) => (
           <button key={f} className={"fb" + (flt === f ? " on" : "")} onClick={() => setFlt(f)}>
             {flt === f ? f + " (" + sorted.length + ")" : f}
           </button>
@@ -918,7 +920,7 @@ export function TxAccordion({
         <TickerLink t={p.t} style={{ fontWeight: 600, fontSize: 13, textUnderlineOffset: 2 }}>
           {p.name || p.t}
         </TickerLink>
-        <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>{p.cat}</div>
+        <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>{isBond(p) ? "Bond · " + p.cat : p.cat}</div>
       </td>
       <td style={{ textAlign: "right", fontFamily: "var(--mono)" }}>{fn(p.n, 4)}</td>
       <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--muted)" }}>
@@ -1024,7 +1026,7 @@ export function TxAccordion({
           <TickerLink t={p.t} style={{ fontWeight: 600, fontSize: 13, textUnderlineOffset: 2 }}>
             {p.name || p.t}
           </TickerLink>
-          <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>{p.cat}</div>
+          <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>{isBond(p) ? "Bond · " + p.cat : p.cat}</div>
         </td>
         <td style={{ textAlign: "right", fontFamily: "var(--mono)" }}>
           {fn(n === 0 && totalBought > 0 ? totalBought : n, 4)}
@@ -1390,10 +1392,165 @@ export function TxAccordion({
     </>
   );
 }
+/* ── New position: the first buy of a stock, ETF or bond ─────────────────────
+   Bonds keep `cat` = their currency and carry kind 'bond'. Quantity is in lots of
+   100 face value and the price is in % of face, so quantity × price is the cost. */
+type NewPosType = "stock" | "etf" | "bond";
+const todayIso = () => new Date().toISOString().slice(0, 10);
+export function NewPositionForm({
+  pos,
+  setPos,
+  cfg,
+  onDone,
+}: Pick<AppData, 'pos' | 'setPos' | 'cfg'> & { onDone: () => void }) {
+  const [kind, setKind] = useState<NewPosType>("stock");
+  const [cur, setCur] = useState<"USD" | "EUR">("USD");
+  const [t, setT] = useState("");
+  const [name, setName] = useState("");
+  const [maturity, setMaturity] = useState("");
+  const [ytm, setYtm] = useState("");
+  const [date, setDate] = useState(todayIso());
+  const [n, setN] = useState("");
+  const [price, setPrice] = useState("");
+  const [fee, setFee] = useState("");
+  const [broker, setBroker] = useState("");
+  const [err, setErr] = useState("");
+  const brokerList = brokerListOf(cfg);
+  const isB = kind === "bond";
+  const total = (() => {
+    const q = parseFloat(n.replace(",", ".")), pr = parseFloat(price.replace(",", ".")), f = parseFloat((fee || "0").replace(",", "."));
+    return q > 0 && pr >= 0 ? q * pr + (f || 0) : null;
+  })();
+  const save = () => {
+    try {
+      const ticker = (t.trim() || (isB && maturity ? (cur === "USD" ? "UST-" : "BOND-") + maturity : "")).toUpperCase();
+      if (!ticker) throw new Error("Indica o ticker.");
+      if (pos.some((p) => (p.id || p.t).toUpperCase() === ticker || p.t.toUpperCase() === ticker))
+        throw new Error("Já existe uma posição " + ticker + ". Usa o accordion dessa posição.");
+      if (isB && !/^\d{4}-\d{2}-\d{2}$/.test(maturity)) throw new Error("Indica a data de vencimento.");
+      const tx: Transaction = {
+        date,
+        type: "buy",
+        n: parseMarketNumber(n, "Quantidade"),
+        price: parseMarketNumber(price, "Preço"),
+        fee: parseMarketNumber(fee || "0", "Comissão"),
+        ...(broker ? { broker } : {}),
+      };
+      const error = validateTransactionHistory([tx]);
+      if (error) throw new Error(error);
+      const y = ytm.trim() ? parseMarketNumber(ytm, "Yield") / 100 : undefined;
+      const np: Position = {
+        t: ticker,
+        id: ticker,
+        cat: kind === "etf" ? "ETF" : cur,
+        ...(isB ? { kind: "bond" as const, maturity, sec: "Bonds" } : {}),
+        ...(isB && y != null ? { ytm: y } : {}),
+        ...(isB && cur === "USD" ? { country: "🇺🇸" } : {}),
+        ...(name.trim() ? { name: name.trim() } : {}),
+        n: tx.n,
+        cv: tx.price,
+        cvAsOf: date,
+        transactions: [tx],
+      };
+      setPos((prev) => [...prev, np]);
+      onDone();
+    } catch (e) {
+      setErr(errMessage(e));
+    }
+  };
+  const lbl: CSSProperties = { display: "flex", flexDirection: "column", gap: 3, fontSize: 11, color: "var(--muted)" };
+  return (
+    <div className="card" style={{ padding: 14, marginBottom: 12 }}>
+      <div style={{ fontWeight: 600, marginBottom: 10 }}>Nova posição</div>
+      <div style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
+        {([
+          ["stock", "Acção"],
+          ["etf", "ETF"],
+          ["bond", "Bond"],
+        ] as const).map(([k, l]) => (
+          <button key={k} className={"fb" + (kind === k ? " on" : "")} onClick={() => setKind(k)}>
+            {l}
+          </button>
+        ))}
+      </div>
+      <div className="newpos-grid">
+        <label style={lbl}>
+          {isB ? "Ticker (opcional)" : "Ticker"}
+          <input className="ed" value={t} onChange={(e) => setT(e.target.value)} placeholder={isB ? "gerado do vencimento" : "KO"} />
+        </label>
+        <label style={lbl}>
+          Nome
+          <input className="ed" value={name} onChange={(e) => setName(e.target.value)} placeholder={isB ? "USD T-Bill 17 Jun" : ""} />
+        </label>
+        {kind !== "etf" && (
+          <label style={lbl}>
+            Moeda
+            <select className="ed" value={cur} onChange={(e) => setCur(e.target.value as "USD" | "EUR")}>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+            </select>
+          </label>
+        )}
+        {isB && (
+          <label style={lbl}>
+            Vencimento
+            <input className="ed" type="date" value={maturity} onChange={(e) => setMaturity(e.target.value)} />
+          </label>
+        )}
+        {isB && (
+          <label style={lbl}>
+            Yield (%)
+            <input className="ed" inputMode="decimal" value={ytm} onChange={(e) => setYtm(e.target.value)} placeholder="4.51" />
+          </label>
+        )}
+        <label style={lbl}>
+          Data da compra
+          <input className="ed" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+        <label style={lbl}>
+          {isB ? "Quantidade (lotes de 100)" : "Quantidade"}
+          <input className="ed" inputMode="decimal" value={n} onChange={(e) => setN(e.target.value)} />
+        </label>
+        <label style={lbl}>
+          {isB ? "Preço (% do nominal)" : "Preço"}
+          <input className="ed" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
+        </label>
+        <label style={lbl}>
+          Comissão
+          <input className="ed" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="0" />
+        </label>
+        <label style={lbl}>
+          Corretora
+          <BrokerSelect value={broker} list={brokerList} onChange={setBroker} />
+        </label>
+      </div>
+      {isB && (
+        <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 8 }}>
+          Nominal de 12 000 = 120 lotes. A cotação de bonds actualiza-se à mão (P.Actual), não pelas APIs.
+        </div>
+      )}
+      {total != null && (
+        <div style={{ fontSize: 12, marginTop: 8 }}>
+          {"Total: " + currencySymbol(kind === "etf" ? "EUR" : cur) + fn(total)}
+        </div>
+      )}
+      {err && <div style={{ color: "var(--red)", fontSize: 12, marginTop: 8 }}>{err}</div>}
+      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+        <button className="btn-primary" onClick={save}>
+          Guardar
+        </button>
+        <button className="btn-secondary" onClick={onDone}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}
 export function HoldingsEdit({ pos, setPos, cfg }: Pick<AppData, 'pos' | 'setPos' | 'cfg'> & { qual?: AppData['qual'] }) {
   const [hsf, setHsf] = useState("name");
   const [hsd, setHsd] = useState("asc");
   const [hFlt, setHFlt] = useState("TODAS");
+  const [adding, setAdding] = useState(false);
   const hts = (f: string) => {
     if (hsf === f) setHsd((d) => (d === "asc" ? "desc" : "asc"));
     else {
@@ -1406,8 +1563,9 @@ export function HoldingsEdit({ pos, setPos, cfg }: Pick<AppData, 'pos' | 'setPos
     () =>
       pos.filter((p) => {
         if (hFlt === "TODAS") return true;
-        if (hFlt === "Acções") return p.cat !== "ETF";
-        if (hFlt === "ETFs") return p.cat === "ETF";
+        if (hFlt === "Acções") return isStock(p);
+        if (hFlt === "ETFs") return isEtf(p);
+        if (hFlt === "Bonds") return isBond(p);
         if (hFlt === "EUR") return p.cat === "EUR";
         if (hFlt === "USD") return p.cat === "USD";
         return true;
@@ -1446,8 +1604,14 @@ export function HoldingsEdit({ pos, setPos, cfg }: Pick<AppData, 'pos' | 'setPos
         title="Holdings — Transacções"
         hint="Clica em ▶ para expandir · P.Actual (cv) editável · FIFO automático"
       />
+      {adding && <NewPositionForm pos={pos} setPos={setPos} cfg={cfg} onDone={() => setAdding(false)} />}
       <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
-        {["TODAS", "Acções", "ETFs", "EUR", "USD"].map((f) => (
+        {!adding && (
+          <button className="btn-quaternary" onClick={() => setAdding(true)}>
+            + Nova posição
+          </button>
+        )}
+        {["TODAS", "Acções", "ETFs", ...(pos.some(isBond) ? ["Bonds"] : []), "EUR", "USD"].map((f) => (
           <button key={f} className={"fb" + (hFlt === f ? " on" : "")} onClick={() => setHFlt(f)}>
             {hFlt === f ? f + " (" + posSorted.length + ")" : f}
           </button>

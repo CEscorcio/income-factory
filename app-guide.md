@@ -7,10 +7,10 @@ React + TypeScript app (built with Vite, source in `src/`), installable as a PWA
 | Tab | What it does |
 |---|---|
 | **Dashboard** | Portfolio summary: value, P&L, income, XIRR/CAGR returns (1Y, 3Y, 5Y), goals and **Próximos eventos**. Shown first. |
-| **Holdings** | Active positions grouped by Stocks / ETFs. Includes the **Quality Score** table, the **Income** tab and editable holdings. |
+| **Holdings** | Active positions grouped by Stocks / ETFs / Bonds (bonds: `kind: "bond"`, see data-schema.md). Includes the **Quality Score** table, the **Income** tab and editable holdings. |
 | **Dividends** | Yield per ticker, **Dividendos por Posição**, income per position, closed-position dividends, dividend calendar, **DRIP**, **Chowder Rule** and **Desaceleração** (slowdown) tables. |
-| **Transactions** | Full buy/sell log, with a Broker column. This is the source of truth for shares and average cost. |
-| **Analytics** | Allocation pies (asset, stock/ETF, currency, country, sector, broker), benchmarks and the **Dividend Snowball Projection**. |
+| **Transactions** | Full buy/sell log, with a Broker column. This is the source of truth for shares and average cost. **+ Nova posição** (Holdings — Transacções) adds a stock, ETF or bond with its first buy; for a bond, quantity is lots of 100 face and price is % of face. |
+| **Analytics** | Allocation pies (asset, stock/ETF/bond, currency, country, sector, broker), benchmarks and the **Dividend Snowball Projection**. |
 | **Teses** | Written investment thesis per active position, plus Factores / Sinais / Qualidade do Dividendo / Fundamentais blocks. The thesis text is shown as bullet points (one per sentence); list points that start with "Label:" show the label in bold. |
 | **Calculadoras** (`analise`) | Fair value of one stock (chosen in a dropdown; ETFs are not listed) with four methods: DCF, Gordon (dividends in two stages), forward P/E and Graham, chosen by stock type. A margin-of-safety gauge sits in the header; a Resumo tab shows the method cards, the ranges on one chart and warnings; one tab per method shows the calculation year by year with a chart and its inputs. The central value is the forecast, saved per ticker with the date in the data file's `analysis` section and shown in the Dashboard's **Previsão** column. See 2.6f. |
 | **Net Worth** (`patrimonio`) | PPR, Certificados de Aforro, term deposits, interest and the investments held outside the portfolio (`<owner>Investimentos` sections), by owner. |

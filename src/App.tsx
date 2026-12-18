@@ -39,6 +39,7 @@ import { TaxCalcPage } from './pages/TaxPage';
 import { TesesPage } from './pages/TesesPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { APP_RELEASE } from './release';
+import { isBond } from './lib/assets';
 
 // On import, a price already in the app that is newer than the one in the file wins:
 // re-importing an older export must not roll prices (and their date/source) back.
@@ -1432,7 +1433,7 @@ export function App() {
     ["taxcalc", "Tax"],
     ["config", "Config"],
   ];
-  const pricesStale = (pos || []).some((p) => p.n > 0 && p.t && !priceFreshness(p).live);
+  const pricesStale = (pos || []).some((p) => p.n > 0 && p.t && !isBond(p) && !priceFreshness(p).live);
   // Opens Config and asks the price panel to start fetching (it may not be mounted yet).
   const requestPriceUpdate = () => {
     window.__priceRunRequested = true;

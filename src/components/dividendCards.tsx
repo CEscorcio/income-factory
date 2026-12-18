@@ -36,6 +36,7 @@ import { fifoEngine, fn, fp, getAv, getSoldSummary } from '../lib/fifo';
 import { makeFxLookup } from '../lib/fx';
 import { buildQualMap, getIncome, getIncomeYear, getQual, hasDividend, incomeByYear, normTicker } from '../lib/portfolio';
 import { whtRateForCountry } from '../lib/tax';
+import { isStock } from '../lib/assets';
 
 // One ticker's income-by-year row in the Dividendos "Rendimento por Posição" table.
 // Hoisted to top level — was previously defined inside DividendosPage's render
@@ -406,7 +407,7 @@ export function decelTone(g1: number | null | undefined, g5: number | null | und
 }
 export function DecelerationCard({ pos, qualMap }: { pos: Position[]; qualMap: QualMap }) {
   const all = pos
-    .filter((p) => p.cat !== "ETF" && p.n > 0)
+    .filter((p) => isStock(p) && p.n > 0)
     .map((p) => {
       const q = getQual(qualMap, p.t);
       return { t: p.t, name: p.name, g1: q?.g1, g5: q?.g5 };

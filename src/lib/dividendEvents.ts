@@ -2,6 +2,7 @@ import type { Config, DividendEvent, DividendEventsEntry, Position, SetState } f
 import { errMessage } from './utils';
 import { RATE_LIMIT_MESSAGE, avCheck, avCount } from './priceApi';
 import { defaultPriceSymbol, enc, parsePriceSymbol } from './prices';
+import { isBond } from './assets';
 
 // ── Dividend events (Alpha Vantage DIVIDENDS) ───────────────────────────────
 // cfg.dividendEvents = { TICKER: { fetchedAt, events:[{ex,pay,amount}] } }, amount per share
@@ -54,6 +55,7 @@ export function dividendEventsToFetch(pos: Position[] | null | undefined, cfg: C
   };
   const isUS = (p: Position) =>
     p.cat === "USD" &&
+    !isBond(p) &&
     parsePriceSymbol((cfg?.priceSymbols || {})[p.t] || defaultPriceSymbol(p)).code === "US";
   return [
     ...new Set((pos || []).filter((p) => (p.n == null || p.n > 0) && isUS(p) && stale(p.t)).map((p) => p.t)),
