@@ -146,7 +146,7 @@ Fair value of one stock with four methods. Money is per share in the position's 
 - **P/E tab**: value at the low, usual and high P/E against today's price, the P/E at today's price and the earnings yield. **Graham tab**: the formula, P/E × price/book against Graham's 22.5.
 - **P/E previsto**: forward EPS × usual P/E. Range: low to high P/E.
 - **Graham**: `√(22.5 × trailing EPS × book value per share)`. Range: ± 10%. No reading when either is missing or negative.
-- **Que métodos usar em cada tipo de acção** lists, per type, the stocks where those methods matter most (US by ticker, Europe by name).
+- **Que métodos usar em cada tipo de acção** lists, per type, the portfolio's stocks (ETFs excluded) of that type: the type of the saved analysis, else the one suggested from the quality sector; the stock on screen follows the type being edited. Clicking a ticker opens it; a type with none shows *Nenhuma na carteira*.
 - **Tipo de acção** turns on the methods that suit it (Defensiva: DCF, Gordon, P/E; Crescimento: DCF, P/E; Banco ou seguradora: Gordon, P/E, Graham; Cíclica: P/E, Graham, DCF; REIT ou utility: Gordon, DCF). At least two methods stay on; a warning appears when a method that does not suit the type is on.
 - **Total**: the mean of the low, central and high values of the methods that are on and have a reading. The central value is the **Previsão**. The chart shows each range on one price scale with today's price as a line.
 - **O preço pede**: the growth in years 1–5 that makes the DCF equal today's price (reverse DCF).
