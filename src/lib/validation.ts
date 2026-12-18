@@ -18,6 +18,19 @@ export function validateImportedPositions(value: any, label: string): Position[]
         throw new Error(`${label}[${index}].${key} deve ser um número finito não negativo.`);
       }
     });
+    if (position.kind !== undefined && position.kind !== "bond")
+      throw new Error(`${label}[${index}].kind só pode ser "bond".`);
+    if (position.kind === "bond" && position.cat !== "USD" && position.cat !== "EUR")
+      throw new Error(`${position.t}: um bond tem de ter cat "USD" ou "EUR" (a moeda).`);
+    if (
+      position.maturity !== undefined &&
+      (typeof position.maturity !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(position.maturity) ||
+        Number.isNaN(Date.parse(position.maturity)))
+    )
+      throw new Error(`${position.t}: data de vencimento inválida.`);
+    if (position.ytm !== undefined && !Number.isFinite(position.ytm))
+      throw new Error(`${position.t}: a yield (ytm) deve ser um número.`);
     if (position.transactions !== undefined) {
       if (!Array.isArray(position.transactions)) throw new Error(`Transacções inválidas em ${position.t}.`);
       const historyError = validateTransactionHistory(position.transactions);

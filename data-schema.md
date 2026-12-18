@@ -50,6 +50,9 @@ One list with every position. Closed positions carry `"status": "sold"`; anythin
 |---|---|---|---|
 | `t` | string | yes | Ticker, exactly as in `quality` (e.g. `KO`, `NN.AS`, `VWCE.DE`). Non-empty. |
 | `cat` | `"USD"` \| `"EUR"` \| `"ETF"` | yes | `USD` = priced in USD (converted with `fxEurUsd`). `EUR` = euro stock. `ETF` = ETF (shown in the ETF table). |
+| `kind` | `"bond"` | no | Marks a bond or T-bill. `cat` is then its currency (`USD` or `EUR`, never `ETF`). Quantity is in lots of 100 face value and prices are in % of face, so `n × price` is the cost. Bonds are priced by hand and left out of the price APIs, dividends, quality and calculators. |
+| `maturity` | `"YYYY-MM-DD"` | no | Bonds: maturity date. |
+| `ytm` | number | no | Bonds: yield to maturity at purchase, as a decimal (`0.0451` = 4.51%). |
 | `cv` | number ≥ 0 | yes | Current price per share, in the position's own currency. |
 | `n` | number ≥ 0 | – | Shares. **Recomputed from `transactions`** (FIFO) when transactions exist. |
 | `transactions` | Transaction[] | yes in practice | Source of truth for shares and average cost. |

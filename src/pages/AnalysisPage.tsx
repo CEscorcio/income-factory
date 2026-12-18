@@ -24,6 +24,7 @@ import type { HistPoint } from '../lib/analysis';
 import { positionCurrency } from '../lib/prices';
 import { fn } from '../lib/fifo';
 import { buildQualMap, getQual } from '../lib/portfolio';
+import { isStock } from '../lib/assets';
 
 // pct: shown as 4,5 for 0.045; yrs: whole years.
 type FieldKind = 'pct' | 'money' | 'num' | 'x' | 'yrs';
@@ -463,7 +464,7 @@ export function AnalysisPage({
   setAnalysis,
 }: Pick<AppData, 'pos' | 'qual' | 'teses' | 'analysis' | 'setAnalysis'>) {
   const stocks = useMemo(
-    () => (pos || []).filter((p) => p.n > 0 && p.t && p.cat !== "ETF").sort((a, b) => a.t.localeCompare(b.t)),
+    () => (pos || []).filter((p) => p.n > 0 && p.t && isStock(p)).sort((a, b) => a.t.localeCompare(b.t)),
     [pos],
   );
   const [ticker, setTicker] = useState(stocks[0]?.t || "");

@@ -27,6 +27,7 @@ import { cx, fn, fp, getAv, getSoldDivTotal, getSoldSummary } from '../lib/fifo'
 import { buildPosMap, buildQualMap, getIncome, getQual, normTicker } from '../lib/portfolio';
 import { priceFreshness } from '../lib/prices';
 import { SoldPage } from './SoldPage';
+import { isBond, isStock } from '../lib/assets';
 
 export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) {
   const qualSorted = useMemo(() => [...qual].sort((a, b) => (b.sc || 0) - (a.sc || 0)), [qual]);
@@ -528,7 +529,7 @@ export function IncomeRecovery({ pos, income, qual, cfg }: Pick<AppData, 'pos' |
   const rows = useMemo(() => {
     return (pos || [])
       .filter(
-        (p) => p.cat !== "ETF" && (getQual(qualMap, p.t)?.dy || 0) > 0 && p.n > 0 && p.cv > 0 && getAv(p) > 0,
+        (p) => isStock(p) && (getQual(qualMap, p.t)?.dy || 0) > 0 && p.n > 0 && p.cv > 0 && getAv(p) > 0,
       )
       .map((p) => {
         const cost = p.n * getAv(p);
@@ -721,26 +722,40 @@ export function Port({
     [pos, income],
   );
   const [flt, setFlt] = useState("TODAS");
+  const bondCount = pos.filter((p) => p.n > 0 && isBond(p)).length;
+  // The Bonds card shows its positions' currency; with bonds in both currencies the sum is mixed, as for "all".
+  const bondCat = pos.some((p) => isBond(p) && p.cat === "USD") ? "USD" : "EUR";
   const [sf, setSf] = useState("sc");
   const [sd, setSd] = useState("desc");
   const [portTab, setPortTab] = useState("posicoes");
   const tots = useMemo(() => {
     const r = pos.reduce(
-      (a: { USD: { v: number; c: number }; EUR: { v: number; c: number }; ETF: { v: number; c: number }; all: number }, p) => {
+      (
+        a: {
+          USD: { v: number; c: number };
+          EUR: { v: number; c: number };
+          ETF: { v: number; c: number };
+          BOND: { v: number; c: number };
+          all: number;
+        },
+        p,
+      ) => {
         const x = cx(p);
-        a[p.cat].v += x.val;
-        a[p.cat].c += x.cost;
+        const k = isBond(p) ? "BOND" : p.cat;
+        a[k].v += x.val;
+        a[k].c += x.cost;
         a.all += x.val;
         return a;
       },
-      { USD: { v: 0, c: 0 }, EUR: { v: 0, c: 0 }, ETF: { v: 0, c: 0 }, all: 0 },
+      { USD: { v: 0, c: 0 }, EUR: { v: 0, c: 0 }, ETF: { v: 0, c: 0 }, BOND: { v: 0, c: 0 }, all: 0 },
     );
     return r;
   }, [pos]);
   const filtered = useMemo(() => {
     let arr;
     if (flt === "TODAS") arr = pos;
-    else arr = pos.filter((p) => p.cat === flt);
+    else if (flt === "BOND") arr = pos.filter((p) => isBond(p));
+    else arr = pos.filter((p) => p.cat === flt && !isBond(p));
     // attach computed fields for sorting
     const withCalc = arr.map((p): PosRow => {
       const q = getQual(qualMap, p.t);
@@ -980,13 +995,14 @@ export function Port({
                   </div>
                   <div style={{ fontSize: 22, fontWeight: 700, color: "var(--blue)" }}>{activeCount}</div>
                   <div className="text-[10px] text-[var(--muted)] mt-1">
-                    {(pos || []).filter((p) => p.n > 0 && p.cat !== "ETF" && !(p.sec || "").startsWith("ETF"))
+                    {(pos || []).filter((p) => p.n > 0 && isStock(p) && !(p.sec || "").startsWith("ETF"))
                       .length +
                       " Stocks · " +
                       (pos || []).filter(
-                        (p) => p.n > 0 && (p.cat === "ETF" || (p.sec || "").startsWith("ETF")),
+                        (p) => p.n > 0 && !isBond(p) && (p.cat === "ETF" || (p.sec || "").startsWith("ETF")),
                       ).length +
-                      " ETFs"}
+                      " ETFs" +
+                      (bondCount ? " · " + bondCount + (bondCount === 1 ? " Bond" : " Bonds") : "")}
                   </div>
                 </div>
               );
@@ -1008,12 +1024,12 @@ export function Port({
         /* ── Posições tab ── */
         portTab === "posicoes" && (
           <div>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
-              {(["USD", "EUR", "ETF"] as const).map((cat) => {
+            <div className={"grid grid-cols-1 gap-3 mb-4 " + (bondCount ? "sm:grid-cols-5" : "sm:grid-cols-4")}>
+              {(["USD", "EUR", "ETF", "BOND"] as const).filter((cat) => cat !== "BOND" || bondCount > 0).map((cat) => {
                 const t = tots[cat];
                 const pl = t.v - t.c;
                 const plp = t.c > 0 ? pl / t.c : 0;
-                const s = sy(cat);
+                const s = cat === "BOND" ? sy(bondCat) : sy(cat);
                 const col = pl >= 0 ? "var(--green)" : "var(--red)";
                 return (
                   <div
@@ -1043,7 +1059,7 @@ export function Port({
                           color: "var(--muted)",
                         }}
                       >
-                        {cat === "ETF" ? "€ ETFs" : `${s} ${cat} Stocks`}
+                        {cat === "ETF" ? "€ ETFs" : cat === "BOND" ? `${s} Bonds` : `${s} ${cat} Stocks`}
                       </span>
                       <span
                         title="Peso na carteira (mesma base da coluna Exposure)"
@@ -1115,9 +1131,9 @@ export function Port({
               })()}
             </div>
             <div className="flex gap-2 mb-3.5 flex-wrap items-center">
-              {["TODAS", "USD", "EUR", "ETF"].map((f) => (
+              {["TODAS", "USD", "EUR", "ETF", ...(bondCount ? ["BOND"] : [])].map((f) => (
                 <button key={f} className={"fb" + (flt === f ? " on" : "")} onClick={() => setFlt(f)}>
-                  {f === "TODAS" ? "Todas" : f}
+                  {f === "TODAS" ? "Todas" : f === "BOND" ? "Bonds" : f}
                 </button>
               ))}
             </div>

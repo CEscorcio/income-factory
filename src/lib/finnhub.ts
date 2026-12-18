@@ -4,6 +4,7 @@ import { RATE_LIMIT_MESSAGE, maskKey, readPriceKey } from './priceApi';
 import { PRICE_PROVIDERS, defaultPriceSymbol, enc, parsePriceSymbol } from './prices';
 import type { Config, Position } from '../types';
 import { errMessage } from './utils';
+import { isBond } from './assets';
 
 export interface EarningsItem {
   date: string;
@@ -51,7 +52,7 @@ export function finnhubTickers(
 ): { t: string; symbol: string }[] {
   const seen = new Set<string>();
   return (pos || [])
-    .filter((p) => p.t && p.n > 0)
+    .filter((p) => p.t && p.n > 0 && !isBond(p))
     .map((p) => {
       const s = parsePriceSymbol((cfg?.priceSymbols || {})[p.t] || defaultPriceSymbol(p));
       return s.code === "US" ? { t: p.t, symbol: s.base } : null;

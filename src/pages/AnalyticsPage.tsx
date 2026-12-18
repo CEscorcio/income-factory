@@ -8,6 +8,7 @@ import { CUR_YEAR } from '../lib/constants';
 import { cx, fn, getSoldDivByYear } from '../lib/fifo';
 import { CHART_PALETTE, buildQualMap, getQual } from '../lib/portfolio';
 import { investmentLot, investmentsOf, wealthInvestments } from '../lib/wealth';
+import { isStock } from '../lib/assets';
 
 export function AnalyticsPage({
   pos,
@@ -350,7 +351,7 @@ export function AnalyticsPage({
           (() => {
             const [hov, setHov] = useState<string | null>(null);
             const stocks = pos
-              .filter((p) => p.cat !== "ETF")
+              .filter((p) => isStock(p))
               .map((p) => ({ t: p.t, name: p.name || p.t, country: p.country || "", val: p.n * (p.cv || 0) }))
               .filter((x) => x.val > 0)
               .sort((a, b) => b.val - a.val);

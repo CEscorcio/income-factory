@@ -16,9 +16,17 @@ export interface Transaction {
 }
 
 /** An active or closed position. Closed ones carry status 'sold' only in the data file. */
+/** Asset type beyond the currency in `cat`: only bonds so far (stocks and ETFs have none). */
+export type AssetKind = 'bond';
 export interface Position {
   t: string;
   cat: Cat;
+  /** 'bond' for bonds and T-bills: `cat` is then their currency (USD or EUR). */
+  kind?: AssetKind;
+  /** Bonds: maturity date (YYYY-MM-DD). */
+  maturity?: string;
+  /** Bonds: yield to maturity at purchase (decimal, 0.0451 = 4.51%). */
+  ytm?: number;
   cv: number;
   n: number;
   id?: string;
