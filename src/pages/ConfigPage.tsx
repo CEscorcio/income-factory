@@ -131,18 +131,18 @@ export function Conf({
                     Vantage) para o calendário de dividendos, e datas de resultados (Finnhub) para os Próximos
                     eventos do Dashboard.
                   </div>
-                  <div style={{ display: "grid", gap: 8 }}>
+                  <div className="btn-row">
                     <button
                       className="btn-secondary ml-0"
-                      style={{ justifySelf: "start", fontSize: 12, padding: "5px 10px" }}
-                      title="Pedir cotações online: revês e aplicas no painel de preços abaixo"
+                      style={{ fontSize: 12, padding: "5px 10px" }}
+                      title="Actualizar as cotações online: revês e aplicas no painel de preços abaixo"
                       onClick={() => {
                         // Same request as the top bar's Cotações button: the price panel fetches and shows the review.
                         window.__priceRunRequested = true;
                         window.dispatchEvent(new Event("price-run-request"));
                       }}
                     >
-                      Actualizar cotações
+                      ↻ Cotações
                     </button>
                     <DividendDatesButton pos={pos} cfg={cfg} setCfg={setCfg} />
                     <EarningsDatesButton pos={pos} cfg={cfg} />
