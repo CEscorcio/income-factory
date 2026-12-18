@@ -125,12 +125,25 @@ export function Conf({
                   </div>
                 </div>
                 <div className="input-row">
-                  {MicroLabel("Datas de dividendos e resultados", { size: 9, mb: 8 })}
+                  {MicroLabel("Cotações, datas de dividendos e resultados", { size: 9, mb: 8 })}
                   <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 }}>
-                    Datas e valores de dividendos (Alpha Vantage) para o calendário de dividendos, e datas de
-                    resultados (Finnhub) para os Próximos eventos do Dashboard.
+                    Cotações online para rever e aplicar no painel de preços, datas e valores de dividendos (Alpha
+                    Vantage) para o calendário de dividendos, e datas de resultados (Finnhub) para os Próximos
+                    eventos do Dashboard.
                   </div>
                   <div style={{ display: "grid", gap: 8 }}>
+                    <button
+                      className="btn-secondary ml-0"
+                      style={{ justifySelf: "start", fontSize: 12, padding: "5px 10px" }}
+                      title="Pedir cotações online: revês e aplicas no painel de preços abaixo"
+                      onClick={() => {
+                        // Same request as the top bar's Cotações button: the price panel fetches and shows the review.
+                        window.__priceRunRequested = true;
+                        window.dispatchEvent(new Event("price-run-request"));
+                      }}
+                    >
+                      Actualizar cotações
+                    </button>
                     <DividendDatesButton pos={pos} cfg={cfg} setCfg={setCfg} />
                     <EarningsDatesButton pos={pos} cfg={cfg} />
                   </div>
