@@ -572,3 +572,7 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .an-p-today{fill:var(--text);font-weight:700;}
 .an-k-hist{background:rgba(45,212,191,.35);}
 .an-k-path{background:var(--tier-ok);height:3px!important;vertical-align:3px!important;}
+.an-tks{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
+.an-tk{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;background:var(--s2);border:1px solid var(--border);color:var(--text);cursor:pointer;}
+.an-tk:hover{border-color:var(--accent);}
+.an-tk.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}

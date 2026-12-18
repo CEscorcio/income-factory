@@ -11,6 +11,7 @@ import {
   analysisDcfYears,
   analysisDefaults,
   analysisDividends,
+  analysisTypeFor,
   analysisUseOf,
   analysisWarnings,
   buildAnalysisEntry,
@@ -656,6 +657,15 @@ export function AnalysisPage({
       : null;
   const name = (teses || {})[ticker]?.name || (p.name !== ticker && p.name) || ticker;
   const warns = analysisWarnings(S, R);
+  // The portfolio's stocks by type: the saved analysis type, else the one suggested from the quality
+  // data; the stock on screen follows the type being edited.
+  const byType = {} as Record<AnalysisType, string[]>;
+  stocks.forEach((x) => {
+    const sv = (analysis || {})[x.t];
+    const ty: AnalysisType =
+      x.t === ticker ? S.type : sv?.type && ANALYSIS_TYPES[sv.type] ? sv.type : analysisTypeFor(getQual(qualMap, x.t));
+    (byType[ty] ||= []).push(x.t);
+  });
   const thesis = (teses || {})[ticker];
   const cur = positionCurrency(p);
 
@@ -1264,8 +1274,8 @@ export function AnalysisPage({
       <div className="card">
         <Shdr title="Que métodos usar em cada tipo de acção" />
         <p className="an-hint" style={{ margin: "-6px 0 10px" }}>
-          Usa sempre pelo menos dois: quando concordam, o resultado é mais fiável; quando discordam muito, alguma
-          hipótese está errada.
+          As acções da tua carteira por tipo (clica numa para a abrir). Usa sempre pelo menos dois métodos:
+          quando concordam, o resultado é mais fiável; quando discordam muito, alguma hipótese está errada.
         </p>
         <div style={{ overflowX: "auto" }}>
           <table className="an-tbl an-types">
@@ -1283,7 +1293,23 @@ export function AnalysisPage({
                   <td>
                     <b>{t.n}</b>
                     <br />
-                    <span style={{ color: "var(--muted)" }}>{t.list.join(", ")}</span>
+                    {(byType[k as AnalysisType] || []).length ? (
+                      <span className="an-tks">
+                        {byType[k as AnalysisType].map((tk) => (
+                          <button
+                            key={tk}
+                            type="button"
+                            className={"an-tk" + (tk === ticker ? " on" : "")}
+                            onClick={() => setTicker(tk)}
+                            title={"Abrir " + tk}
+                          >
+                            {tk}
+                          </button>
+                        ))}
+                      </span>
+                    ) : (
+                      <span style={{ color: "var(--muted)" }}>Nenhuma na carteira</span>
+                    )}
                   </td>
                   {ANALYSIS_METHOD_KEYS.map((mk) =>
                     t.use.includes(mk) ? (
