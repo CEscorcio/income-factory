@@ -1046,7 +1046,7 @@ export function DividendosPage({
                           " · datas de pagamento " +
                           (dates
                             ? dates + " (" + ev.length + " acções dos EUA)"
-                            : "ainda não obtidas (Config → Dados → Actualizar datas)")}
+                            : "ainda não obtidas (Config → Dados → ↻ Dividendos)")}
                       </div>
                     );
                   })()

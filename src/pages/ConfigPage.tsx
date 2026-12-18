@@ -125,12 +125,25 @@ export function Conf({
                   </div>
                 </div>
                 <div className="input-row">
-                  {MicroLabel("Datas de dividendos e resultados", { size: 9, mb: 8 })}
+                  {MicroLabel("Cotações, datas de dividendos e resultados", { size: 9, mb: 8 })}
                   <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 }}>
-                    Datas e valores de dividendos (Alpha Vantage) para o calendário de dividendos, e datas de
-                    resultados (Finnhub) para os Próximos eventos do Dashboard.
+                    Cotações online para rever e aplicar no painel de preços, datas e valores de dividendos (Alpha
+                    Vantage) para o calendário de dividendos, e datas de resultados (Finnhub) para os Próximos
+                    eventos do Dashboard.
                   </div>
-                  <div style={{ display: "grid", gap: 8 }}>
+                  <div className="btn-row">
+                    <button
+                      className="btn-secondary ml-0"
+                      style={{ fontSize: 12, padding: "5px 10px" }}
+                      title="Actualizar as cotações online: revês e aplicas no painel de preços abaixo"
+                      onClick={() => {
+                        // Same request as the top bar's Cotações button: the price panel fetches and shows the review.
+                        window.__priceRunRequested = true;
+                        window.dispatchEvent(new Event("price-run-request"));
+                      }}
+                    >
+                      ↻ Cotações
+                    </button>
                     <DividendDatesButton pos={pos} cfg={cfg} setCfg={setCfg} />
                     <EarningsDatesButton pos={pos} cfg={cfg} />
                   </div>
@@ -169,17 +182,7 @@ export function Conf({
               <div className="card-sm">
                 <Shdr title="Preferências" />
                 <div className="pref-grid">
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      padding: "10px 12px",
-                      background: "var(--surface)",
-                      borderRadius: 6,
-                      border: "1px solid var(--border)",
-                    }}
-                  >
+                  <div className="pref-cell">
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text)" }}>EUR / USD</div>
                       <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>
@@ -231,17 +234,7 @@ export function Conf({
                       <span className="text-xs text-[var(--muted)]">USD/€</span>
                     </div>
                   </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      padding: "10px 12px",
-                      background: "var(--surface)",
-                      borderRadius: 6,
-                      border: "1px solid var(--border)",
-                    }}
-                  >
+                  <div className="pref-cell">
                     <div>
                       <div
                         style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", whiteSpace: "nowrap" }}
@@ -276,17 +269,7 @@ export function Conf({
                       <span className="text-xs text-[var(--muted)]">€</span>
                     </div>
                   </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      padding: "10px 12px",
-                      background: "var(--surface)",
-                      borderRadius: 6,
-                      border: "1px solid var(--border)",
-                    }}
-                  >
+                  <div className="pref-cell">
                     <div>
                       <div
                         style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", whiteSpace: "nowrap" }}
@@ -317,17 +300,7 @@ export function Conf({
                       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                     />
                   </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      padding: "10px 12px",
-                      background: "var(--surface)",
-                      borderRadius: 6,
-                      border: "1px solid var(--border)",
-                    }}
-                  >
+                  <div className="pref-cell">
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text)" }}>
                         Taxa de Imposto

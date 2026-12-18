@@ -1,6 +1,7 @@
 import type { Config, Position, SetState } from '../types';
 import { useState } from 'react';
 import { Shdr } from '../components/ui';
+import { isBond } from '../lib/assets';
 import { calcHoldingYears } from '../lib/constants';
 import { currencySymbol, fn, fp, getAv, getSoldDivTotal, getSoldSummary } from '../lib/fifo';
 
@@ -11,9 +12,11 @@ export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<P
   const toEur = (p: Position, val: number) => (p.cat === "USD" ? val / fx : val);
   // Delegate to shared top-level utility
   const holdingYears = (entry: string | null | undefined, exit: string | null | undefined) => calcHoldingYears(entry, exit);
-  const isEtf = (p: Position) => p.cat === "ETF" || (p.sec && p.sec.startsWith("ETF"));
+  const isEtf = (p: Position) => !isBond(p) && (p.cat === "ETF" || (p.sec && p.sec.startsWith("ETF")));
   const soldAll = SOLD.filter(
-    (p) => soldFlt === "TODAS" || (soldFlt === "Acções" && !isEtf(p)) || (soldFlt === "ETFs" && isEtf(p)),
+    (p) => soldFlt === "TODAS" || (soldFlt === "Acções" && !isEtf(p) && !isBond(p)) ||
+      (soldFlt === "ETFs" && isEtf(p)) ||
+      (soldFlt === "Bonds" && isBond(p)),
   );
   const closedWithData = soldAll.filter((p) => {
     const s = getSoldSummary(p);
@@ -53,7 +56,7 @@ export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<P
   return (
     <div>
       <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-        {["TODAS", "Acções", "ETFs"].map((f) => (
+        {["TODAS", "Acções", "ETFs", ...(SOLD.some(isBond) ? ["Bonds"] : [])].map((f) => (
           <button key={f} onClick={() => setSoldFlt(f)} className={"fb" + (soldFlt === f ? " on" : "")}>
             {f === "TODAS" ? "Todas" : f}
           </button>
