@@ -568,3 +568,6 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .an-tk{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;background:var(--s2);border:1px solid var(--border);color:var(--text);cursor:pointer;}
 .an-tk:hover{border-color:var(--accent);}
 .an-tk.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+/* A row of small buttons that wraps; their status messages go on their own lines below. */
+.btn-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.btn-row .btn-msg{order:1;flex-basis:100%;font-size:12px;line-height:1.4;}
