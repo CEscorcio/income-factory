@@ -47,6 +47,10 @@ No test suite. `npm run build` must pass (it runs the type check). Then verify i
 4. Export, clear, re-import: the stored data must be identical.
 5. Mock price and FX APIs with `context.route(...)` instead of calling them.
 
+## Planned work
+
+- `cpanel-plan.md`: agreed plan (not started) to move the app to the user's cPanel with a PHP API and a SQLite database. Read it before starting any server, database or sync work.
+
 ## Agents and commands
 
 - `.claude/agents/portfolio-manager.md`: refreshes prices and maintains positions in an `income-factory.json` the user provides.
