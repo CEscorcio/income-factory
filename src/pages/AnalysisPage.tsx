@@ -1328,63 +1328,6 @@ export function AnalysisPage({
           É uma ferramenta de cálculo com as hipóteses acima, não uma recomendação de investimento.
         </div>
       </div>
-      <div className="card">
-        <Shdr title="Que métodos usar em cada tipo de acção" />
-        <p className="an-hint" style={{ margin: "-6px 0 10px" }}>
-          As acções da tua carteira por tipo (clica numa para a abrir). Usa sempre pelo menos dois métodos:
-          quando concordam, o resultado é mais fiável; quando discordam muito, alguma hipótese está errada.
-        </p>
-        <div style={{ overflowX: "auto" }}>
-          <table className="an-tbl an-types">
-            <thead>
-              <tr>
-                <th>Tipo de acção</th>
-                {Object.values(ANALYSIS_METHODS).map((n) => (
-                  <th key={n}>{n}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(ANALYSIS_TYPES).map(([k, t]) => (
-                <tr key={k} className={k === S.type ? "cur" : ""}>
-                  <td>
-                    <b>{t.n}</b>
-                    <br />
-                    {(byType[k as AnalysisType] || []).length ? (
-                      <span className="an-tks">
-                        {byType[k as AnalysisType].map((tk) => (
-                          <button
-                            key={tk}
-                            type="button"
-                            className={"an-tk" + (tk === ticker ? " on" : "")}
-                            onClick={() => setTicker(tk)}
-                            title={"Abrir " + tk}
-                          >
-                            {tk}
-                          </button>
-                        ))}
-                      </span>
-                    ) : (
-                      <span style={{ color: "var(--muted)" }}>Nenhuma na carteira</span>
-                    )}
-                  </td>
-                  {ANALYSIS_METHOD_KEYS.map((mk) =>
-                    t.use.includes(mk) ? (
-                      <td key={mk} className="y">
-                        ✓
-                      </td>
-                    ) : (
-                      <td key={mk} className="n">
-                        –
-                      </td>
-                    ),
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </>
   );
   const body =
