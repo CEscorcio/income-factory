@@ -281,6 +281,57 @@ export interface ThesisSafety {
   fcfHistory?: Record<string, number>;
   epsHistory?: Record<string, number>;
 }
+/** Fundamentals for the stock page cards. All optional; amounts in `currency` (default: safety.currency).
+ *  Ratios and percentages as decimals (0.287 = 28.7%). The cards also use safety's dps, eps, fcf,
+ *  equity, marketCap, epsHistory and fcfHistory. */
+export interface ThesisFundamentals {
+  asOf?: string;
+  source?: string;
+  currency?: string;
+  /** Last twelve months. */
+  revenue?: number;
+  netIncome?: number;
+  /** Year → value, ideally the last 10+ years (growth and charts). */
+  revenueHistory?: Record<string, number>;
+  netIncomeHistory?: Record<string, number>;
+  grossMargin?: number;
+  operatingMargin?: number;
+  roe?: number;
+  roa?: number;
+  roce?: number;
+  roic?: number;
+  ebitda?: number;
+  totalDebt?: number;
+  cash?: number;
+  /** EBIT ÷ interest expense. */
+  interestCoverage?: number;
+  /** Equity ÷ total assets. */
+  equityRatio?: number;
+  currentRatio?: number;
+  quickRatio?: number;
+  /** Operating cash flow and capital expenditure (positive number), LTM, and per year. */
+  ocf?: number;
+  capex?: number;
+  ocfHistory?: Record<string, number>;
+  capexHistory?: Record<string, number>;
+  /** Last quarter's EPS vs the estimate (0.046 = +4.6%). */
+  epsSurprise?: number;
+  sharesOutstanding?: number;
+  /** Change in shares outstanding over the history (−0.082 = −8.2%: buybacks). */
+  sharesChange?: number;
+  altmanZ?: number;
+  /** 0 to 9. */
+  piotroski?: number;
+  evEbitda?: number;
+  peg?: number;
+  analystTarget?: number;
+  analystRatings?: { strongBuy?: number; buy?: number; hold?: number; sell?: number; strongSell?: number };
+  institutionalPct?: number;
+  insiderPct?: number;
+  beta?: number;
+  week52High?: number;
+  week52Low?: number;
+}
 export interface Thesis {
   name?: string;
   meta?: ThesisMeta;
@@ -298,6 +349,7 @@ export interface Thesis {
   finalDecision?: string;
   swot?: Record<string, ThesisSwotItem[] | undefined>;
   safety?: ThesisSafety;
+  fundamentals?: ThesisFundamentals;
   /** Free-text notes, edited on the Teses page. */
   notes?: string;
   [key: string]: unknown;

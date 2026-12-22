@@ -125,6 +125,17 @@ Shown for stocks (not ETFs or bonds). Four safety checks ask whether the dividen
 When only half of a check is known, the known half decides and the evidence names the missing half.
 **Teste de preço** (not a safety check): P/E = position price ÷ `eps` below 18, and free cash flow yield = `fcf ÷ marketCap` above 6%. Both pass → **Interessante**.
 
+### 2.6a2b Fundamentais (stock page)
+Twenty cards after the checks, for stocks, from the thesis `fundamentals` plus `safety` and `dividends.history` (amounts in their `currency`; price ratios only when it matches the quote's). The header counts the cards with data (the price card always has the quote and is not counted).
+- **Growth** (Receita, Lucro): yearly rate over 10, 5 and 1 years, latest year of the history vs n years before (both positive).
+- **Margens**: net margin = net income ÷ revenue; gross and operating as given. **Eficiência**: ROE, ROA, ROCE, ROIC as given.
+- **Endividamento**: (total debt − cash) ÷ EBITDA; debt ÷ equity; debt ÷ FCF in years. **Dívida líquida** is red when positive.
+- **Fluxo de caixa / Free cash flow**: FCF = `safety.fcf`, else OCF − CAPEX; history from `fcfHistory`, else OCF − CAPEX per year.
+- **Dividendos**: yield = dps ÷ price; payout = dps ÷ eps (amber above 75%). **Múltiplos**: P/E = price ÷ eps; FCF yield = FCF ÷ market cap.
+- **Altman Z**: above 2.99 safe, 1.81–2.99 grey, below 1.81 distress. **Piotroski**: 8–9 strong, 5–7 average, 0–4 weak.
+- **Acções em circulação**: `sharesChange` below −0.5% = buyback, above +0.5% = dilution. **Consenso**: target vs price and the ratings bar. **Perfil de mercado**: beta below 0.8 low volatility, above 1.2 high. **Avaliação de preço**: quote, 52-week range and distance to the high.
+- The chart button (cards with a history) opens the yearly bars (OCF vs CAPEX together), with hover values and a table view.
+
 ### 2.6a3 Bond interest
 Bonds (`kind: "bond"`) pay interest, not dividends, and are kept out of every dividend total. Face value = quantity × 100.
 - **Zero-coupon (T-bills)**: interest = face − cost (FIFO, fees included), on the maturity date.

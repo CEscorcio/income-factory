@@ -1,0 +1,226 @@
+import { useEffect, useState } from 'react';
+import type { Position, Thesis } from '../types';
+import type { FundCard, FundChart, Tone } from '../lib/fundamentals';
+import { fundamentalCards } from '../lib/fundamentals';
+import { bigMoney, money } from '../lib/safety';
+import { InfoTooltip } from './ui';
+
+// Series colours: validated pair for the dark surface (CVD-safe); one series uses the first.
+const SERIES = ["#10b981", "#8b5cf6"];
+const toneClass = (t: Tone) => (t ? " fd-" + t : "");
+
+/** Stock page: fundamentals cards (template; numbers come from theses[t].fundamentals and .safety). */
+export function Fundamentals({ p, thesis }: { p: Position; thesis?: Thesis }) {
+  const cards = fundamentalCards(p, thesis);
+  const [chart, setChart] = useState<FundChart | null>(null);
+  const cur = thesis?.fundamentals?.currency || thesis?.safety?.currency;
+  // The price card always has the quote, so it does not count as thesis data.
+  const counted = cards.filter((c) => c.key !== "price");
+  const filled = counted.filter((c) => c.value != null).length;
+  const meta = thesis?.fundamentals;
+  return (
+    <div className="card fd-card">
+      <div className="fd-head">
+        <div className="sf-title">Fundamentais</div>
+        <div className="sf-sub">
+          {filled
+            ? `${filled} de ${counted.length} cartões com dados` + (meta?.asOf ? ` · ${meta.asOf}` : "") + (meta?.source ? ` · ${meta.source}` : "")
+            : "Sem dados ainda: a preencher na tese, secções fundamentals e safety."}
+        </div>
+      </div>
+      <div className="fd-grid">
+        {cards.map((c) => (
+          <CardView key={c.key} c={c} onChart={c.chart ? () => setChart(c.chart as FundChart) : undefined} />
+        ))}
+      </div>
+      {chart && <ChartModal chart={chart} cur={cur} onClose={() => setChart(null)} />}
+    </div>
+  );
+}
+
+function CardView({ c, onChart }: { c: FundCard; onChart?: () => void }) {
+  const total = (c.ratings || []).reduce((a, r) => a + r.n, 0);
+  return (
+    <div className={"fd-item" + (c.value == null ? " fd-empty" : "")}>
+      <div className="fd-top">
+        <span className="kpi-label" style={{ marginBottom: 0 }}>
+          {c.title}
+          {c.info && <InfoTooltip text={c.info} />}
+        </span>
+        {onChart && (
+          <button className="fd-chart-btn" onClick={onChart} title="Ver evolução por ano" aria-label={"Gráfico: " + c.title}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="8" width="3" height="6" rx="1" />
+              <rect x="6.5" y="4" width="3" height="10" rx="1" />
+              <rect x="11" y="6" width="3" height="8" rx="1" />
+            </svg>
+          </button>
+        )}
+      </div>
+      <div className="fd-main">
+        <span className={"fd-val" + toneClass(c.tone)}>{c.value ?? "—"}</span>
+        {c.caption && <span className="fd-cap">{c.caption}</span>}
+        {c.badge && <span className="fd-badge">{c.badge}</span>}
+      </div>
+      {c.ratings && total > 0 && (
+        <div className="fd-ratings">
+          <div className="fd-rbar" role="img" aria-label={c.ratings.map((r) => r.n + " " + r.label).join(", ")}>
+            {c.ratings.map((r, i) => (r.n ? <span key={r.label} className={"fd-r" + i} style={{ flex: r.n }} /> : null))}
+          </div>
+          <div className="fd-rleg">
+            {c.ratings.map((r, i) => (
+              <span key={r.label}>
+                <i className={"fd-r" + i} />
+                {r.n + " " + r.label}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      {c.subs.length > 0 && (
+        <div className="fd-subs" style={{ gridTemplateColumns: `repeat(${c.subs.length},minmax(0,1fr))` }}>
+          {c.subs.map((s) => (
+            <div key={s.label}>
+              <div className="fd-sl">{s.label}</div>
+              <div className={"fd-sv" + toneClass(s.tone)}>{s.value ?? "—"}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Bars per year (one or two series) on a single axis, with hover tooltip and a table view. */
+function ChartModal({ chart, cur, onClose }: { chart: FundChart; cur?: string; onClose: () => void }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const [table, setTable] = useState(false);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  const fmt = (v: number) => (chart.unit === "big" ? bigMoney(v, cur) : money(v, cur));
+  const years = [...new Set(chart.series.flatMap((s) => Object.keys(s.data)))].sort();
+  const vals = chart.series.flatMap((s) => Object.values(s.data));
+  // Axis in a fixed scale named in the title ("mil milhões"), with round tick values.
+  const absMax = Math.max(...vals.map(Math.abs), 0);
+  const scale = chart.unit === "big" ? (absMax >= 1e9 ? 1e9 : absMax >= 1e6 ? 1e6 : 1) : 1;
+  const scaleName = scale === 1e9 ? "mil milhões" : scale === 1e6 ? "milhões" : "";
+  const raw = (Math.max(0, ...vals) - Math.min(0, ...vals)) / scale / 4 || 1;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw) || 10) * mag * scale;
+  const max = Math.ceil(Math.max(0, ...vals) / step) * step;
+  const min = Math.floor(Math.min(0, ...vals) / step) * step;
+  const tickFmt = (v: number) => (v / scale).toLocaleString("pt-PT", { maximumFractionDigits: chart.unit === "share" ? 2 : 1 });
+  const W = 720,
+    H = 300,
+    PL = 44,
+    PR = 8,
+    PT = 8,
+    PB = 28;
+  const iw = W - PL - PR,
+    ih = H - PT - PB;
+  const y = (v: number) => PT + ((max - v) / (max - min || 1)) * ih;
+  const slot = iw / Math.max(1, years.length);
+  const ns = chart.series.length;
+  const bw = Math.max(2, Math.min(18, (slot - 4 - (ns - 1) * 2) / ns));
+  const ticks = Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => min + i * step);
+  const labelEvery = Math.ceil(years.length / 12);
+  return (
+    <div className="fd-modal" onClick={onClose} role="dialog" aria-modal="true" aria-label={chart.title}>
+      <div className="fd-modal-box" onClick={(e) => e.stopPropagation()}>
+        <div className="fd-modal-head">
+          <div className="sf-title">{chart.title + (cur || scaleName ? ` (${[cur, scaleName].filter(Boolean).join(", ")})` : "")}</div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <button className={"fb" + (table ? " on" : "")} onClick={() => setTable((t) => !t)}>
+              {table ? "Gráfico" : "Tabela"}
+            </button>
+            <button className="fd-x" onClick={onClose} aria-label="Fechar">
+              ×
+            </button>
+          </div>
+        </div>
+        {ns > 1 && (
+          <div className="fd-legend">
+            {chart.series.map((s, i) => (
+              <span key={s.name}>
+                <i style={{ background: SERIES[i] }} />
+                {s.name}
+              </span>
+            ))}
+          </div>
+        )}
+        {table ? (
+          <div className="card-table overflow-x-auto">
+            <table>
+              <thead>
+                <tr>
+                  <th style={{ textAlign: "left" }}>Ano</th>
+                  {chart.series.map((s) => (
+                    <th key={s.name}>{s.name}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {years.map((yr) => (
+                  <tr key={yr}>
+                    <td style={{ textAlign: "left" }}>{yr}</td>
+                    {chart.series.map((s) => (
+                      <td key={s.name}>{s.data[yr] != null ? fmt(s.data[yr]) : "—"}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div style={{ position: "relative" }}>
+            <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block" }} onMouseLeave={() => setHover(null)}>
+              {ticks.map((t) => (
+                <g key={t}>
+                  <line x1={PL} x2={W - PR} y1={y(t)} y2={y(t)} stroke="var(--border)" strokeWidth={1} />
+                  <text x={PL - 6} y={y(t) + 3} textAnchor="end" fontSize={10} fill="var(--muted)">
+                    {tickFmt(t)}
+                  </text>
+                </g>
+              ))}
+              {years.map((yr, i) => {
+                const x0 = PL + i * slot + (slot - (ns * bw + (ns - 1) * 2)) / 2;
+                return (
+                  <g key={yr} onMouseEnter={() => setHover(i)}>
+                    <rect x={PL + i * slot} y={PT} width={slot} height={ih} fill={hover === i ? "rgba(255,255,255,.04)" : "transparent"} />
+                    {chart.series.map((s, k) => {
+                      const v = s.data[yr];
+                      if (v == null) return null;
+                      const top = Math.min(y(v), y(0));
+                      const h = Math.max(1, Math.abs(y(v) - y(0)));
+                      return <rect key={s.name} x={x0 + k * (bw + 2)} y={top} width={bw} height={h} rx={Math.min(4, bw / 2)} fill={SERIES[k]} />;
+                    })}
+                    {i % labelEvery === 0 && (
+                      <text x={PL + i * slot + slot / 2} y={H - 10} textAnchor="middle" fontSize={10} fill="var(--muted)">
+                        {yr}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+              <line x1={PL} x2={W - PR} y1={y(0)} y2={y(0)} stroke="var(--muted)" strokeWidth={1} />
+            </svg>
+            {hover != null && (
+              <div className="fd-tip" style={{ left: `${Math.min(85, Math.max(15, ((PL + hover * slot + slot / 2) / W) * 100))}%` }}>
+                <b>{years[hover]}</b>
+                {chart.series.map((s, i) => (
+                  <div key={s.name}>
+                    <i style={{ background: SERIES[i] }} />
+                    {s.name + ": " + (s.data[years[hover]] != null ? fmt(s.data[years[hover]]) : "—")}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
