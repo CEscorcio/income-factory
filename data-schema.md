@@ -264,10 +264,33 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
     "epsHistory": { "2020": 1.79, "2025": 2.95 }
   },
 
+  // optional — numbers for the "Fundamentais" cards on the stock page (all fields optional;
+  // amounts in full, ratios and percentages as decimals; currency defaults to safety.currency)
+  "fundamentals": {
+    "asOf": "2026-12-05", "source": "…", "currency": "USD",
+    "revenue": 46000000000, "netIncome": 10500000000,          // last twelve months
+    "revenueHistory": { "2015": 44000000000, "2025": 46000000000 },   // year → value, 10+ years for growth and charts
+    "netIncomeHistory": { "2015": 7300000000, "2025": 10500000000 },
+    "grossMargin": 0.60, "operatingMargin": 0.29,
+    "roe": 0.39, "roa": 0.12, "roce": 0.17, "roic": 0.21,
+    "ebitda": 15000000000, "totalDebt": 42000000000, "cash": 12000000000,
+    "interestCoverage": 9.5, "equityRatio": 0.33, "currentRatio": 1.1, "quickRatio": 0.9,
+    "ocf": 12000000000, "capex": 2000000000,                     // LTM; capex as a positive amount
+    "ocfHistory": { "2025": 12000000000 }, "capexHistory": { "2025": 2000000000 },
+    "epsSurprise": 0.031,                                         // last quarter vs estimate
+    "sharesOutstanding": 4300000000, "sharesChange": -0.05,      // change over the history (negative = buybacks)
+    "altmanZ": 3.4, "piotroski": 7,
+    "evEbitda": 22.5, "peg": 3.1,
+    "analystTarget": 66, "analystRatings": { "strongBuy": 6, "buy": 12, "hold": 5, "sell": 1, "strongSell": 0 },
+    "institutionalPct": 0.70, "insiderPct": 0.006, "beta": 0.6, "week52High": 65, "week52Low": 52
+  },
+
   // optional — free-text notes (what to monitor, reminders), edited in the Notas card on the Teses page
   "notes": "Acompanhar: 1. …\n2. …"
 }
 ```
+
+**`fundamentals`** feeds the Fundamentais cards on the stock page (see `app-guide.md` 2.6a2b); they also read `safety` (`dps`, `eps`, `fcf`, `equity`, `marketCap`, `fcfHistory`, `epsHistory`) and `dividends.history`. Nothing is estimated: a missing number shows "—".
 
 **`safety`** feeds the four safety checks and the price test on the stock page (see `app-guide.md` 2.6a2). Amounts are plain numbers (not strings). A missing field leaves that check "Sem dados"; the no-cut check also uses `dividends.history` and the payout check falls back to `quality.py`.
 

@@ -31,9 +31,9 @@ export const PE_MAX = 18;
 export const FCF_YIELD_MIN = 0.06;
 const CRISIS_YEARS = [2008, 2009, 2020];
 
-const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const pct = (v: number, d = 0) => (v * 100).toLocaleString("pt-PT", { maximumFractionDigits: d }) + "%";
-const dec = (v: number, d = 2) => v.toLocaleString("pt-PT", { minimumFractionDigits: d, maximumFractionDigits: d });
+export const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+export const pct = (v: number, d = 0) => (v * 100).toLocaleString("pt-PT", { maximumFractionDigits: d }) + "%";
+export const dec = (v: number, d = 2) => v.toLocaleString("pt-PT", { minimumFractionDigits: d, maximumFractionDigits: d });
 
 /** "€2,52", "$1,10", "52,3p" (pence), or "2,52 CHF". */
 export function money(v: number, cur: string | undefined, d = 2): string {
