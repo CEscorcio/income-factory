@@ -1,30 +1,43 @@
-// One place for each thesis number. Dividend yield and payout per year live only in
-// fundamentals.history (dividendYield, payout); dividends.history keeps the dividend per share
-// (and the yield/payout of a partial year, which is not a full-year figure).
+// One place for each thesis number. The yearly dividend yield and payout belong in
+// fundamentals.history (dividendYield, payout); dividends.history keeps the dividend per share.
+// Older theses also have yield/payout on their dividend rows: normalizeThesis moves a year over
+// only when that can't change the Quality Score (see below); the rest stays on its row and
+// dividendRows shows it when fundamentals.history has no value for that year.
 import type { Theses, Thesis, ThesisDividendYear } from '../types';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const FIELDS = [['yield', 'dividendYield'], ['payout', 'payout']] as const;
 
-/** Moves yield/payout from dividends.history into fundamentals.history. A year already in
- *  fundamentals.history keeps its value there (newer data). Returns the same object when nothing moves. */
+/** Moves a full year's yield/payout from dividends.history into fundamentals.history when that
+ *  metric is already there and the year is not after its latest year. The Quality Score reads the
+ *  latest year of fundamentals.history, so it never changes; a metric deliberately left out of
+ *  fundamentals.history (e.g. an insurer's payout) is not brought in. A year fundamentals.history
+ *  already has keeps its value (newer data) and the row's copy is dropped. Same object when nothing moves. */
 export function normalizeThesis(th: Thesis): Thesis {
   const rows = th?.dividends?.history;
-  if (!Array.isArray(rows) || !rows.some((r) => r && !r.partial && ('yield' in r || 'payout' in r))) return th;
+  if (!Array.isArray(rows)) return th;
   const hist: Record<string, Record<string, number>> = { ...(th.fundamentals?.history || {}) };
-  const put = (key: string, year: number, v: unknown) => {
-    if (!isNum(v)) return;
-    const m = { ...(hist[key] || {}) };
-    if (m[String(year)] == null) m[String(year)] = v;
-    hist[key] = m;
-  };
+  const latest: Record<string, number> = {};
+  for (const [, key] of FIELDS) {
+    const ys = Object.keys(hist[key] || {}).filter((y) => isNum(hist[key][y])).map(Number);
+    if (ys.length) latest[key] = Math.max(...ys);
+  }
+  let moved = false;
   const clean = rows.map((r) => {
     // A partial year's yield/payout is not a full-year figure: it stays on its row.
     if (!r || typeof r !== 'object' || r.partial) return r;
-    const { yield: y, payout: p, ...rest } = r;
-    put('dividendYield', r.year, y);
-    put('payout', r.year, p);
-    return rest;
+    let out: ThesisDividendYear = r;
+    for (const [field, key] of FIELDS) {
+      if (!(field in out) || latest[key] == null || r.year > latest[key]) continue;
+      const v = out[field];
+      const { [field]: _drop, ...rest } = out;
+      out = rest;
+      moved = true;
+      if (isNum(v) && hist[key][String(r.year)] == null) hist[key] = { ...hist[key], [String(r.year)]: v };
+    }
+    return out;
   });
+  if (!moved) return th;
   return {
     ...th,
     dividends: { ...th.dividends, history: clean },

@@ -29,7 +29,6 @@ Importing this file **replaces all data** in the app. Any section left out is im
 | `div` | the sum of `divByYear` |
 | `sv`, `entry`, `exit` of a closed position | its last sell (price, date) and first buy (date) |
 | `config.posCountry[t]` | the position's own `country` |
-| Quality inputs the app computes from the thesis (`QualityItem.auto`) | `theses.<t>.fundamentals.history` and `dividends.history` (`app-guide.md` 2.5) |
 
 A file that still has these values (older files, or written by hand) imports the same. The app writes the file with short objects on one line (one transaction, one year of history per line).
 
@@ -38,7 +37,7 @@ A file that still has these values (older files, or written by hand) imports the
 `schemaVersion` is the version of this layout. When a future release changes the shape of a section, the version goes up and the app converts older files on import, step by step (`DATA_MIGRATIONS` in `src/lib/dataFile.ts`). A file with a version newer than the app is refused with a message asking to update the app.
 
 - **3** (December 2026): a bond's interest moves from `divByYear`/`div` to `interestByYear`, so it no longer counts as dividends. Version 2 files are converted on import.
-- **4** (December 2026): data fetched from APIs moves from `config` to `cache`; computed values are left out (table above); dividend yield and payout per year live only in `theses.<t>.fundamentals.history` (`dividendYield`, `payout`), not in `dividends.history`. Older files are converted on import; on a year present in both, `fundamentals.history` wins.
+- **4** (December 2026): data fetched from APIs moves from `config` to `cache`; computed values are left out (table above); the yearly dividend yield and payout belong in `theses.<t>.fundamentals.history` (`dividendYield`, `payout`). On import, a full year's `yield`/`payout` on a `dividends.history` row moves there when that metric already exists and the year is not after its latest year (so the Quality Score does not change); on a year present in both, `fundamentals.history` wins. Other values stay on their row and the dividend table still shows them.
 
 ## Old files
 
@@ -315,7 +314,7 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
 }
 ```
 
-**`fundamentals`** feeds the Fundamentais cards on the stock page (see `app-guide.md` 2.6a2b); they also read `safety` (`dps`, `eps`, `fcf`, `equity`, `marketCap`, `fcfHistory`, `epsHistory`) and `dividends.history`. Nothing is estimated: a missing number shows "—". `history` keys: `revenueGrowth`, `netIncomeGrowth`, `grossMargin`, `operatingMargin`, `netMargin`, `roe`, `roa`, `roce`, `roic`, `netDebtEbitda`, `debtEquity`, `interestCoverage`, `currentRatio`, `epsGrowth`, `buybackYield`, `dividendYield`, `payout`, `pe`, `evEbitda`, `fcfYield` (ratios as decimals, multiples as numbers). Unknown keys are ignored. `dividendYield` and `payout` are the only place for the yearly yield and payout: the Teses dividend table, the safety checks and the Quality Score all read them from here (a `yield`/`payout` on a full year of `dividends.history` is moved here on import; a partial year keeps its own). These histories also feed the Quality Score inputs (`app-guide.md` 2.5); mark a year still in progress in `dividends.history` with `"partial": true`, or the dividend growth will read it as a cut.
+**`fundamentals`** feeds the Fundamentais cards on the stock page (see `app-guide.md` 2.6a2b); they also read `safety` (`dps`, `eps`, `fcf`, `equity`, `marketCap`, `fcfHistory`, `epsHistory`) and `dividends.history`. Nothing is estimated: a missing number shows "—". `history` keys: `revenueGrowth`, `netIncomeGrowth`, `grossMargin`, `operatingMargin`, `netMargin`, `roe`, `roa`, `roce`, `roic`, `netDebtEbitda`, `debtEquity`, `interestCoverage`, `currentRatio`, `epsGrowth`, `buybackYield`, `dividendYield`, `payout`, `pe`, `evEbitda`, `fcfYield` (ratios as decimals, multiples as numbers). Unknown keys are ignored. `dividendYield` and `payout` are where the yearly yield and payout belong: the Teses dividend table, the safety checks and the Quality Score read them from here first. Older theses may still have `yield`/`payout` on `dividends.history` rows (see version 4 above); the dividend table and the safety payout check use those when this history has no value for the year. These histories also feed the Quality Score inputs (`app-guide.md` 2.5); mark a year still in progress in `dividends.history` with `"partial": true`, or the dividend growth will read it as a cut.
 
 **`safety`** feeds the four safety checks and the price test on the stock page (see `app-guide.md` 2.6a2). Amounts are plain numbers (not strings). A missing field leaves that check "Sem dados"; the no-cut check also uses `dividends.history` and the payout check falls back to `quality.py`.
 
