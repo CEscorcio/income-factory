@@ -261,6 +261,12 @@ export function getSoldDivTotal(p: Pick<Position, 'divByYear' | 'div'>): number 
 export function getSoldIncomeTotal(p: Pick<Position, 'divByYear' | 'div' | 'interestByYear'>): number {
   return getSoldDivTotal(p) + sumYears(p.interestByYear);
 }
+// Realized P&L of the sells recorded on a position (FIFO, fees included); 0 without transactions.
+// Active positions count here too: partial exits, and positions sold in full in the app (n = 0).
+export const realizedSellsPL = (p: Position): number => (p.transactions?.length ? getSoldSummary(p).pl : 0);
+/** Positions closed in the app: still in `pos`, quantity 0, with at least one sell. */
+export const closedInApp = (pos: Position[] | null | undefined): Position[] =>
+  (pos || []).filter((p) => p.n <= 1e-9 && (p.transactions || []).some((t) => t.type === "sell"));
 export function getSoldSummary(p: Position | null | undefined) {
   if (p?.transactions?.length) {
     const sells = fifoEngine(p.transactions).sells;

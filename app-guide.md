@@ -104,6 +104,11 @@ Notes:
 - **Sinais (signal)**: DGR 1Y ≤ 0 → "Corte / Congelamento"; DGR 1Y < 50% of DGR 5Y (both > 0) → "Desaceleração"; otherwise "Crescimento saudável".
 - **Factores tiles** (Teses): Yield (green ≥ 3%, yellow ≥ 1.5%), DGR 5Y (≥ 5% / ≥ 0), Chowder (≥ 12% / ≥ 10%), Payout (≤ 60% / ≤ 92%), Streak (≥ 10 years / ≥ 1), Debt/EBITDA (≤ 3 / ≤ 5).
 
+### 2.6 Holdings P/L cards
+- **Unrealized P/L**: value − FIFO cost of the shares held, USD converted at today's rate.
+- **Realized Gains**: FIFO P&L of every recorded sell (closed positions from the file, partial exits of active positions and positions sold in full in the app, `realizedSellsPL`), plus all dividends and bond interest received. The same sells are the capital gains on the Tax page.
+- A position sold in full in the app stays in the active list with 0 shares (where its transactions are edited) and is also listed under **Vendidas** (`closedInApp`).
+
 ### 2.6a Total return (stock page)
 Every ticker in the app is a link to that stock's own page (`#acao/<ticker>`): position and cost, P&L, income, quality, fundamentals, tax and the transactions. **← Voltar**, Esc or the browser's back button return to the list where it was.
 
