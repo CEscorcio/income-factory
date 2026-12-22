@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { SCORE_MAX, SCORE_TIERS, scoreTier } from '../lib/scoring';
 import type { AppData, Cat, Position, QualityItem } from '../types';
 
 type MetricKey =
@@ -32,16 +33,7 @@ import { isBond, isStock } from '../lib/assets';
 export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) {
   const qualSorted = useMemo(() => [...qual].sort((a, b) => (b.sc || 0) - (a.sc || 0)), [qual]);
   const posMap = useMemo(() => buildPosMap(pos), [pos]);
-  const sc2col = (sc: number) =>
-    sc >= 83
-      ? "var(--green)"
-      : sc >= 62
-        ? "var(--blue)"
-        : sc >= 42
-          ? "var(--tier-ok)"
-          : sc >= 21
-            ? "var(--tier-warn)"
-            : "var(--red)";
+  const sc2col = (sc: number) => scoreTier(sc).fg;
   const pct = (v: number | null | undefined) => (v != null ? (v >= 0 ? "+" : "") + (v * 100).toFixed(1).replace(".", ",") + "%" : "—");
   // Avg FCF Payout — only positions with active holdings and py data
   const activeTickers = new Set((pos || []).filter((p) => p.n > 0).map((p) => normTicker(p.t)));
@@ -64,16 +56,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
     .filter((q) => activeTickers.has(normTicker(q.t)) && q.sc != null)
     .map((q) => q.sc);
   const avgSc = scVals.length > 0 ? scVals.reduce((s: number, v) => s + (v ?? 0), 0) / scVals.length : null;
-  const scCol =
-    avgSc == null
-      ? "var(--muted)"
-      : avgSc >= 66
-        ? "var(--green)"
-        : avgSc >= 44
-          ? "var(--gold)"
-          : avgSc >= 22
-            ? "var(--tier-warn)"
-            : "var(--red)";
+  const scCol = avgSc == null ? "var(--muted)" : scoreTier(avgSc).fg;
   // Avg DivGr 1Y
   const g1Vals = qualSorted
     .filter((q) => activeTickers.has(normTicker(q.t)) && q.g1 != null)
@@ -394,7 +377,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
             {avgSc != null ? avgSc.toFixed(1) : "—"}
           </div>
           <div className="kpi-sub">
-            {scVals.length + " posições · max 103 · ≥62 forte"}
+            {scVals.length + " posições · máx. " + SCORE_MAX + " · ≥" + SCORE_TIERS[1].min + " forte"}
           </div>
         </div>
         <div className="kpi">
@@ -1139,18 +1122,7 @@ export function Port({
                     const c = cx(p, _q?.dy);
                     const s = sy(p.cat);
                     const _sc = _q ? _q.sc : null;
-                    const _band =
-                      _sc != null
-                        ? _sc >= 68
-                          ? "⭐"
-                          : _sc >= 51
-                            ? "🟩"
-                            : _sc >= 34
-                              ? "🟨"
-                              : _sc >= 17
-                                ? "🟧"
-                                : "🟥"
-                        : "";
+                    const _tier = _sc != null ? scoreTier(_sc) : null;
                     // Auto-compute YoC and Yield from position data
                     const _dy = _q?.dy || 0;
                     const _yld = _dy > 0 && p.cv > 0 ? _dy : c.yld;
@@ -1160,7 +1132,7 @@ export function Port({
                         <td className="font-mono">
                           <TickerLink t={p.t} />
                         </td>
-                        <td style={{ whiteSpace: "nowrap" }}>{_sc != null ? _band + " " + _sc : "—"}</td>
+                        <td style={{ whiteSpace: "nowrap", color: _tier?.fg, fontWeight: 700 }} title={_tier ? _tier.label + " · " + _tier.action : undefined}>{_sc != null ? _sc : "—"}</td>
                         <td className="mono-sm-muted">{p.av != null ? s + fn(p.av) : "—"}</td>
                         <td className="mono-sm" title={priceFreshness(p).title}>
                           {p.cv != null ? s + fn(p.cv) : "—"}
