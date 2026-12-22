@@ -527,7 +527,7 @@ function SavedSimulations({
                 {shown.map(({ t, a, open, price, up }) => (
                   <tr key={t} style={t === current ? { background: "var(--s2)" } : undefined}>
                     <td style={{ textAlign: "left", fontWeight: 700 }}>{t}</td>
-                    <td style={{ textAlign: "left" }}>{a.date || "—"}</td>
+                    <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>{a.date || "—"}</td>
                     <td style={{ textAlign: "left" }}>{(a.type && ANALYSIS_TYPES[a.type]?.n) || "—"}</td>
                     <td>{m(a.priceAtAnalysis, a.currency)}</td>
                     <td style={{ fontWeight: 700 }}>{m(a.forecast, a.currency)}</td>

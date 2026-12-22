@@ -111,7 +111,7 @@ export function TesesScorecard({
           style={{
             fontSize: 12,
             fontWeight: 700,
-            letterSpacing: ".08em",
+            letterSpacing: ".06em",
             textTransform: "uppercase",
             color: "var(--muted)",
           }}
@@ -218,9 +218,9 @@ export function TesesSwot({ swot }: { swot?: Partial<Record<string, (ThesisSwotI
           <div style={{ flex: 1, minWidth: 0 }}>
             <div
               style={{
-                fontSize: 14,
-                fontWeight: 800,
-                letterSpacing: ".04em",
+                fontSize: 13,
+                fontWeight: 700,
+                letterSpacing: ".06em",
                 textTransform: "uppercase",
                 color: q.col,
               }}
@@ -331,13 +331,13 @@ export function TesesDividends({
       label: "Dividend yield",
       short: "Yield",
       col: "#60a5fa",
-      fmt: (v) => (v * 100).toFixed(2) + "%",
+      fmt: (v) => (v * 100).toFixed(2).replace(".", ",") + "%",
     },
     payout: {
       label: "Payout ratio",
       short: "Payout",
-      col: "#f59e0b",
-      fmt: (v) => (v * 100).toFixed(2) + "%",
+      col: "var(--tier-ok)",
+      fmt: (v) => (v * 100).toFixed(2).replace(".", ",") + "%",
     },
   };
   const KEYS: DivKey[] = ["dps", "yield", "payout"];
@@ -597,7 +597,7 @@ export function TesesEtf({ t, ticker }: { t: Thesis; ticker: string }) {
       b = full[full.length - 1];
     return a.dps > 0 ? Math.pow(b.dps / a.dps, 1 / n) - 1 : null;
   };
-  const pct = (v: number | null | undefined) => (v == null ? "—" : (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%");
+  const pct = (v: number | null | undefined) => (v == null ? "—" : (v >= 0 ? "+" : "") + (v * 100).toFixed(1).replace(".", ",") + "%");
   const col = (v: number | null | undefined) => (v == null ? "var(--muted)" : v >= 0 ? "var(--green)" : "var(--red)");
   const th = {
     fontSize: 11,
@@ -663,7 +663,7 @@ export function TesesEtf({ t, ticker }: { t: Thesis; ticker: string }) {
                 {cur + r.dps.toFixed(2)}
               </div>,
               <div key={r.year + "r"} style={{ ...td, textAlign: "right", color: "var(--muted)" }}>
-                {r.yield != null && Number.isFinite(r.yield) ? (r.yield * 100).toFixed(2) + "%" : "—"}
+                {r.yield != null && Number.isFinite(r.yield) ? (r.yield * 100).toFixed(2).replace(".", ",") + "%" : "—"}
               </div>,
               <div key={r.year + "g"} style={{ ...td, textAlign: "right", fontWeight: 700, color: col(r.g) }}>
                 {pct(r.g)}

@@ -79,7 +79,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
   };
   const statusStyle = (st: string) => {
     const sc: Record<string, ColorPair> = wealth?.statusColors || {};
-    const s = sc[st] || sc["default"] || { bg: "#2a1a00", color: "var(--gold)" };
+    const s = sc[st] || sc["default"] || { bg: "var(--bg-ok)", color: "var(--gold)" };
     return { background: s.bg, color: s.color };
   };
   // A deposit's End Date having already passed overrides whatever status was
@@ -92,7 +92,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
         const end = new Date(+m[3], +m[2] - 1, +m[1]);
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        if (end < today) return { label: "Terminado", style: { background: "#3b0a0a", color: "var(--red)" } };
+        if (end < today) return { label: "Terminado", style: { background: "var(--bg-red)", color: "var(--red)" } };
       }
     }
     return r.status ? { label: r.status, style: statusStyle(r.status) } : null;
@@ -159,7 +159,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
   const portLines = [
     { key: "stocks", label: "Stocks", color: "var(--green)", val: 0, cost: 0, count: 0 },
     { key: "etfs", label: "ETFs", color: "var(--blue)", val: 0, cost: 0, count: 0 },
-    { key: "bonds", label: "Bonds", color: "#f59e0b", val: 0, cost: 0, count: 0 },
+    { key: "bonds", label: "Bonds", color: "var(--tier-ok)", val: 0, cost: 0, count: 0 },
   ];
   (pos || [])
     .filter((p) => p.n > 0)
@@ -208,7 +208,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
             const retPct = invested > 0 ? (grandGains / invested) * 100 : null;
             return (
               <div className={"kpi-val " + (retPct == null ? "" : retPct >= 0 ? "pos" : "neg")}>
-                {retPct != null ? (retPct >= 0 ? "+" : "") + retPct.toFixed(2) + "%" : "—"}
+                {retPct != null ? (retPct >= 0 ? "+" : "") + retPct.toFixed(2).replace(".", ",") + "%" : "—"}
               </div>
             );
           })()}
@@ -315,7 +315,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
                 fontWeight: 600,
                 cursor: "pointer",
                 border: "1px solid " + (active ? (s ? s.color : "var(--blue)") : "var(--border)"),
-                background: active ? (s ? s.bg : "#1c1c1f") : "transparent",
+                background: active ? (s ? s.bg : "var(--s2)") : "transparent",
                 color: active ? (s ? s.color : "var(--blue)") : "var(--muted)",
               }}
             >
@@ -329,11 +329,11 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
         (() => {
           // Same valuation rules as the "Por Investidor" KPI, split by asset class.
           const CATS = [
-            { key: "dep", label: "Depósitos", color: "#2dd4bf" },
-            { key: "ppr", label: "PPR", color: "#34d399" },
-            { key: "aforro", label: "Cert. Aforro", color: "#10b981" },
-            { key: "juros", label: "Juros", color: "#10b981" },
-            { key: "inv", label: "Investimentos", color: "#c084fc" },
+            { key: "dep", label: "Depósitos", color: "var(--cat-dep)" },
+            { key: "ppr", label: "PPR", color: "var(--cat-ppr)" },
+            { key: "aforro", label: "Cert. Aforro", color: "var(--cat-aforro)" },
+            { key: "juros", label: "Juros", color: "var(--cat-juros)" },
+            { key: "inv", label: "Investimentos", color: "var(--cat-inv)" },
           ];
           const alloc: Record<string, Record<string, number>> = {};
           const add = (o: string | undefined, k: string, v: number) => {
@@ -365,7 +365,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
             sumAll[c.key] = rows.reduce((s, r) => s + (r.vals[c.key] || 0), 0);
           });
           const totAll = rows.reduce((s, r) => s + r.total, 0);
-          const pctTxt = (v: number, t: number) => (t > 0 && v > 0 ? ((v / t) * 100).toFixed(1) + "%" : "—");
+          const pctTxt = (v: number, t: number) => (t > 0 && v > 0 ? ((v / t) * 100).toFixed(1).replace(".", ",") + "%" : "—");
           const cell = (v: number, t: number, c: { key: string; label: string; color: string }) => (
             <td key={c.key}>
               {v > 0 ? (
@@ -447,7 +447,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
                     <td>{ownerBadge(r.investidor)}</td>
                     <td className="font-mono text-[13px] font-bold">{fm(r.valor)}</td>
                     <td className="text-[var(--gold)]">
-                      {r.rate != null ? (r.rate * 100).toFixed(2) + "%" : "—"}
+                      {r.rate != null ? (r.rate * 100).toFixed(2).replace(".", ",") + "%" : "—"}
                     </td>
                     <td>{r.plataforma || "—"}</td>
                     <td style={{ color: "var(--green)", fontWeight: 600 }}>
@@ -545,7 +545,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
               </td>
               <td style={{ color: pprGains >= 0 ? "var(--green)" : "var(--red)", fontWeight: 700 }}>
                 {pprInvested > 0
-                  ? (pprGains >= 0 ? "+" : "") + ((pprGains / pprInvested) * 100).toFixed(2) + "%"
+                  ? (pprGains >= 0 ? "+" : "") + ((pprGains / pprInvested) * 100).toFixed(2).replace(".", ",") + "%"
                   : "—"}
               </td>
             </tr>
@@ -569,7 +569,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
               .map((r, i) => {
                 const pct =
                   r.investimento && r.juros != null
-                    ? ((r.juros / r.investimento) * 100).toFixed(2) + "%"
+                    ? ((r.juros / r.investimento) * 100).toFixed(2).replace(".", ",") + "%"
                     : "—";
                 const pctCol = r.juros > 0 ? "var(--green)" : r.juros < 0 ? "var(--red)" : "var(--muted)";
                 return (
@@ -611,7 +611,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
               <td style={{ color: "var(--green)", fontWeight: 700 }}>{fm(allJuros)}</td>
               <td style={{ color: "var(--green)", fontWeight: 700 }}>
                 {aforroInvested > 0
-                  ? (allJuros >= 0 ? "+" : "") + ((allJuros / aforroInvested) * 100).toFixed(2) + "%"
+                  ? (allJuros >= 0 ? "+" : "") + ((allJuros / aforroInvested) * 100).toFixed(2).replace(".", ",") + "%"
                   : "—"}
               </td>
               <td />
@@ -661,7 +661,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
                           fontWeight: 600,
                         }}
                       >
-                        {retPct != null ? (retPct >= 0 ? "+" : "") + retPct.toFixed(2) + "%" : "—"}
+                        {retPct != null ? (retPct >= 0 ? "+" : "") + retPct.toFixed(2).replace(".", ",") + "%" : "—"}
                       </td>
                       <td>
                         {r.valor != null
@@ -714,7 +714,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
                           fontWeight: 700,
                         }}
                       >
-                        {retPct != null ? (retPct >= 0 ? "+" : "") + retPct.toFixed(2) + "%" : "—"}
+                        {retPct != null ? (retPct >= 0 ? "+" : "") + retPct.toFixed(2).replace(".", ",") + "%" : "—"}
                       </td>
                     );
                   })()}
@@ -879,7 +879,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
                             {l.cost > 0 ? fp(pl / l.cost) : "—"}
                           </td>
                           <td className="mono-sm-muted">
-                            {portTotal > 0 ? ((l.val / portTotal) * 100).toFixed(1) + "%" : "—"}
+                            {portTotal > 0 ? ((l.val / portTotal) * 100).toFixed(1).replace(".", ",") + "%" : "—"}
                           </td>
                         </tr>
                       );
@@ -939,7 +939,7 @@ export function SummaryCard({
         ? "var(--green)"
         : accent === "blue"
           ? "var(--blue)"
-          : "#e2e8f0";
+          : "var(--text)";
   return (
     <div
       style={{

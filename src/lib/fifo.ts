@@ -318,7 +318,8 @@ export function enrich<P extends Position>(p: P): P {
 }
 export function fp(v: number | null | undefined): string {
   if (v == null) return "—";
-  return (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%";
+  // Portuguese decimal comma, like the money amounts (fn).
+  return (v >= 0 ? "+" : "") + (v * 100).toFixed(1).replace(".", ",") + "%";
 }
 // Single source of truth for currency symbol — accepts a category string ('USD'/'EUR'/'ETF'),
 // or a boolean isUSD flag. Anything not explicitly USD defaults to €, since EUR and ETF

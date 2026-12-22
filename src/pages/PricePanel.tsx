@@ -405,7 +405,7 @@ export function PricePanel({
       ));
   return (
     <div className="input-row" ref={panelRef} style={{ scrollMarginTop: 64 }}>
-      {MicroLabel("Cotações online — API", { size: 9, mb: 8 })}
+      {MicroLabel("Cotações online — API", { mb: 8 })}
       <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 }}>
         Pede as cotações das posições activas, converte para a moeda de cada posição com as taxas do BCE e
         mostra tudo antes de aplicar. As chaves ficam guardadas neste browser.
@@ -566,7 +566,7 @@ export function PricePanel({
                     </td>
                     <td style={cell}>{fmt(r.current, (r.current ?? 0) < 10 ? 4 : 2)}</td>
                     <td style={{ ...cell, color: r.warn ? "var(--red)" : "var(--muted)" }}>
-                      {r.diff != null ? (r.diff * 100).toFixed(1) + "%" : ""}
+                      {r.diff != null ? (r.diff * 100).toFixed(1).replace(".", ",") + "%" : ""}
                     </td>
                     <td
                       title={

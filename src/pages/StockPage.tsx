@@ -70,12 +70,12 @@ export function pnlColor(v: number | null | undefined): string {
 // spirit as scoreColor() but reused for metrics that aren't quality scores
 // (yield, payout, growth, debt, streak). higherIsBetter flips the direction.
 export function factorTier(val: number | null | undefined, goodAt: number, okAt: number, higherIsBetter = true) {
-  if (val == null) return { bg: "#1c1c1f", fg: "#4b5563" };
+  if (val == null) return { bg: "var(--s2)", fg: "var(--faint)" };
   const pass = higherIsBetter ? val >= goodAt : val <= goodAt;
   const mid = higherIsBetter ? val >= okAt : val <= okAt;
-  if (pass) return { bg: "#052e16", fg: "var(--green)" };
-  if (mid) return { bg: "#3d3108", fg: "var(--tier-ok)" };
-  return { bg: "#3b0a0a", fg: "var(--red)" };
+  if (pass) return { bg: "var(--bg-green)", fg: "var(--green)" };
+  if (mid) return { bg: "var(--bg-ok)", fg: "var(--tier-ok)" };
+  return { bg: "var(--bg-red)", fg: "var(--red)" };
 }
 export function FactorCard({
   icon,
@@ -459,7 +459,7 @@ export function StockPage({
                     background: "var(--s2)",
                     color: "var(--muted)",
                     textTransform: "uppercase",
-                    letterSpacing: ".05em",
+                    letterSpacing: ".06em",
                   }}
                 >
                   Fechada
@@ -473,7 +473,7 @@ export function StockPage({
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             {!isEtf && q.sc != null && (
               <div style={{ textAlign: "center" }}>
-                {MicroLabel("Quality Score", { size: 9, spacing: ".05em" })}
+                {MicroLabel("Quality Score")}
                 <div
                   style={{
                     fontSize: 32,
@@ -687,5 +687,5 @@ export function StockPage({
   );
 }
 export function pct2(v: number | null | undefined): string {
-  return v != null ? (v * 100).toFixed(2) + "%" : "—";
+  return v != null ? (v * 100).toFixed(2).replace(".", ",") + "%" : "—";
 }
