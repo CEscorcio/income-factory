@@ -1379,7 +1379,7 @@ export function AnalysisPage({
         <div className="an-head">
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 22, fontWeight: 800 }}>{"Quanto vale " + name + " (" + ticker + ")?"}</div>
-            <div style={{ fontSize: 14, marginTop: 6, maxWidth: "62ch" }}>
+            <div style={{ fontSize: 14, marginTop: 6 }}>
               {R.tot && price
                 ? [
                     "Com estas hipóteses, o valor fica entre ",

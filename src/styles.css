@@ -35,6 +35,8 @@
   --faint:#4b5563;      /* "no data" text inside a tinted tile */
   /* Categories (net-worth breakdown): distinct hues, never the semantic green/red. */
   --cat-port:var(--accent);--cat-ppr:#fb923c;--cat-aforro:#facc15;--cat-dep:#a78bfa;--cat-juros:#60a5fa;--cat-inv:#f472b6;
+  /* People (owner chips): six hues by order, no green or red. */
+  --own-1:#60a5fa;--own-2:#fbbf24;--own-3:#c084fc;--own-4:#e879f9;--own-5:#38bdf8;--own-6:#fb923c;
   /* Type scale. Card title 13px, KPI label 12px, small label 11px (the minimum). */
   --fs-title:13px;--fs-label:12px;--fs-micro:11px;
 }
@@ -424,7 +426,7 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .an-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px 32px;}
 .an-stats{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;}
 .an-lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
-.an-num{font-family:var(--mono);white-space:nowrap;}
+.an-num{font-variant-numeric:tabular-nums;white-space:nowrap;}
 .an-main{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start;}
 .an-res{min-width:0;}
 @media (max-width:900px){.an-main{grid-template-columns:minmax(0,1fr);}.an-res{order:-1;}}
@@ -680,3 +682,15 @@ tr.total-row>td{border-top:2px solid var(--border);}
 @media (max-width:480px){.sb-row{grid-template-columns:minmax(0,1fr) 58px 34px 54px}.sb-bar{display:none}}
 .fd-paste{position:absolute;right:0;top:0}
 .fd-paste-in{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12px;padding:10px;resize:vertical}
+
+/* ── PADI card: value, goal and a thin bar on the left; four projection tiles on the right ── */
+.padi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px 24px;align-items:center;}
+.padi-bar{height:6px;border-radius:3px;background:var(--s2);overflow:hidden;margin-top:14px;}
+.padi-bar>i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .6s ease;}
+.padi-bar-l{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:6px;}
+.padi-bar-l b{color:var(--text);font-weight:700;}
+.padi-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+/* Tile: a small number inside a card (design-rules.md §2). No line, no border. */
+.tile{background:var(--s2);border-radius:8px;padding:10px 12px;min-width:0;}
+.tile-v{font-size:16px;font-weight:700;margin:2px 0;}
+@media(max-width:640px){.padi{grid-template-columns:minmax(0,1fr);}}

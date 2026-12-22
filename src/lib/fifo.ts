@@ -237,6 +237,8 @@ export function cx(p: Position, dy?: number | null) {
     yld = p.cv > 0 ? dvps / p.cv : 0;
   return { cost, val, pl, plp, inc, yoc, yld };
 }
+// Options for money amounts written inline with toLocaleString("pt-PT", MONEY2).
+export const MONEY2 = { minimumFractionDigits: 2, maximumFractionDigits: 2 } as const;
 export function fn(v: number | null | undefined, d?: number): string {
   if (v == null || isNaN(v)) return "—";
   const digits = d ?? 2;

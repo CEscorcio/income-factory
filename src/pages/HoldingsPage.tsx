@@ -381,15 +381,15 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
   return (
     <div style={{ padding: "16px 0" }}>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 mb-4">
-        <div className="card">
-          <div className="kpi-label">Avg FCF Payout Ratio</div>
+        <div className="kpi">
+          <div className="kpi-label">Payout FCF médio</div>
           <div className="kpi-val" style={{ color: pyCol }}>
             {avgPy != null ? (avgPy * 100).toFixed(1).replace(".", ",") + "%" : "—"}
           </div>
           <div className="kpi-sub">{"<75% saudável · >100% insustentável"}</div>
         </div>
-        <div className="card">
-          <div className="kpi-label">Avg Score</div>
+        <div className="kpi">
+          <div className="kpi-label">Score médio</div>
           <div className="kpi-val" style={{ color: scCol }}>
             {avgSc != null ? avgSc.toFixed(1) : "—"}
           </div>
@@ -397,7 +397,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
             {scVals.length + " posições · max 103 · ≥62 forte"}
           </div>
         </div>
-        <div className="card">
+        <div className="kpi">
           <div className="kpi-label">CAGR médio do dividendo 1A</div>
           <div className="kpi-val" style={{ color: g1Col }}>
             {avgG1 != null ? (avgG1 >= 0 ? "+" : "") + (avgG1 * 100).toFixed(1).replace(".", ",") + "%" : "—"}
@@ -406,7 +406,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
             {g1Vals.length + " posições · ≥8% excelente · ≥4% bom"}
           </div>
         </div>
-        <div className="card">
+        <div className="kpi">
           <div className="kpi-label">CAGR médio do dividendo 3A</div>
           <div className="kpi-val" style={{ color: g3Col }}>
             {avgG3 != null ? (avgG3 >= 0 ? "+" : "") + (avgG3 * 100).toFixed(1).replace(".", ",") + "%" : "—"}
@@ -415,7 +415,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
             {g3Vals.length + " posições · ≥8% excelente · ≥4% bom"}
           </div>
         </div>
-        <div className="card">
+        <div className="kpi">
           <div className="kpi-label">CAGR médio do dividendo 5A</div>
           <div className="kpi-val" style={{ color: g5Col }}>
             {avgG5 != null ? (avgG5 >= 0 ? "+" : "") + (avgG5 * 100).toFixed(1).replace(".", ",") + "%" : "—"}
