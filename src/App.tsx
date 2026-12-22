@@ -11,7 +11,7 @@ import type {
 } from './types';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { PageErrorBoundary } from './components/ErrorBoundary';
-import { StockModal } from './components/StockModal';
+import { StockPage } from './pages/StockPage';
 import { TickerCtx } from './components/ui';
 import { benchmarksStale, fetchBenchmarkCache } from './lib/benchmarks';
 import { CUR_YEAR, DATA_YEARS, DCFG, SOLD_DEFAULTS, monthlyExpensesTotal } from './lib/constants';
@@ -87,9 +87,51 @@ export function keepNewerConfigPrices<C extends Partial<Config>>(
   }
   return { config, kept };
 }
+// #acao/<ticker> opens that stock's page.
+const tickerFromHash = (): string | null => {
+  const m = window.location.hash.match(/^#acao\/(.+)$/);
+  return m ? decodeURIComponent(m[1]) : null;
+};
 export function App() {
-  const [tab, setTab] = useState("dashboard");
-  const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
+  const [tab, setTabRaw] = useState("dashboard");
+  // A stock's own page is a hash route (#acao/KO), so the browser's back button and links work.
+  const [selectedTicker, setSelectedTicker] = useState<string | null>(() => tickerFromHash());
+  const stockScroll = useRef(0);
+  useEffect(() => {
+    const onNav = () => setSelectedTicker(tickerFromHash());
+    window.addEventListener("popstate", onNav);
+    window.addEventListener("hashchange", onNav);
+    return () => {
+      window.removeEventListener("popstate", onNav);
+      window.removeEventListener("hashchange", onNav);
+    };
+  }, []);
+  const openTicker = useCallback((t: string) => {
+    if (!tickerFromHash()) stockScroll.current = window.scrollY;
+    window.history.pushState({ ifStock: true }, "", "#acao/" + encodeURIComponent(t));
+    setSelectedTicker(t);
+  }, []);
+  const closeTicker = useCallback(() => {
+    if ((window.history.state as { ifStock?: boolean } | null)?.ifStock) window.history.back();
+    else {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      setSelectedTicker(null);
+    }
+  }, []);
+  // Back on the list: return to where it was scrolled.
+  const prevTicker = useRef(selectedTicker);
+  useEffect(() => {
+    if (prevTicker.current && !selectedTicker) {
+      const y = stockScroll.current;
+      requestAnimationFrame(() => window.scrollTo(0, y));
+    }
+    prevTicker.current = selectedTicker;
+  }, [selectedTicker]);
+  const setTab = useCallback((k: string) => {
+    if (tickerFromHash()) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    setSelectedTicker(null);
+    setTabRaw(k);
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [pos, setPos] = useState<Position[] | null>(null);
   const [qual, setQual] = useState<QualityItem[] | null>(null);
@@ -1442,7 +1484,7 @@ export function App() {
     setTimeout(() => window.dispatchEvent(new Event("price-run-request")), 0);
   };
   return (
-    <TickerCtx.Provider value={setSelectedTicker}>
+    <TickerCtx.Provider value={openTicker}>
       <div>
         <div className="bar">
           <div
@@ -1511,6 +1553,19 @@ export function App() {
           ))}
         </div>
         <div className="page">
+          {selectedTicker ? (
+            <PageErrorBoundary key={"t:" + selectedTicker} onDismiss={closeTicker}>
+              <StockPage
+                ticker={selectedTicker}
+                pos={safePos}
+                sold={safeSold}
+                income={safeInc}
+                qual={safeQual}
+                cfg={cfgLoaded}
+                onBack={closeTicker}
+              />
+            </PageErrorBoundary>
+          ) : (
           <PageErrorBoundary key={tab} onExport={exportData}>
             {tab === "dashboard" && (
               <Dash
@@ -1608,24 +1663,12 @@ export function App() {
               />
             )}
           </PageErrorBoundary>
+          )}
         </div>
         {toast && (
           <div className="toast" role="status" aria-live="polite">
             {toast}
           </div>
-        )}
-        {selectedTicker && (
-          <PageErrorBoundary key={selectedTicker} onDismiss={() => setSelectedTicker(null)}>
-            <StockModal
-              ticker={selectedTicker}
-              pos={safePos}
-              sold={safeSold}
-              income={safeInc}
-              qual={safeQual}
-              cfg={cfgLoaded}
-              onClose={() => setSelectedTicker(null)}
-            />
-          </PageErrorBoundary>
         )}
       </div>
     </TickerCtx.Provider>

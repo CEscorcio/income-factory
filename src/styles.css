@@ -578,3 +578,5 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .pref-cell{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 12px;background:var(--surface);border-radius:6px;border:1px solid var(--border);min-width:0;}
 .pref-cell>:first-child{flex:1 1 150px;min-width:0;}
 .pref-cell>:last-child{margin-left:auto;flex-shrink:0;}
+.stock-page{max-width:1100px;margin:0 auto;}
+.stock-back{padding:6px 14px;font-size:13px;}
