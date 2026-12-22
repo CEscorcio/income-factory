@@ -50,7 +50,8 @@ export function TesesFinancials({
     color: "var(--muted)",
   };
   return (
-    <div style={{ marginTop: 8 }}>
+    // Many year columns scroll inside the card instead of widening the page.
+    <div style={{ marginTop: 8, overflowX: "auto" }}>
       <div style={{ ...grid, paddingBottom: 6, borderBottom: "1px dashed var(--border)" }}>
         <span style={small}>Métrica</span>
         {cols.map((y, i) => (
@@ -305,7 +306,7 @@ type DivKey = 'dps' | 'yield' | 'payout';
 export function TesesDividends({
   data,
 }: {
-  data?: { currency?: string; periodLabel?: string; source?: string; history?: ThesisDividendYear[] } | null;
+  data?: { currency?: string; periodLabel?: string; basis?: 'fiscal' | 'payment'; source?: string; history?: ThesisDividendYear[] } | null;
 }) {
   // All three series side by side per year. Each one is scaled to its own maximum,
   // since DPS (currency) and yield/payout (%) have different units.
@@ -416,7 +417,13 @@ export function TesesDividends({
     <div className="card mb-4">
       <Shdr
         title="Dividends"
-        hint={per + " · " + (dd.currency || "USD") + (dd.source ? " · " + dd.source : "")}
+        hint={
+          per +
+          " · " +
+          (dd.currency || "USD") +
+          (dd.basis === "fiscal" ? " · por ano fiscal" : dd.basis === "payment" ? " · por ano de pagamento" : "") +
+          (dd.source ? " · " + dd.source : "")
+        }
       />
       <div
         style={{

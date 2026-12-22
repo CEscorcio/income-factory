@@ -248,6 +248,7 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
     "currency": "USD",                  // or "GBp" for pence (LGEN)
     "source": "TradingView",             // short source note
     "periodLabel": "Ano",                // optional column label
+    "basis": "fiscal",                   // optional: "fiscal" (year the dividend belongs to) or "payment" (year paid)
     "history": [ { "year": 2013, "dps": 1.52, "yield": 0.0181, "payout": 0.3897 } ]   // yield/payout may be null
   },
 
@@ -286,7 +287,9 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
     "history": {                                                  // optional: year → value per metric, for the card charts
       "payout": { "2024": 0.2078, "2025": 0.2029 },               // ratios as decimals; full years only (no LTM)
       "netDebtEbitda": { "2024": 3.71, "2025": 3.42 }             // multiples as plain numbers
-    }
+    },
+    "ltm": { "payout": 0.2029, "netDebtEbitda": 3.48 },          // optional: last-twelve-months value per metric (not scored)
+    "fyEnd": 6                                                   // optional: month the fiscal year ends (1–12)
   },
 
   // optional — free-text notes (what to monitor, reminders), edited in the Notas card on the Teses page

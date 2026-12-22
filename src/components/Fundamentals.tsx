@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { Position, Thesis } from '../types';
+import type { Position, SetState, Thesis, Theses } from '../types';
+import { applyPasted, dpsDiffs, parsePastedTable } from '../lib/pasteTable';
 import type { FundCard, FundChart, Tone } from '../lib/fundamentals';
 import { fundamentalCards } from '../lib/fundamentals';
 import { bigMoney, dec, money, pct } from '../lib/safety';
@@ -10,8 +11,19 @@ const SERIES = ["#10b981", "#8b5cf6"];
 const toneClass = (t: Tone) => (t ? " fd-" + t : "");
 
 /** Stock page: fundamentals cards (template; numbers come from theses[t].fundamentals and .safety). */
-export function Fundamentals({ p, thesis }: { p: Position; thesis?: Thesis }) {
+export function Fundamentals({
+  p,
+  thesis,
+  ticker,
+  setTeses,
+}: {
+  p: Position;
+  thesis?: Thesis;
+  ticker?: string;
+  setTeses?: SetState<Theses | null>;
+}) {
   const cards = fundamentalCards(p, thesis);
+  const [pasting, setPasting] = useState(false);
   const [charts, setCharts] = useState<FundChart[] | null>(null);
   const cur = thesis?.fundamentals?.currency || thesis?.safety?.currency;
   // The price card always has the quote, so it does not count as thesis data.
@@ -20,8 +32,13 @@ export function Fundamentals({ p, thesis }: { p: Position; thesis?: Thesis }) {
   const meta = thesis?.fundamentals;
   return (
     <div className="card fd-card">
-      <div className="fd-head">
+      <div className="fd-head" style={{ position: "relative", paddingRight: setTeses && ticker ? 110 : 0 }}>
         <div className="sf-title">Fundamentais</div>
+        {setTeses && ticker && (
+          <button className="fb fd-paste" onClick={() => setPasting(true)} title="Colar a tabela de métricas por ano copiada do teu site">
+            Colar dados
+          </button>
+        )}
         <div className="sf-sub">
           {filled
             ? `${filled} de ${counted.length} cartões com dados` + (meta?.asOf ? ` · ${meta.asOf}` : "") + (meta?.source ? ` · ${meta.source}` : "")
@@ -33,6 +50,17 @@ export function Fundamentals({ p, thesis }: { p: Position; thesis?: Thesis }) {
           <CardView key={c.key} c={c} onChart={c.charts?.length ? () => setCharts(c.charts as FundChart[]) : undefined} />
         ))}
       </div>
+      {pasting && setTeses && ticker && (
+        <PasteDialog
+          ticker={ticker}
+          thesis={thesis}
+          onClose={() => setPasting(false)}
+          onSave={(next) => {
+            setTeses((prev) => ({ ...(prev || {}), [ticker]: next }));
+            setPasting(false);
+          }}
+        />
+      )}
       {charts && <ChartModal charts={charts} cur={cur} onClose={() => setCharts(null)} />}
     </div>
   );
@@ -240,6 +268,114 @@ function ChartModal({ charts, cur: amountCur, onClose }: { charts: FundChart[]; 
               </div>
             )}
           </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Paste a yearly metrics table, preview what was understood, and save it into the thesis on confirm. */
+function PasteDialog({ ticker, thesis, onClose, onSave }: { ticker: string; thesis?: Thesis; onClose: () => void; onSave: (t: Thesis) => void }) {
+  const [text, setText] = useState("");
+  const [off, setOff] = useState<Record<string, boolean>>({});
+  const [replaceDps, setReplaceDps] = useState(false);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", k, true);
+    return () => window.removeEventListener("keydown", k, true);
+  }, [onClose]);
+  const parsed = parsePastedTable(text);
+  const known = parsed.rows.filter((r) => r.key);
+  const unknown = parsed.rows.filter((r) => !r.key);
+  const chosen = known.filter((r) => !off[r.label]);
+  const dpsRow = known.find((r) => r.key === "dps");
+  const diffs = dpsRow ? dpsDiffs(thesis, dpsRow) : [];
+  const divCur = thesis?.dividends?.currency;
+  const fmtV = (r: { isPct: boolean }, v: number | null) => (v == null ? "—" : r.isPct ? pct(v, 2) : dec(v, 2));
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <div className="fd-modal" onClick={onClose} role="dialog" aria-modal="true" aria-label={"Colar dados: " + ticker}>
+      <div className="fd-modal-box" onClick={(e) => e.stopPropagation()}>
+        <div className="fd-modal-head">
+          <div className="sf-title">{"Colar dados — " + ticker}</div>
+          <button className="fd-x" onClick={onClose} aria-label="Fechar">
+            ×
+          </button>
+        </div>
+        <div className="kpi-sub" style={{ marginBottom: 8 }}>
+          No teu site, selecciona a tabela (do título "Income Statement" à última linha), copia e cola aqui. Só anos completos vão para o histórico; o LTM fica guardado à parte.
+        </div>
+        <textarea
+          className="fd-paste-in"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={"Income Statement\tLTM\tDec '25\tDec '24 …\nPayout Ratio\t58.67%\t59.73% …"}
+          rows={6}
+          autoFocus
+        />
+        {text.trim() && !known.length && (
+          <div className="kpi-sub" style={{ color: "var(--red)", marginTop: 8 }}>
+            Não reconheci nenhuma linha. Confirma que copiaste também a linha dos anos (LTM, Dec '25…).
+          </div>
+        )}
+        {known.length > 0 && (
+          <>
+            <div className="kpi-sub" style={{ margin: "10px 0 6px" }}>
+              {`Anos ${parsed.years[parsed.years.length - 1]}–${parsed.years[0]}` +
+                (parsed.fyEnd && parsed.fyEnd !== 12 ? ` · ano fiscal termina em ${["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"][parsed.fyEnd]}` : "") +
+                " · desmarca as linhas que não fazem sentido para esta empresa"}
+            </div>
+            <div className="card-table overflow-x-auto">
+              <table>
+                <thead>
+                  <tr>
+                    <th />
+                    <th style={{ textAlign: "left" }}>Métrica</th>
+                    <th>Anos</th>
+                    <th>{"Último (" + parsed.years[0] + ")"}</th>
+                    <th>LTM</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {known.map((r) => (
+                    <tr key={r.label}>
+                      <td>
+                        <input type="checkbox" checked={!off[r.label]} onChange={(e) => setOff((o) => ({ ...o, [r.label]: !e.target.checked }))} aria-label={"Incluir " + r.title} />
+                      </td>
+                      <td style={{ textAlign: "left" }}>{r.title}</td>
+                      <td>{Object.keys(r.years).length}</td>
+                      <td>{fmtV(r, r.years[String(parsed.years[0])] ?? null)}</td>
+                      <td>{fmtV(r, r.ltm)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {unknown.length > 0 && <div className="kpi-sub" style={{ marginTop: 6 }}>{"Ignoradas (não reconhecidas): " + unknown.map((r) => r.label).join(", ")}</div>}
+            {dpsRow && !off[dpsRow.label] && (
+              <div className="kpi-sub" style={{ marginTop: 8 }}>
+                {`Dividendo por acção: preenche os anos em falta na tese${divCur ? ` (moeda da tese: ${divCur}; confirma que a tabela está na mesma)` : ""}.`}
+                {diffs.length > 0 && (
+                  <label style={{ display: "block", marginTop: 4 }}>
+                    <input type="checkbox" checked={replaceDps} onChange={(e) => setReplaceDps(e.target.checked)} />{" "}
+                    {`Substituir também ${diffs.length} ano(s) diferentes: ` + diffs.map((d) => `${d.year} ${dec(d.old, 2)}→${dec(d.new, 2)}`).join(", ")}
+                  </label>
+                )}
+              </div>
+            )}
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
+              <button className="fb" onClick={onClose}>
+                Cancelar
+              </button>
+              <button className="fb on" disabled={!chosen.length} onClick={() => onSave(applyPasted(thesis, chosen, parsed.fyEnd, replaceDps, today))}>
+                {`Gravar ${chosen.length} métrica(s)`}
+              </button>
+            </div>
+          </>
         )}
       </div>
     </div>
