@@ -1,4 +1,4 @@
-import type { Position, QualityItem, Thesis, ThesisMeta, Theses } from '../types';
+import type { Position, QualityItem, SetState, Thesis, ThesisMeta, Theses } from '../types';
 import { useState, useEffect, useMemo } from 'react';
 import { StockDividendQuality, StockFactors, StockFundamentals, StockSignals } from './StockPage';
 import { TesesDividends, TesesEtf, TesesFinancials, TesesList, TesesScorecard, TesesSwot, scoreTone, thesisPoints } from '../components/teses';
@@ -6,14 +6,83 @@ import { Shdr } from '../components/ui';
 import { buildQualMap, getQual } from '../lib/portfolio';
 import { isStock } from '../lib/assets';
 
+// Free-text notes per ticker (what to monitor, reminders), edited here and kept in `theses.<t>.notes`.
+function TesesNotes({ ticker, notes, setTeses }: { ticker: string; notes?: string; setTeses?: SetState<Theses | null> }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(notes || "");
+  useEffect(() => {
+    setEditing(false);
+    setDraft(notes || "");
+  }, [ticker, notes]);
+  const save = () => {
+    if (!setTeses) return;
+    const text = draft.replace(/\s+$/, "");
+    setTeses((prev) => {
+      const all: Theses = { ...(prev || {}) };
+      const th: Thesis = { ...(all[ticker] || {}) };
+      if (text) th.notes = text;
+      else delete th.notes;
+      if (Object.keys(th).length) all[ticker] = th;
+      else delete all[ticker];
+      return all;
+    });
+    setEditing(false);
+  };
+  return (
+    <div className="card mb-4">
+      <Shdr
+        title="Notas"
+        hint={
+          !editing && setTeses ? (
+            <button className="btn-quaternary" onClick={() => setEditing(true)}>
+              {notes ? "Editar" : "+ Adicionar notas"}
+            </button>
+          ) : null
+        }
+      />
+      {editing ? (
+        <div style={{ marginTop: 8 }}>
+          <textarea
+            className="ed tese-notes-ed"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={Math.max(6, draft.split("\n").length + 1)}
+            placeholder="O que acompanhar nesta acção, lembretes…"
+            autoFocus
+          />
+          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+            <button className="btn-primary" onClick={save}>
+              Guardar
+            </button>
+            <button
+              className="btn-secondary"
+              onClick={() => {
+                setDraft(notes || "");
+                setEditing(false);
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      ) : notes ? (
+        <div className="tese-notes">{notes}</div>
+      ) : (
+        <p style={{ fontSize: 14, color: "var(--muted)", marginTop: 8 }}>Sem notas.</p>
+      )}
+    </div>
+  );
+}
 export function TesesPage({
   pos,
   teses,
   qual,
+  setTeses,
 }: {
   pos: Position[];
   teses: Theses | null;
   qual: QualityItem[];
+  setTeses?: SetState<Theses | null>;
 }) {
   const allTickers = useMemo(() => {
     // Stocks always; ETFs only when they have a thesis (their distributions by year).
@@ -82,6 +151,7 @@ export function TesesPage({
       <div style={{ padding: "0 0 40px" }}>
         {topBar}
         <TesesEtf t={t} ticker={ticker} />
+        <TesesNotes ticker={ticker} notes={typeof t.notes === "string" ? t.notes : undefined} setTeses={setTeses} />
       </div>
     );
   return (
@@ -279,6 +349,7 @@ export function TesesPage({
               <div style={{ marginTop: 8 }}>{TesesList(t.bearCase, "var(--red)")}</div>
             </div>
           </div>
+          <TesesNotes ticker={ticker} notes={typeof t.notes === "string" ? t.notes : undefined} setTeses={setTeses} />
         </div>
       )}
     </div>

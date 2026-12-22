@@ -287,6 +287,8 @@ export interface Thesis {
   finalDecision?: string;
   swot?: Record<string, ThesisSwotItem[] | undefined>;
   safety?: ThesisSafety;
+  /** Free-text notes, edited on the Teses page. */
+  notes?: string;
   [key: string]: unknown;
 }
 export type Theses = Record<string, Thesis>;
