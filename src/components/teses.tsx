@@ -1,3 +1,4 @@
+import { dividendRows } from '../lib/thesisData';
 import { useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Thesis, ThesisDividendYear, ThesisFinancialRow, ThesisScoreItem, ThesisSwotItem } from '../types';
@@ -301,7 +302,7 @@ export function TesesList(items: unknown[] | null | undefined, color?: string) {
   );
 }
 // ── Teses: cartão "Dividends" (histórico anual FY: DPS, yield, payout) ──────────────
-// Dados em teses.json -> <TICKER>.dividends = {currency,source,history:[{year,dps,yield,payout}]}  (yield/payout em decimal)
+// Data: <TICKER>.dividends.history gives DPS; yield and payout come from fundamentals.history (the page merges them with dividendRows).
 type DivKey = 'dps' | 'yield' | 'payout';
 export function TesesDividends({
   data,
@@ -577,11 +578,11 @@ export function TesesDividends({
   );
 }
 // Teses for a distributing ETF: amount paid per year, yield and growth versus the previous year.
-// Data: theses.<TICKER>.dividends = {currency, source, history:[{year,dps,yield,partial?}]}.
+// Data: theses.<TICKER>.dividends = {currency, source, history:[{year,dps,partial?}]}; yield from fundamentals.history.dividendYield.
 export function TesesEtf({ t, ticker }: { t: Thesis; ticker: string }) {
   const d: NonNullable<Thesis['dividends']> = t.dividends || {};
   const cur = d.currency === "USD" ? "$" : d.currency === "GBp" ? "p" : "€";
-  const hist = [...(d.history || [])].filter((r): r is ThesisDividendYear & { dps: number } => typeof r.dps === 'number' && Number.isFinite(r.dps)).sort((a, b) => a.year - b.year);
+  const hist = dividendRows(t).filter((r): r is ThesisDividendYear & { dps: number } => typeof r.dps === 'number' && Number.isFinite(r.dps)).sort((a, b) => a.year - b.year);
   const rows = hist
     .map((r, i) => {
       const prev = hist[i - 1];

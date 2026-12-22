@@ -1,3 +1,4 @@
+import { normalizeThesis } from './thesisData';
 import type { Config, IncomeMap, Position, QualityItem, Thesis, Theses, ValuationSnapshot, Wealth } from '../types';
 import { DCFG } from './constants';
 import { isInvestmentKey } from './wealth';
@@ -168,7 +169,7 @@ export function validateImportedTheses(value: any): Theses {
   Object.entries(value).forEach(([ticker, thesis]) => {
     if (ticker === "version" || ticker === "exportedAt") return;
     requireJsonRecord(thesis, `tese de ${ticker}`);
-    out[ticker] = thesis as Thesis;
+    out[ticker] = normalizeThesis(thesis as Thesis);
   });
   return out;
 }

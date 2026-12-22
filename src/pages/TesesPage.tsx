@@ -1,6 +1,7 @@
 import type { Position, QualityItem, SetState, Thesis, ThesisMeta, Theses } from '../types';
 import { useState, useEffect, useMemo } from 'react';
 import { StockDividendQuality, StockFactors, StockFundamentals, StockSignals } from './StockPage';
+import { dividendRows, scorecardTotalText } from '../lib/thesisData';
 import { TesesDividends, TesesEtf, TesesFinancials, TesesList, TesesScorecard, TesesSwot, scoreTone, thesisPoints } from '../components/teses';
 import { Shdr } from '../components/ui';
 import { buildQualMap, getQual } from '../lib/portfolio';
@@ -327,13 +328,13 @@ export function TesesPage({
                       <StockFundamentals q={factorsQ || {}} />
                     </div>
                   )}
-                  <TesesScorecard items={t.scorecard} total={t.scorecardTotal} />
+                  <TesesScorecard items={t.scorecard} total={t.scorecardTotal ?? scorecardTotalText(t.scorecard)} />
                 </div>
               )}
             </div>
           )}
           <TesesSwot swot={t.swot} />
-          {t.dividends && <TesesDividends key={ticker} data={t.dividends} />}
+          {t.dividends && <TesesDividends key={ticker} data={{ ...t.dividends, history: dividendRows(t) }} />}
           <div className="card mb-4">
             <Shdr title="1. A Tese em Poucas Palavras" />
             <div style={{ marginTop: 8 }}>

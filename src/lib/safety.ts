@@ -2,6 +2,7 @@
 // separate price test (is now a good moment?). Each check reports pass, fail, not applicable
 // or no data, with the evidence as a sentence. Inputs come from the thesis (`safety` numbers
 // and the dividend history), the quality metrics and the position's current price.
+import { dividendRows } from './thesisData';
 import type { Position, QualityItem, Thesis, ThesisSafety } from '../types';
 
 export type CheckResult = 'pass' | 'fail' | 'na' | 'nodata';
@@ -117,7 +118,7 @@ function payoutCheck(s: ThesisSafety, q: Partial<QualityItem>, th: Thesis | unde
   const cur = s.currency;
   const dps = num(s.dps);
   const eps = num(s.eps);
-  const lastHist = (th?.dividends?.history || []).filter((h) => !h.partial && num(h.payout) != null).slice(-1)[0];
+  const lastHist = dividendRows(th).filter((h) => !h.partial && num(h.payout) != null).slice(-1)[0];
   let earn: number | null = null;
   let earnTxt = "";
   if (dps != null && eps != null && eps > 0) {
