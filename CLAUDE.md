@@ -22,13 +22,15 @@ Income Factory: a personal dividend-portfolio PWA, built by the `Deploy` GitHub 
 - **Find code by name** (grep `src/`). Key places:
   - defaults: `DCFG`; scoring: `calcScore`, `cleanQuality`; FIFO: `fifoEngine`
   - validation: `validateImported*`, `validateTransactionHistory`
-  - data file: `buildDataFile`, `readDataFile`, `readDataFileV2`, `DATA_SCHEMA_VERSION`, `DATA_MIGRATIONS`, `combineDataFiles`; app handlers `importData`, `exportData`
+  - data file: `buildDataFile`, `readDataFile`, `readDataFileV2`, `DATA_SCHEMA_VERSION`, `DATA_MIGRATIONS`, `combineDataFiles`, `compactPosition`/`expandPosition`, `CACHE_KEYS`, `formatJson`; app handlers `importData`, `exportData`
+  - thesis numbers: `normalizeThesis`, `dividendRows` (yield/payout live only in `fundamentals.history`)
   - prices: `PRICE_EXCHANGES`, `PRICE_PROVIDERS`, `fetchQuote`, `fetchEcbRates`, `convertPrice`, `PricePanel`, `priceFreshness`, `StaleDot`
 - **Service worker** `public/sw.js`: network-first for the page, cache-first for the other same-origin files (the build's hashed JS/CSS, icons). Cross-origin requests (price APIs) are not touched.
 
 ## Rules
 
 - **Release on every user-visible change.** Bump `APP_RELEASE` in `src/release.ts` and `CACHE` in `public/sw.js` to the same value (`AAAA-MM-DD`, or `AAAA-MM-DD.N` for more than one release that day). Use `/release`.
+- **One place for each value.** The data file stores only what the app cannot compute (see "One place for each value" in `data-schema.md`). Don't add a field that repeats or can be derived from another; compute it.
 - **Data format changes.** Adding an optional section is fine. Changing the shape of an existing one: bump `DATA_SCHEMA_VERSION`, add a step to `DATA_MIGRATIONS` that converts the previous version, update `data-schema.md`. Old files must keep importing (`readDataFile` also reads the pre-2026 single-section files and the old full backup).
 - **Never commit personal data or keys.** No `income-factory*.json`, old `portfolio/metrics/config/wealth/teses.json`, or API keys in code, commits or test fixtures. The repository is public. Use made-up data in tests.
 - **Price providers must allow browser requests (CORS).** The app has no server. Before adding a provider, check from a page on another origin that `fetch` succeeds. EODHD was rejected for this reason. Yahoo Finance has no CORS either and was dropped (it would need a proxy). Twelve Data's free plan is US-only; Alpha Vantage's free plan is 25 requests/day.

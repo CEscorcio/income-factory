@@ -239,7 +239,9 @@ export interface ThesisMeta {
 export interface ThesisDividendYear {
   year: number;
   dps?: number | null;
+  /** Display only (filled by dividendRows from fundamentals.history.dividendYield); not stored since schema 4. */
   yield?: number | null;
+  /** Display only (from fundamentals.history.payout); not stored since schema 4. */
   payout?: number | null;
   partial?: boolean;
 }

@@ -26,6 +26,7 @@ import { PRICE_PROVIDERS, priceFreshness, referencePrice } from './lib/prices';
 import { calcScore } from './lib/scoring';
 import { applyAutoQuality } from './lib/autoQuality';
 import { STORAGE_READ_ERRORS, dbg, dbs } from './lib/storage';
+import { normalizeTheses } from './lib/thesisData';
 import { applyAnnualCapitalGainsTax, buildCapitalGainsEvents, whtRateForCountry } from './lib/tax';
 import { csvEscapeCell, errMessage, removeStorageBatch, writeStorageBatch } from './lib/utils';
 import { validateValuationHistory } from './lib/validation';
@@ -218,7 +219,7 @@ export function App() {
           setPos(migratedPos.map(moveBondInterest));
           setSold((storedSold || SOLD_DEFAULTS).map(moveBondInterest));
           if (storedWealth) setWealth(storedWealth);
-          if (storedTeses) setTeses(storedTeses);
+          if (storedTeses) setTeses(normalizeTheses(storedTeses));
           if (storedAnalysis) setAnalysis(storedAnalysis);
           if (storedQual) {
             const cleanQual = storedQual.map((q) => {

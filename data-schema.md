@@ -5,7 +5,7 @@ All app data lives in **one file, `income-factory.json`** (Config → Importar /
 ```jsonc
 {
   "app": "income-factory",           // required, identifies the file
-  "schemaVersion": 2,                // required, see "Versions" below
+  "schemaVersion": 4,                // required, see "Versions" below
   "exportedAt": "2026-11-25T12:00:00.000Z",
   "portfolio": { "positions": [ Position, ... ] },   // active and closed positions
   "quality":   [ QualityItem, ... ],                 // fundamentals for the Quality Score
@@ -14,17 +14,31 @@ All app data lives in **one file, `income-factory.json`** (Config → Importar /
   "theses":    { "<TICKER>": Thesis, ... } | null,   // one written thesis per ticker
   "analysis":  { "<TICKER>": Analysis, ... } | null, // saved forecast per ticker (Análise page), optional
   "history":   { "valuations": [ Valuation, ... ] }, // daily portfolio value snapshots
+  "cache":     { ... },                              // data fetched from price/FX APIs (section 3b), optional
   "secrets":   { "priceKeys": { "twelvedata": "…", "alphavantage": "…" } }  // optional
 }
 ```
 
 Importing this file **replaces all data** in the app. Any section left out is imported empty (or with defaults, for `config`).
 
+**One place for each value.** The file holds only what the app cannot work out. Values it can compute are left out on export and filled in on import, but only when they match what is stored, so nothing is lost:
+
+| Left out | Computed from |
+|---|---|
+| `n` of a position | its `transactions` (bought − sold; for a closed position, total bought) |
+| `div` | the sum of `divByYear` |
+| `sv`, `entry`, `exit` of a closed position | its last sell (price, date) and first buy (date) |
+| `config.posCountry[t]` | the position's own `country` |
+| Quality inputs the app computes from the thesis (`QualityItem.auto`) | `theses.<t>.fundamentals.history` and `dividends.history` (`app-guide.md` 2.5) |
+
+A file that still has these values (older files, or written by hand) imports the same. The app writes the file with short objects on one line (one transaction, one year of history per line).
+
 ## Versions
 
 `schemaVersion` is the version of this layout. When a future release changes the shape of a section, the version goes up and the app converts older files on import, step by step (`DATA_MIGRATIONS` in `src/lib/dataFile.ts`). A file with a version newer than the app is refused with a message asking to update the app.
 
 - **3** (December 2026): a bond's interest moves from `divByYear`/`div` to `interestByYear`, so it no longer counts as dividends. Version 2 files are converted on import.
+- **4** (December 2026): data fetched from APIs moves from `config` to `cache`; computed values are left out (table above); dividend yield and payout per year live only in `theses.<t>.fundamentals.history` (`dividendYield`, `payout`), not in `dividends.history`. Older files are converted on import; on a year present in both, `fundamentals.history` wins.
 
 ## Old files
 
@@ -60,11 +74,11 @@ One list with every position. Closed positions carry `"status": "sold"`; anythin
 | `couponDate` | `"MM-DD"` | no | Bonds: one coupon date; the others follow every 12 ÷ `couponFreq` months. Default: the maturity's day and month. |
 | `interestByYear` | `{ "YYYY": number }` | no | Bonds: interest (coupons) received per year, in the position's currency. Kept apart from `divByYear`. |
 | `cv` | number ≥ 0 | yes | Current price per share, in the position's own currency. |
-| `n` | number ≥ 0 | – | Shares. **Recomputed from `transactions`** (FIFO) when transactions exist. |
+| `n` | number ≥ 0 | – | Shares. **Computed from `transactions`** when they exist (left out of the file then). |
 | `transactions` | Transaction[] | yes in practice | Source of truth for shares and average cost. |
 | `country` | string (flag emoji) | – | e.g. `🇺🇸`, `🇬🇧`, `🇵🇹`. Drives withholding tax and the country pie. Must match a key in `cfg.whtByCountry`. |
 | `divByYear` | `{ "YYYY": number }` | – | Dividends actually received per year, in the position's currency. |
-| `div` | number ≥ 0 | – | Total dividends received. Equal to the sum of `divByYear`. |
+| `div` | number ≥ 0 | – | Total dividends received: the sum of `divByYear` (left out of the file when it is). |
 | `divMonths` | integer[] (1–12) | – | Payment months, used by the dividend calendar. |
 | `av` | number ≥ 0 | – | Legacy average cost. Ignored when transactions exist. |
 | `cvAsOf` | date | – | Date of the price in `cv`. |
@@ -89,9 +103,9 @@ A position with `"status": "sold"`. Same fields as an active position (`t`, `cat
 |---|---|---|
 | `name` | string | Display name. |
 | `sec` | string | Sector (same values as in section 2). |
-| `n` | number | Shares sold in total. |
-| `sv` | number | Sale price per share (legacy; used when there are no transactions). |
-| `entry`, `exit` | date | First buy and final sell dates. |
+| `n` | number | Shares sold in total (computed from `transactions`; only needed without them). |
+| `sv` | number | Sale price per share (the last sell's price; only needed without transactions). |
+| `entry`, `exit` | date | First buy and final sell dates (computed from `transactions`; only needed without them). |
 | `note` | string | Free text. |
 | `f` | string | Optional emoji marker for the UI. |
 | `cv` | number | Optional last price. |
@@ -146,7 +160,7 @@ Keys written by the price and exchange-rate updates:
 | `priceFallback` | Provider tried for the tickers the main one can't price (same values, or `""` for none). Default `alphavantage`. |
 | `priceFallback2` | Provider tried last, for the tickers still without a price (same values, or `""` for none). Default `finnhub`. |
 | `priceSymbols` | `{ "<ticker>": "<symbol>" }` overrides for tickers the provider knows by another symbol, e.g. `{ "LGEN": "LGEN.L" }`. Format `TICKER` (US) or `TICKER.EXCHANGE` with `L`, `AS`, `LS`, `MI`, `DE`, `F`, `BE`, `PA`, `MC`, `CO`. |
-| `quotesImportedAt`, `quotesSource` | When prices were last updated, and from where. |
+| `quotesImportedAt`, `quotesSource` | When prices were last updated, and from where. *(In the `cache` section of the file, see 3b.)* |
 | `refPrices` | `{ "<ticker>": { "cv": number, "asOf": date, "source": string } }`: prices for tickers held outside the portfolio (e.g. an ETF in a `wealth.<owner>Investimentos` section), in EUR. Used when no active position has that ticker; updated by Cotações online. |
 | `fxHistory` | `{ unit, source, asOf, rates: { "YYYY-MM-DD": USD per 1 EUR } }`. Filled by the **BCE** button with ECB reference rates from the first transaction to today. The Tax page converts each sale at its date and each lot's cost at its purchase date; dividends at the year's average rate. |
 | `benchmarkCache` | `{ sp500:{byYear,source}, msciWorld:{byYear,source}, asOf }`. Yearly total returns (`"2026 YTD"` for the current year). **Actualizar (SPY, URTH)** computes them from Alpha Vantage monthly adjusted closes. |
@@ -156,6 +170,10 @@ Keys written by the price and exchange-rate updates:
 API keys are **not** part of `config`. They live in the browser and go into the file only in the optional `secrets` section below.
 
 ---
+
+## 3b. `cache` (optional)
+
+Data the app fetched from price and FX APIs, kept so it does not have to fetch it again: `fxHistory`, `dividendEvents`, `benchmarkCache`, `benchmarkCheckedAt`, `refPrices`, `quotesImportedAt`, `quotesSource` (same shapes as described in section 3). The app holds them with the config; the file keeps them apart. A version 3 file with them inside `config` still imports.
 
 ## 4. `wealth`
 
@@ -249,7 +267,7 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
     "source": "TradingView",             // short source note
     "periodLabel": "Ano",                // optional column label
     "basis": "fiscal",                   // optional: "fiscal" (year the dividend belongs to) or "payment" (year paid)
-    "history": [ { "year": 2013, "dps": 1.52, "yield": 0.0181, "payout": 0.3897 } ]   // yield/payout may be null
+    "history": [ { "year": 2013, "dps": 1.52 }, { "year": 2026, "dps": 0.5, "partial": true } ]   // DPS per year; yield/payout per year go in fundamentals.history
   },
 
   // optional — numbers for the "Verificações antes de comprar" card on the stock page (all fields optional)
@@ -297,7 +315,7 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
 }
 ```
 
-**`fundamentals`** feeds the Fundamentais cards on the stock page (see `app-guide.md` 2.6a2b); they also read `safety` (`dps`, `eps`, `fcf`, `equity`, `marketCap`, `fcfHistory`, `epsHistory`) and `dividends.history`. Nothing is estimated: a missing number shows "—". `history` keys: `revenueGrowth`, `netIncomeGrowth`, `grossMargin`, `operatingMargin`, `netMargin`, `roe`, `roa`, `roce`, `roic`, `netDebtEbitda`, `debtEquity`, `interestCoverage`, `currentRatio`, `epsGrowth`, `buybackYield`, `dividendYield`, `payout`, `pe`, `evEbitda`, `fcfYield` (ratios as decimals, multiples as numbers). Unknown keys are ignored. `dividendYield` and `payout` fall back to `dividends.history`. These histories also feed the Quality Score inputs (`app-guide.md` 2.5); mark a year still in progress in `dividends.history` with `"partial": true`, or the dividend growth will read it as a cut.
+**`fundamentals`** feeds the Fundamentais cards on the stock page (see `app-guide.md` 2.6a2b); they also read `safety` (`dps`, `eps`, `fcf`, `equity`, `marketCap`, `fcfHistory`, `epsHistory`) and `dividends.history`. Nothing is estimated: a missing number shows "—". `history` keys: `revenueGrowth`, `netIncomeGrowth`, `grossMargin`, `operatingMargin`, `netMargin`, `roe`, `roa`, `roce`, `roic`, `netDebtEbitda`, `debtEquity`, `interestCoverage`, `currentRatio`, `epsGrowth`, `buybackYield`, `dividendYield`, `payout`, `pe`, `evEbitda`, `fcfYield` (ratios as decimals, multiples as numbers). Unknown keys are ignored. `dividendYield` and `payout` are the only place for the yearly yield and payout: the Teses dividend table, the safety checks and the Quality Score all read them from here (a `yield`/`payout` on a full year of `dividends.history` is moved here on import; a partial year keeps its own). These histories also feed the Quality Score inputs (`app-guide.md` 2.5); mark a year still in progress in `dividends.history` with `"partial": true`, or the dividend growth will read it as a cut.
 
 **`safety`** feeds the four safety checks and the price test on the stock page (see `app-guide.md` 2.6a2). Amounts are plain numbers (not strings). A missing field leaves that check "Sem dados"; the no-cut check also uses `dividends.history` and the payout check falls back to `quality.py`.
 
@@ -308,7 +326,8 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
   "name": "VanEck Morningstar Developed Markets Dividend Leaders UCITS ETF",
   "meta": { "date": "1 dezembro 2026" },
   "dividends": { "currency": "EUR", "source": "justETF · …",
-    "history": [ { "year": 2025, "dps": 1.72, "yield": 0.0428 }, { "year": 2026, "dps": 1.42, "yield": null, "partial": true } ] }
+    "history": [ { "year": 2025, "dps": 1.72 }, { "year": 2026, "dps": 1.42, "partial": true } ] },
+  "fundamentals": { "history": { "dividendYield": { "2025": 0.0428 } } }
 }
 ```
 

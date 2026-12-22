@@ -154,14 +154,9 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
   const lo = num(f.week52Low);
   const shChg = num(f.sharesChange);
   const H = f.history || {};
-  // Dividend yield and payout also come from the thesis dividend history.
-  const divHist = (k: 'yield' | 'payout') =>
-    Object.fromEntries((th?.dividends?.history || []).filter((h) => !h.partial && num(h[k]) != null).map((h) => [String(h.year), h[k] as number]));
   const metricHist = (k: string): Record<string, number> | undefined => {
     const own = H[k];
     if (hasData(own)) return own;
-    if (k === "dividendYield") return divHist("yield");
-    if (k === "payout") return divHist("payout");
     return undefined;
   };
   const latest = (k: string) => lastOf(metricHist(k));
