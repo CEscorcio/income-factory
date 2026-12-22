@@ -714,3 +714,12 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .tx-year-y{font-weight:700;font-family:var(--mono);}
 .tx-year-sum{color:var(--muted);font-size:12px;}
 .tx-year-pl{margin-left:auto;font-family:var(--mono);font-weight:700;font-size:12px;}
+/* Fundamentais: status of the Finnhub fill (progress, result, error). */
+.fd-status{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--s2);font-size:12px;color:var(--muted);line-height:1.5;}
+.fd-status.ok{color:var(--text);}
+.fd-status.bad{color:var(--red);background:var(--bg-red);}
+.fd-status-x{margin-left:auto;background:transparent;border:0;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;padding:0 2px;}
+.fd-status-x:hover{color:var(--text);}
+.fd-spin{width:12px;height:12px;flex:none;border-radius:50%;border:2px solid var(--border);border-top-color:var(--accent);animation:fd-spin .8s linear infinite;}
+@keyframes fd-spin{to{transform:rotate(360deg);}}
+@media(prefers-reduced-motion:reduce){.fd-spin{animation:none;}}

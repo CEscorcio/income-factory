@@ -4,7 +4,6 @@ import { fetchFinnhubEarnings, fetchFinnhubFundamentals, fetchFinnhubReported, f
 import { readPriceKey } from '../lib/priceApi';
 import { isoDay } from '../lib/dates';
 import { errMessage } from '../lib/utils';
-import { applyPasted, dpsDiffs, parsePastedTable } from '../lib/pasteTable';
 import type { FundCard, FundChart, Tone } from '../lib/fundamentals';
 import { fundamentalCards } from '../lib/fundamentals';
 import { bigMoney, dec, money, pct } from '../lib/safety';
@@ -29,19 +28,21 @@ export function Fundamentals({
   cfg?: Config | null;
 }) {
   const cards = fundamentalCards(p, thesis);
-  const [pasting, setPasting] = useState(false);
-  const [fh, setFh] = useState<{ busy?: boolean; msg?: string; bad?: boolean }>({});
+  const [fh, setFh] = useState<{ busy?: boolean; msg?: string; bad?: boolean; done?: boolean }>({});
   const fhSymbol = finnhubSymbol(p, cfg);
+  const countFilled = (th: Thesis | undefined) =>
+    fundamentalCards(p, th).filter((c) => c.value != null || c.charts?.length).length;
   async function fromFinnhub() {
-    if (!setTeses || !ticker) return;
+    if (!setTeses || !ticker || fh.busy) return;
     const key = readPriceKey("finnhub");
-    if (!key) return setFh({ msg: "Falta a chave do Finnhub (Config → Cotações).", bad: true });
-    if (!fhSymbol) return setFh({ msg: "O plano grátis do Finnhub só tem acções cotadas nos EUA.", bad: true });
-    setFh({ busy: true, msg: "A pedir ao Finnhub…" });
+    if (!key) return setFh({ msg: "Falta a chave do Finnhub: junta-a em Config → Cotações.", bad: true });
+    if (!fhSymbol)
+      return setFh({ msg: "O plano grátis do Finnhub só tem acções cotadas nos EUA; " + ticker + " não está listada lá.", bad: true });
     // Three free endpoints, one after the other; one failing does not stop the others.
     const today = isoDay(new Date());
     const errors: string[] = [];
-    const get = async (fn: () => Promise<any>) => {
+    const get = async (step: string, fn: () => Promise<any>) => {
+      setFh({ busy: true, msg: step });
       try {
         return await fn();
       } catch (e) {
@@ -49,9 +50,9 @@ export function Fundamentals({
         return null;
       }
     };
-    const metric = await get(() => fetchFinnhubFundamentals(fhSymbol, key));
-    const reported = await get(() => fetchFinnhubReported(fhSymbol, key));
-    const earnings = await get(() => fetchFinnhubEarnings(fhSymbol, key));
+    const metric = await get("1/3 · A pedir métricas ao Finnhub…", () => fetchFinnhubFundamentals(fhSymbol, key));
+    const reported = await get("2/3 · A pedir as contas anuais (SEC)…", () => fetchFinnhubReported(fhSymbol, key));
+    const earnings = await get("3/3 · A pedir os resultados trimestrais…", () => fetchFinnhubEarnings(fhSymbol, key));
     let next = thesis;
     let count = 0;
     if (metric) {
@@ -64,16 +65,21 @@ export function Fundamentals({
       next = r.thesis;
       count += r.filled.length;
     }
+    const before = countFilled(thesis);
+    const after = count ? countFilled(next) : before;
     if (count && next) {
       const done = next;
       setTeses((prev) => ({ ...(prev || {}), [ticker]: done }));
     }
     const noReports = reported && !(Array.isArray(reported.data) && reported.data.some((r: any) => /^10-K/.test(String(r?.form || ""))));
-    const msg =
-      (count ? `Finnhub: ${count} campos preenchidos (só os que faltavam).` : "Finnhub: nada novo, a tese já tem estes dados.") +
-      (noReports ? " Sem contas anuais 10-K na SEC para esta empresa." : "") +
-      (errors.length ? " Falhou: " + errors[0] : "");
-    setFh({ msg, bad: !count && errors.length > 0 });
+    const parts = [
+      count
+        ? `Concluído: ${count} campos preenchidos (só os que faltavam) · cartões com dados ${before} → ${after} de ${cards.length}.`
+        : "Concluído: nada novo, a tese já tem o que o Finnhub dá.",
+      noReports ? "Sem contas anuais 10-K na SEC para esta empresa." : "",
+      errors.length ? `${errors.length} de 3 pedidos falharam: ${errors[0]}` : "",
+    ];
+    setFh({ msg: parts.filter(Boolean).join(" "), bad: !count && errors.length > 0, done: true });
   }
   const [charts, setCharts] = useState<FundChart[] | null>(null);
   const cur = thesis?.fundamentals?.currency || thesis?.safety?.currency;
@@ -82,20 +88,18 @@ export function Fundamentals({
   const meta = thesis?.fundamentals;
   return (
     <div className="card fd-card mb-4">
-      <div className="fd-head" style={{ position: "relative", paddingRight: setTeses && ticker ? 230 : 0 }}>
+      <div className="fd-head" style={{ position: "relative", paddingRight: setTeses && ticker ? 170 : 0 }}>
         <div className="sf-title">Fundamentais</div>
         {setTeses && ticker && (
           <div className="fd-paste">
             <button
               className="fb"
               onClick={fromFinnhub}
-              disabled={fh.busy || !fhSymbol}
+              disabled={fh.busy}
+              aria-busy={fh.busy || undefined}
               title={fhSymbol ? "Preencher só as métricas em falta com os dados grátis do Finnhub" : "O plano grátis do Finnhub só tem acções cotadas nos EUA"}
             >
-              {fh.busy ? "A pedir…" : "Completar (Finnhub)"}
-            </button>
-            <button className="fb" onClick={() => setPasting(true)} title="Colar a tabela de métricas por ano copiada do teu site">
-              Colar dados
+              {fh.busy ? "A completar…" : "Completar (Finnhub)"}
             </button>
           </div>
         )}
@@ -104,24 +108,23 @@ export function Fundamentals({
             ? `${filled} de ${counted.length} cartões com dados` + (meta?.asOf ? ` · ${meta.asOf}` : "") + (meta?.source ? ` · ${meta.source}` : "")
             : "Sem dados ainda: a preencher na tese, secções fundamentals e safety."}
         </div>
-        {fh.msg && <div className="sf-sub" style={{ color: fh.bad ? "var(--red)" : "var(--muted)" }}>{fh.msg}</div>}
+        {fh.msg && (
+          <div role="status" aria-live="polite" className={"fd-status" + (fh.busy ? " busy" : fh.bad ? " bad" : fh.done ? " ok" : "")}>
+            {fh.busy && <span className="fd-spin" aria-hidden="true" />}
+            <span>{fh.msg}</span>
+            {!fh.busy && (
+              <button type="button" className="fd-status-x" onClick={() => setFh({})} aria-label="Fechar">
+                ×
+              </button>
+            )}
+          </div>
+        )}
       </div>
       <div className="fd-grid">
         {cards.map((c) => (
           <CardView key={c.key} c={c} onChart={c.charts?.length ? () => setCharts(c.charts as FundChart[]) : undefined} />
         ))}
       </div>
-      {pasting && setTeses && ticker && (
-        <PasteDialog
-          ticker={ticker}
-          thesis={thesis}
-          onClose={() => setPasting(false)}
-          onSave={(next) => {
-            setTeses((prev) => ({ ...(prev || {}), [ticker]: next }));
-            setPasting(false);
-          }}
-        />
-      )}
       {charts && <ChartModal charts={charts} cur={cur} onClose={() => setCharts(null)} />}
     </div>
   );
@@ -313,114 +316,6 @@ function ChartModal({ charts, cur: amountCur, onClose }: { charts: FundChart[]; 
               </div>
             )}
           </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** Paste a yearly metrics table, preview what was understood, and save it into the thesis on confirm. */
-function PasteDialog({ ticker, thesis, onClose, onSave }: { ticker: string; thesis?: Thesis; onClose: () => void; onSave: (t: Thesis) => void }) {
-  const [text, setText] = useState("");
-  const [off, setOff] = useState<Record<string, boolean>>({});
-  const [replaceDps, setReplaceDps] = useState(false);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener("keydown", k, true);
-    return () => window.removeEventListener("keydown", k, true);
-  }, [onClose]);
-  const parsed = parsePastedTable(text);
-  const known = parsed.rows.filter((r) => r.key);
-  const unknown = parsed.rows.filter((r) => !r.key);
-  const chosen = known.filter((r) => !off[r.label]);
-  const dpsRow = known.find((r) => r.key === "dps");
-  const diffs = dpsRow ? dpsDiffs(thesis, dpsRow) : [];
-  const divCur = thesis?.dividends?.currency;
-  const fmtV = (r: { isPct: boolean }, v: number | null) => (v == null ? "—" : r.isPct ? pct(v, 2) : dec(v, 2));
-  const today = new Date().toISOString().slice(0, 10);
-  return (
-    <div className="fd-modal" onClick={onClose} role="dialog" aria-modal="true" aria-label={"Colar dados: " + ticker}>
-      <div className="fd-modal-box" onClick={(e) => e.stopPropagation()}>
-        <div className="fd-modal-head">
-          <div className="sf-title">{"Colar dados — " + ticker}</div>
-          <button className="fd-x" onClick={onClose} aria-label="Fechar">
-            ×
-          </button>
-        </div>
-        <div className="kpi-sub" style={{ marginBottom: 8 }}>
-          No teu site, selecciona a tabela (do título "Income Statement" à última linha), copia e cola aqui. Só anos completos vão para o histórico; o LTM fica guardado à parte.
-        </div>
-        <textarea
-          className="fd-paste-in"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={"Income Statement\tLTM\tDec '25\tDec '24 …\nPayout Ratio\t58.67%\t59.73% …"}
-          rows={6}
-          autoFocus
-        />
-        {text.trim() && !known.length && (
-          <div className="kpi-sub" style={{ color: "var(--red)", marginTop: 8 }}>
-            Não reconheci nenhuma linha. Confirma que copiaste também a linha dos anos (LTM, Dec '25…).
-          </div>
-        )}
-        {known.length > 0 && (
-          <>
-            <div className="kpi-sub" style={{ margin: "10px 0 6px" }}>
-              {`Anos ${parsed.years[parsed.years.length - 1]}–${parsed.years[0]}` +
-                (parsed.fyEnd && parsed.fyEnd !== 12 ? ` · ano fiscal termina em ${["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"][parsed.fyEnd]}` : "") +
-                " · desmarca as linhas que não fazem sentido para esta empresa"}
-            </div>
-            <div className="card-table overflow-x-auto">
-              <table>
-                <thead>
-                  <tr>
-                    <th />
-                    <th style={{ textAlign: "left" }}>Métrica</th>
-                    <th>Anos</th>
-                    <th>{"Último (" + parsed.years[0] + ")"}</th>
-                    <th>LTM</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {known.map((r) => (
-                    <tr key={r.label}>
-                      <td>
-                        <input type="checkbox" checked={!off[r.label]} onChange={(e) => setOff((o) => ({ ...o, [r.label]: !e.target.checked }))} aria-label={"Incluir " + r.title} />
-                      </td>
-                      <td style={{ textAlign: "left" }}>{r.title}</td>
-                      <td>{Object.keys(r.years).length}</td>
-                      <td>{fmtV(r, r.years[String(parsed.years[0])] ?? null)}</td>
-                      <td>{fmtV(r, r.ltm)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {unknown.length > 0 && <div className="kpi-sub" style={{ marginTop: 6 }}>{"Ignoradas (não reconhecidas): " + unknown.map((r) => r.label).join(", ")}</div>}
-            {dpsRow && !off[dpsRow.label] && (
-              <div className="kpi-sub" style={{ marginTop: 8 }}>
-                {`Dividendo por acção: preenche os anos em falta na tese${divCur ? ` (moeda da tese: ${divCur}; confirma que a tabela está na mesma)` : ""}.`}
-                {diffs.length > 0 && (
-                  <label style={{ display: "block", marginTop: 4 }}>
-                    <input type="checkbox" checked={replaceDps} onChange={(e) => setReplaceDps(e.target.checked)} />{" "}
-                    {`Substituir também ${diffs.length} ano(s) diferentes: ` + diffs.map((d) => `${d.year} ${dec(d.old, 2)}→${dec(d.new, 2)}`).join(", ")}
-                  </label>
-                )}
-              </div>
-            )}
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
-              <button className="fb" onClick={onClose}>
-                Cancelar
-              </button>
-              <button className="fb on" disabled={!chosen.length} onClick={() => onSave(applyPasted(thesis, chosen, parsed.fyEnd, replaceDps, today))}>
-                {`Gravar ${chosen.length} métrica(s)`}
-              </button>
-            </div>
-          </>
         )}
       </div>
     </div>
