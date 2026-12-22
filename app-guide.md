@@ -95,6 +95,13 @@ Sum of 12 metrics from the `quality` section. A missing value scores **0**. Valu
 Score colour bands (proportional to 103): **< 21** red · **< 42** orange · **< 62** yellow · **< 83** green · **≥ 83** dark green.
 The score is recalculated on every import; any stored `sc` or `yoc` is ignored.
 
+**Automatic inputs.** Where the thesis has the data, these inputs come from it instead of the `quality` section (`lib/autoQuality.ts`); the stored values stay as typed and are used where there is no data:
+- `dy`, `buyback`, `debt`, `roic`, `fcf`, `opmar`, `py`: latest year of `fundamentals.history` (`dividendYield`, `buybackYield`, `netDebtEbitda`, `roic`, `fcfYield`, `operatingMargin`, `payout`). REITs (Real Estate) keep the typed `py` (AFFO payout).
+- `eps`, `revgr`: average yearly growth (geometric) over the last up-to-5 years of `epsGrowth` and `revenueGrowth` (needs 3 years).
+- `g1`, `g3`, `g5`, `g10`: dividend per share growth per year from `dividends.history`, latest full year vs n years before (rows with `partial: true` left out).
+- `str`: consecutive years of DPS increases in the history, only when longer than the typed streak.
+In the Quality Score table these values have a dashed border and are read-only.
+
 Notes:
 - `fcf` is scored higher-is-better but is labelled "FCF %" in the table and "FCF Payout" in the Teses block. Treat it as an FCF-based ratio.
 - Scoring is a fixed ruleset in `calcScore`, so changing a band means editing the code.

@@ -178,6 +178,11 @@ export function Income({
       }),
     );
   }
+  // Values taken from the thesis data are read-only here (lib/autoQuality).
+  const autoIn = (q: QualityItem, field: string) =>
+    q.auto?.includes(field)
+      ? { className: "ed ed-auto", readOnly: true, title: "Automático: calculado a partir dos dados da tese" }
+      : { className: "ed" };
   const qualSorted = useMemo(() => [...qual].sort((a, b) => (b.sc || 0) - (a.sc || 0)), [qual]);
   const activeTickers = useMemo(
     () => new Set((pos || []).filter((p) => p.n > 0).map((p) => normTicker(p.t))),
@@ -544,6 +549,9 @@ export function Income({
               title="Quality Score"
               hint={qualLastUpdate ? "Última actualização: " + qualLastUpdate : ""}
             />
+            <div className="kpi-sub" style={{ margin: "-4px 0 10px" }}>
+              Caixas tracejadas: valores automáticos, calculados a partir dos dados da tese (último ano; crescimento do EPS e da receita em média de 5 anos; crescimento do dividendo pelo histórico). As restantes editam-se à mão.
+            </div>
             <div className="card-table sticky-head">
               <table>
                 <thead>
@@ -577,7 +585,7 @@ export function Income({
                       const payoutColor = payoutMetricColor(q.py);
                       const yieldColor = yieldMetricColor(q.dy);
                       return (
-                        <tr key={q.t}>
+                        <tr key={q.t + "|" + q.sc + "|" + (q.auto || []).join()}>
                           <td className="font-semibold">
                             <TickerLink t={q.t} className="font-mono" />
                           </td>
@@ -601,14 +609,12 @@ export function Income({
                           <DgIn q={q} field="g10" updQ={updQ} />
                           <td>
                             <input
-                              className="ed"
+                              {...autoIn(q, "py")}
                               style={{ width: 64, color: payoutColor.color, background: payoutColor.bg }}
                               defaultValue={q.py != null ? (q.py * 100).toFixed(1) : ""}
                               placeholder="—"
                               onBlur={(e) =>
-                                updQ(
-                                  q.t,
-                                  "py",
+                                updQ(q.t, "py",
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
@@ -617,14 +623,12 @@ export function Income({
                           </td>
                           <td>
                             <input
-                              className="ed"
+                              {...autoIn(q, "dy")}
                               style={{ width: 64, color: yieldColor.color, background: yieldColor.bg }}
                               defaultValue={q.dy != null ? (q.dy * 100).toFixed(2) : ""}
                               placeholder="—"
                               onBlur={(e) =>
-                                updQ(
-                                  q.t,
-                                  "dy",
+                                updQ(q.t, "dy",
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
@@ -633,14 +637,12 @@ export function Income({
                           </td>
                           <td>
                             <input
-                              className="ed"
+                              {...autoIn(q, "buyback")}
                               style={{ width: 64, color: "var(--gold)" }}
                               defaultValue={q.buyback != null ? (q.buyback * 100).toFixed(1) : ""}
                               placeholder="—"
                               onBlur={(e) =>
-                                updQ(
-                                  q.t,
-                                  "buyback",
+                                updQ(q.t, "buyback",
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
@@ -649,7 +651,7 @@ export function Income({
                           </td>
                           <td>
                             <input
-                              className="ed"
+                              {...autoIn(q, "eps")}
                               style={{
                                 width: 64,
                                 color:
@@ -664,9 +666,7 @@ export function Income({
                               defaultValue={q.eps != null ? (q.eps * 100).toFixed(1) : ""}
                               placeholder="—"
                               onBlur={(e) =>
-                                updQ(
-                                  q.t,
-                                  "eps",
+                                updQ(q.t, "eps",
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
@@ -675,7 +675,7 @@ export function Income({
                           </td>
                           <td>
                             <input
-                              className="ed"
+                              {...autoIn(q, "debt")}
                               style={{
                                 width: 60,
                                 color:
@@ -697,7 +697,7 @@ export function Income({
                           </td>
                           <td>
                             <input
-                              className="ed"
+                              {...autoIn(q, "roic")}
                               style={{
                                 width: 64,
                                 color:
@@ -714,9 +714,7 @@ export function Income({
                               defaultValue={q.roic != null ? (q.roic * 100).toFixed(1) : ""}
                               placeholder="—"
                               onBlur={(e) =>
-                                updQ(
-                                  q.t,
-                                  "roic",
+                                updQ(q.t, "roic",
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
@@ -725,7 +723,7 @@ export function Income({
                           </td>
                           <td>
                             <input
-                              className="ed"
+                              {...autoIn(q, "fcf")}
                               style={{
                                 width: 64,
                                 color:
@@ -742,9 +740,7 @@ export function Income({
                               defaultValue={q.fcf != null ? (q.fcf * 100).toFixed(1) : ""}
                               placeholder="—"
                               onBlur={(e) =>
-                                updQ(
-                                  q.t,
-                                  "fcf",
+                                updQ(q.t, "fcf",
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
@@ -753,7 +749,7 @@ export function Income({
                           </td>
                           <td>
                             <input
-                              className="ed"
+                              {...autoIn(q, "revgr")}
                               style={{
                                 width: 64,
                                 color:
@@ -770,9 +766,7 @@ export function Income({
                               defaultValue={q.revgr != null ? (q.revgr * 100).toFixed(1) : ""}
                               placeholder="—"
                               onBlur={(e) =>
-                                updQ(
-                                  q.t,
-                                  "revgr",
+                                updQ(q.t, "revgr",
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }
@@ -781,7 +775,7 @@ export function Income({
                           </td>
                           <td>
                             <input
-                              className="ed"
+                              {...autoIn(q, "opmar")}
                               style={{
                                 width: 64,
                                 color:
@@ -798,9 +792,7 @@ export function Income({
                               defaultValue={q.opmar != null ? (q.opmar * 100).toFixed(1) : ""}
                               placeholder="—"
                               onBlur={(e) =>
-                                updQ(
-                                  q.t,
-                                  "opmar",
+                                updQ(q.t, "opmar",
                                   e.target.value === "" ? null : parseFloat(e.target.value) / 100,
                                 )
                               }

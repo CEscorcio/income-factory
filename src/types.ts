@@ -78,6 +78,8 @@ export interface QualityItem {
   opmar?: number | null;
   /** Computed by the app. */
   sc?: number | null;
+  /** Computed: fields taken from the thesis data (lib/autoQuality), not stored. */
+  auto?: string[];
 }
 
 export interface WhtCountry {
