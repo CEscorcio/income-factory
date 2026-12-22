@@ -1793,7 +1793,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                               : "exclusão " +
                                 (tier.excl * 100).toFixed(0) +
                                 "% → " +
-                                (tier.rate * 100).toFixed(1) +
+                                (tier.rate * 100).toFixed(1).replace(".", ",") +
                                 "%"}
                           </div>
                           {active ? (

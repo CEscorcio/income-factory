@@ -45,7 +45,7 @@ export const BarChart = memo(function BarChart({
               "Previsão: estimativa de " +
               CUR_YEAR +
               " × (1 + crescimento do dividendo de " +
-              ((growth - 1) * 100).toFixed(1) +
+              ((growth - 1) * 100).toFixed(1).replace(".", ",") +
               "%, em Config)"
             }
             style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}

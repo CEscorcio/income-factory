@@ -528,7 +528,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
                 >
                   {r.ganhosBrutos != null && r.valorInvestido
                     ? (r.ganhosBrutos > 0 ? "+" : "") +
-                      ((r.ganhosBrutos / r.valorInvestido) * 100).toFixed(2) +
+                      ((r.ganhosBrutos / r.valorInvestido) * 100).toFixed(2).replace(".", ",") +
                       "%"
                     : "—"}
                 </td>

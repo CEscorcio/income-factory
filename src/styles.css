@@ -17,10 +17,10 @@
 /* ── CSS custom properties (theming) ─────────────────── */
 :root{
   /* Theme "Graphite Emerald": near-black greys, one accent (emerald). --gold and
-     --orange are the accent; --blue is a teal for secondary/info values. */
+     --orange are the accent; --blue is a blue for secondary/info values (not a second green). */
   --bg:#0a0a0b;--surface:#141416;--s2:#1c1c1f;--border:#2a2a2e;
-  --muted:#9a9aa3;--green:#10b981;--red:#f43f5e;--gold:#10b981;
-  --blue:#2dd4bf;--orange:#10b981;--mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --muted:#9a9aa3;--green:#10b981;--red:#f43f5e;--gold:var(--accent);
+  --blue:#60a5fa;--orange:var(--accent);--mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
   --text:#f4f4f5;--accent:#10b981;--accent-ink:#04130d;
   --proj:#a78bfa; /* projections (next-year estimate bars), distinct from actuals */
   /* Named aliases for the 4-tier quality-metric scale (red→tier-warn→tier-ok→green)
@@ -34,7 +34,7 @@
   --green-soft:#86efac; /* second-best band, lighter than --green */
   --faint:#4b5563;      /* "no data" text inside a tinted tile */
   /* Categories (net-worth breakdown): distinct hues, never the semantic green/red. */
-  --cat-port:#10b981;--cat-ppr:#fb923c;--cat-aforro:#2dd4bf;--cat-dep:#a78bfa;--cat-juros:#60a5fa;--cat-inv:#f472b6;
+  --cat-port:var(--accent);--cat-ppr:#fb923c;--cat-aforro:#facc15;--cat-dep:#a78bfa;--cat-juros:#60a5fa;--cat-inv:#f472b6;
   /* Type scale. Card title 13px, KPI label 12px, small label 11px (the minimum). */
   --fs-title:13px;--fs-label:12px;--fs-micro:11px;
 }
@@ -66,9 +66,8 @@ a{color:var(--blue);text-decoration:none;}
 /* ── KPI accent bars (pseudo-element, can't do in Tailwind) ── */
 .kpi{position:relative;overflow:hidden;}
 .kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
-.kpi-bl::before{background:var(--blue);}
-.kpi-gr::before{background:var(--green);}
-.kpi-re::before{background:var(--red);}
+/* Every KPI card has the same top line in the accent colour; gain/loss shows in the value. */
+.kpi::before{background:var(--accent);}
 
 /* ── Scrollbar hiding (pseudo-element) ── */
 .tabs{-webkit-overflow-scrolling:touch;scrollbar-width:none;}
@@ -233,7 +232,7 @@ a{color:var(--blue);text-decoration:none;}
   padding:18px 20px;
   position:relative;overflow:hidden;
 }
-.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent);}
 
 /* ── P&L colour helpers ── */
 .pos{color:var(--green);}
@@ -654,7 +653,7 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .fd-rbar{display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;}
 .fd-rleg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted);}
 .fd-rleg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;}
-.fd-r0{background:#10b981;}.fd-r1{background:#2dd4bf;}.fd-r2{background:#f59e0b;}.fd-r3{background:#fb7185;}.fd-r4{background:#e11d48;}
+.fd-r0{background:var(--green);}.fd-r1{background:var(--green-soft);}.fd-r2{background:var(--tier-ok);}.fd-r3{background:var(--tier-warn);}.fd-r4{background:var(--red);}
 .fd-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:900;padding:16px;}
 .fd-modal-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;width:min(820px,100%);max-height:90vh;overflow:auto;}
 .fd-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;}

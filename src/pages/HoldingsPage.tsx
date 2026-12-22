@@ -905,10 +905,10 @@ export function Port({
     <div>
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
         {[
-          { label: "Total P/L", value: plSummary.total, sub: "Since inception", icon: null },
-          { label: "Unrealized P/L", value: plSummary.unrealized, sub: "Open positions", icon: null },
+          { label: "P&L total", value: plSummary.total, sub: "Desde o início", icon: null },
+          { label: "P&L não realizado", value: plSummary.unrealized, sub: "Posições abertas", icon: null },
           {
-            label: "Realized Gains",
+            label: "Ganhos realizados",
             value: plSummary.realized,
             sub: "Vendas (FIFO) + dividendos e juros recebidos",
             icon: null,
@@ -921,13 +921,7 @@ export function Port({
             return (
               <div
                 key={label}
-                style={{
-                  background: "var(--surface)",
-                  border: "1px solid var(--border)",
-                  borderLeft: "3px solid " + col,
-                  borderRadius: 6,
-                  padding: "14px 18px",
-                }}
+                className="kpi kpi-gr"
               >
                 <div
                   style={{
@@ -953,10 +947,7 @@ export function Port({
                 <div className="kpi-val" style={{ color: col }}>
                   {sign +
                     "€" +
-                    Math.abs(value).toLocaleString("en", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    fn(Math.abs(value))}
                 </div>
                 <div className="kpi-sub">{sub}</div>
               </div>
@@ -969,13 +960,7 @@ export function Port({
               return (
                 <div
                   key="positions"
-                  style={{
-                    background: "var(--surface)",
-                    border: "1px solid var(--border)",
-                    borderLeft: "3px solid var(--blue)",
-                    borderRadius: 6,
-                    padding: "14px 18px",
-                  }}
+                  className="kpi kpi-gr"
                 >
                   <div
                     style={{
@@ -1016,7 +1001,7 @@ export function Port({
       </div>
       <div className="flex gap-2 mb-4 border-b border-[var(--border)] pb-3">
         {[
-          ["posicoes", "Active"],
+          ["posicoes", "Activas"],
           ["vendidas", "Vendidas"],
           ["qualidade", "Quality Score"],
         ].map(([id, label]) => (
@@ -1039,13 +1024,7 @@ export function Port({
                 return (
                   <div
                     key={cat}
-                    style={{
-                      background: "var(--surface)",
-                      border: "1px solid var(--border)",
-                      borderLeft: "3px solid " + col,
-                      borderRadius: 6,
-                      padding: "14px 18px",
-                    }}
+                    className="kpi kpi-gr"
                   >
                     <div
                       style={{
@@ -1092,13 +1071,7 @@ export function Port({
                 return (
                   <div
                     key="ter"
-                    style={{
-                      background: "var(--surface)",
-                      border: "1px solid var(--border)",
-                      borderLeft: "3px solid var(--red)",
-                      borderRadius: 6,
-                      padding: "14px 18px",
-                    }}
+                    className="kpi kpi-gr"
                   >
                     <div
                       style={{
@@ -1125,7 +1098,7 @@ export function Port({
                     </div>
                     <div className="kpi-sub">
                       {"TER médio " +
-                        (avgTer * 100).toFixed(3) +
+                        (avgTer * 100).toFixed(3).replace(".", ",") +
                         "%" +
                         "  ·  -€" +
                         fn(totalCost / 12) +
