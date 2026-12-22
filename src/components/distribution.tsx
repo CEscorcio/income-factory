@@ -85,7 +85,7 @@ export function DistPanel({
             fontWeight={700}
             fill={hi ? hi.col : "var(--text)"}
           >
-            {hi ? (hi.pct * 100).toFixed(1) + "%" : "€" + fmtK(total)}
+            {hi ? (hi.pct * 100).toFixed(1).replace(".", ",") + "%" : "€" + fmtK(total)}
           </text>
           <text x={CX} y={CY + 26} textAnchor="middle" fontSize={10} fill="var(--muted)">
             {hi ? "€" + fmtK(hi.val) : slices.length + (slices.length === 1 ? " categoria" : " categorias")}
@@ -146,7 +146,7 @@ export function DistPanel({
                   textAlign: "right",
                 }}
               >
-                {(sl.pct * 100).toFixed(1) + "%"}
+                {(sl.pct * 100).toFixed(1).replace(".", ",") + "%"}
               </span>
               <span
                 style={{
@@ -218,7 +218,7 @@ export function AssetAllocationPie({ pos, qualMap }: { pos: Position[]; qualMap:
     { key: "eur", label: "Acções EUR", val: a.valEUR, col: "var(--green)", ...plSub(a.plEUR) },
     { key: "eq", label: "ETF Equity", val: a.valEq, col: "#6366f1", ...plSub(a.plEq) },
     { key: "bo", label: "ETF Bonds", val: a.valBo, col: "#8b5cf6", ...plSub(a.plBo) },
-    ...(a.valBond > 0 ? [{ key: "bond", label: "Bonds", val: a.valBond, col: "#f59e0b", ...plSub(a.plBond) }] : []),
+    ...(a.valBond > 0 ? [{ key: "bond", label: "Bonds", val: a.valBond, col: "var(--tier-ok)", ...plSub(a.plBond) }] : []),
   ];
   return <DistPanel items={items} totalLabel="Carteira" />;
 }
@@ -279,7 +279,7 @@ export function SectorPie({ pos, qualMap }: { pos: Position[]; qualMap: QualMap;
     const SEC_COL: Record<string, string> = {
       "Consumer Staples": "var(--green)",
       Financials: "#2563eb",
-      "Real Estate": "#f59e0b",
+      "Real Estate": "var(--tier-ok)",
       Healthcare: "#a855f7",
       Energy: "#f97316",
       Industrials: "#06b6d4",
@@ -328,7 +328,7 @@ export function StockEtfPie({ pos, qualMap }: { pos: Position[]; qualMap: QualMa
   const items = [
     { key: "stocks", label: "Acções", val: a.vSt, col: "var(--blue)", ...plSub(a.pSt) },
     { key: "etfs", label: "ETFs", val: a.vEtf, col: "#8b5cf6", ...plSub(a.pEtf) },
-    ...(a.vBond > 0 ? [{ key: "bonds", label: "Bonds", val: a.vBond, col: "#f59e0b", ...plSub(a.pBond) }] : []),
+    ...(a.vBond > 0 ? [{ key: "bonds", label: "Bonds", val: a.vBond, col: "var(--tier-ok)", ...plSub(a.pBond) }] : []),
   ];
   return <DistPanel items={items} totalLabel="Carteira" />;
 }
@@ -398,7 +398,7 @@ export function DividendosEstPorPosicaoPie({
             textAnchor="middle"
             fontSize={hov ? 11 : 14}
             fontWeight={700}
-            fill="#e2e8f0"
+            fill="var(--text)"
           >
             {hov || "Dividendos"}
           </text>
@@ -410,7 +410,7 @@ export function DividendosEstPorPosicaoPie({
             fontWeight={700}
             fill="var(--green)"
           >
-            {hov ? ((slices.find((s) => s.t === hov)?.pct ?? 0) * 100 || 0).toFixed(1) + "%" : "estimado"}
+            {hov ? ((slices.find((s) => s.t === hov)?.pct ?? 0) * 100 || 0).toFixed(1).replace(".", ",") + "%" : "estimado"}
           </text>
         </svg>
         <div className="donut-legend">
@@ -430,7 +430,7 @@ export function DividendosEstPorPosicaoPie({
               <div style={{ width: 8, height: 8, borderRadius: 6, background: sl.col, flexShrink: 0 }} />
               <span style={{ fontSize: 12, color: "var(--muted)", whiteSpace: "nowrap" }}>
                 {sl.t}{" "}
-                <span style={{ color: sl.col, fontWeight: 700 }}>{(sl.pct * 100).toFixed(1) + "%"}</span>
+                <span style={{ color: sl.col, fontWeight: 700 }}>{(sl.pct * 100).toFixed(1).replace(".", ",") + "%"}</span>
               </span>
             </div>
           ))}
@@ -500,7 +500,7 @@ export function BrokerPie({ pos, qualMap }: { pos: Position[]; qualMap: QualMap 
 }
 export const PORT_DIST_VIEWS = [
   { id: "asset", short: "Classe", title: "Asset Allocation" },
-  { id: "stocketf", short: "Acções/ETFs", title: "Acções vs ETFs" },
+  { id: "stocketf", short: "Tipo", title: "Acções vs ETFs" },
   { id: "currency", short: "Moeda", title: "Currency Allocation" },
   { id: "country", short: "País", title: "Exposição por País" },
   { id: "sector", short: "Sector", title: "Concentração por Sector" },
@@ -517,16 +517,16 @@ export function PortDistTabs({ pos, qualMap, cfg }: { pos: Position[]; qualMap: 
       title={v.title}
       onClick={() => setTab(v.id)}
       style={{
-        padding: "8px 4px",
+        flex: "1 1 auto",
+        padding: "7px 3px",
         borderRadius: 8,
         border: "1px solid",
-        fontSize: 12,
+        fontSize: 11.5,
         fontWeight: 600,
         cursor: "pointer",
         textAlign: "center",
-        whiteSpace: "normal",
+        whiteSpace: "nowrap",
         lineHeight: 1.2,
-        overflowWrap: "anywhere",
         background: tab === v.id ? "var(--surface)" : "transparent",
         borderColor: tab === v.id ? "var(--border)" : "transparent",
         color: tab === v.id ? "var(--text)" : "var(--muted)",
@@ -540,10 +540,12 @@ export function PortDistTabs({ pos, qualMap, cfg }: { pos: Position[]; qualMap: 
       <div
         role="tablist"
         style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3,minmax(0,1fr))",
+          // All views on one line; scrolls sideways if the card is too narrow.
+          display: "flex",
           gap: 4,
           padding: 4,
+          overflowX: "auto",
+          scrollbarWidth: "none",
           background: "var(--s2)",
           border: "1px solid var(--border)",
           borderRadius: 10,

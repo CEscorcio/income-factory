@@ -251,11 +251,22 @@ export function getSoldDivByYear(p: Pick<Position, 'divByYear'>, y: number | str
 // record rather than silently reviving a stale p.div value). Previously
 // duplicated 3x across the app with two different, both-subtly-wrong,
 // behaviors for these edge cases — consolidated here.
+/** Sum of a year → amount record (divByYear, interestByYear). */
+export const sumYears = (rec: Record<string, number> | null | undefined): number =>
+  Object.values(rec || {}).reduce((s, v) => s + (v || 0), 0);
 export function getSoldDivTotal(p: Pick<Position, 'divByYear' | 'div'>): number {
-  return p.divByYear && Object.keys(p.divByYear).length > 0
-    ? Object.values(p.divByYear).reduce((s, v) => s + (v || 0), 0)
-    : p.div || 0;
+  return p.divByYear && Object.keys(p.divByYear).length > 0 ? sumYears(p.divByYear) : p.div || 0;
 }
+// Everything a closed position paid while held: dividends plus a bond's interest (coupons).
+export function getSoldIncomeTotal(p: Pick<Position, 'divByYear' | 'div' | 'interestByYear'>): number {
+  return getSoldDivTotal(p) + sumYears(p.interestByYear);
+}
+// Realized P&L of the sells recorded on a position (FIFO, fees included); 0 without transactions.
+// Active positions count here too: partial exits, and positions sold in full in the app (n = 0).
+export const realizedSellsPL = (p: Position): number => (p.transactions?.length ? getSoldSummary(p).pl : 0);
+/** Positions closed in the app: still in `pos`, quantity 0, with at least one sell. */
+export const closedInApp = (pos: Position[] | null | undefined): Position[] =>
+  (pos || []).filter((p) => p.n <= 1e-9 && (p.transactions || []).some((t) => t.type === "sell"));
 export function getSoldSummary(p: Position | null | undefined) {
   if (p?.transactions?.length) {
     const sells = fifoEngine(p.transactions).sells;
@@ -307,7 +318,8 @@ export function enrich<P extends Position>(p: P): P {
 }
 export function fp(v: number | null | undefined): string {
   if (v == null) return "—";
-  return (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%";
+  // Portuguese decimal comma, like the money amounts (fn).
+  return (v >= 0 ? "+" : "") + (v * 100).toFixed(1).replace(".", ",") + "%";
 }
 // Single source of truth for currency symbol — accepts a category string ('USD'/'EUR'/'ETF'),
 // or a boolean isUSD flag. Anything not explicitly USD defaults to €, since EUR and ETF

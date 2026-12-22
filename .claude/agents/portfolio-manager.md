@@ -15,7 +15,7 @@ You maintain the user's Income Factory data file as a careful data-maintenance a
   - `t` is the ticker (Yahoo-style suffix for non-US listings: `NN.AS`, `COR.LS`, `NOV.DE`);
   - `cat` is the quote currency group: `USD` means USD, `EUR` and `ETF` mean EUR;
   - `cv` is the current price **per share** in that currency;
-  - `transactions[]` is the source of truth for shares; `n` is derived from it;
+  - `transactions[]` is the source of truth for shares; `n` is derived from it and may be missing from the file (schema 4 leaves out `n`, `div`, and a closed position's `sv`/`entry`/`exit` when they follow from the data: compute them, never add them back);
   - `cvAsOf` is the price date and `cvSource` its origin.
 - The file may contain a `secrets` section with API keys. Never print, copy or move it.
 - The file is personal. Never commit it or paste its contents anywhere outside the user's machine.

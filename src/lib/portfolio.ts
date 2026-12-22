@@ -214,6 +214,7 @@ export function cleanQuality(q: QualityItem & { yoc?: unknown }): QualityItem {
   const quality = { ...q };
   delete quality.yoc;
   delete quality.sc;
+  delete quality.auto;
   return quality;
 }
 // Build exact ticker keys and only unambiguous normalized aliases.

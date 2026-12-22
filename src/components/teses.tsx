@@ -1,3 +1,4 @@
+import { dividendRows } from '../lib/thesisData';
 import { useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Thesis, ThesisDividendYear, ThesisFinancialRow, ThesisScoreItem, ThesisSwotItem } from '../types';
@@ -50,7 +51,8 @@ export function TesesFinancials({
     color: "var(--muted)",
   };
   return (
-    <div style={{ marginTop: 8 }}>
+    // Many year columns scroll inside the card instead of widening the page.
+    <div style={{ marginTop: 8, overflowX: "auto" }}>
       <div style={{ ...grid, paddingBottom: 6, borderBottom: "1px dashed var(--border)" }}>
         <span style={small}>Métrica</span>
         {cols.map((y, i) => (
@@ -109,7 +111,7 @@ export function TesesScorecard({
           style={{
             fontSize: 12,
             fontWeight: 700,
-            letterSpacing: ".08em",
+            letterSpacing: ".06em",
             textTransform: "uppercase",
             color: "var(--muted)",
           }}
@@ -216,9 +218,9 @@ export function TesesSwot({ swot }: { swot?: Partial<Record<string, (ThesisSwotI
           <div style={{ flex: 1, minWidth: 0 }}>
             <div
               style={{
-                fontSize: 14,
-                fontWeight: 800,
-                letterSpacing: ".04em",
+                fontSize: 13,
+                fontWeight: 700,
+                letterSpacing: ".06em",
                 textTransform: "uppercase",
                 color: q.col,
               }}
@@ -300,12 +302,12 @@ export function TesesList(items: unknown[] | null | undefined, color?: string) {
   );
 }
 // ── Teses: cartão "Dividends" (histórico anual FY: DPS, yield, payout) ──────────────
-// Dados em teses.json -> <TICKER>.dividends = {currency,source,history:[{year,dps,yield,payout}]}  (yield/payout em decimal)
+// Data: <TICKER>.dividends.history gives DPS; yield and payout come from fundamentals.history (the page merges them with dividendRows).
 type DivKey = 'dps' | 'yield' | 'payout';
 export function TesesDividends({
   data,
 }: {
-  data?: { currency?: string; periodLabel?: string; source?: string; history?: ThesisDividendYear[] } | null;
+  data?: { currency?: string; periodLabel?: string; basis?: 'fiscal' | 'payment'; source?: string; history?: ThesisDividendYear[] } | null;
 }) {
   // All three series side by side per year. Each one is scaled to its own maximum,
   // since DPS (currency) and yield/payout (%) have different units.
@@ -329,13 +331,13 @@ export function TesesDividends({
       label: "Dividend yield",
       short: "Yield",
       col: "#60a5fa",
-      fmt: (v) => (v * 100).toFixed(2) + "%",
+      fmt: (v) => (v * 100).toFixed(2).replace(".", ",") + "%",
     },
     payout: {
       label: "Payout ratio",
       short: "Payout",
-      col: "#f59e0b",
-      fmt: (v) => (v * 100).toFixed(2) + "%",
+      col: "var(--tier-ok)",
+      fmt: (v) => (v * 100).toFixed(2).replace(".", ",") + "%",
     },
   };
   const KEYS: DivKey[] = ["dps", "yield", "payout"];
@@ -416,7 +418,13 @@ export function TesesDividends({
     <div className="card mb-4">
       <Shdr
         title="Dividends"
-        hint={per + " · " + (dd.currency || "USD") + (dd.source ? " · " + dd.source : "")}
+        hint={
+          per +
+          " · " +
+          (dd.currency || "USD") +
+          (dd.basis === "fiscal" ? " · por ano fiscal" : dd.basis === "payment" ? " · por ano de pagamento" : "") +
+          (dd.source ? " · " + dd.source : "")
+        }
       />
       <div
         style={{
@@ -570,11 +578,11 @@ export function TesesDividends({
   );
 }
 // Teses for a distributing ETF: amount paid per year, yield and growth versus the previous year.
-// Data: theses.<TICKER>.dividends = {currency, source, history:[{year,dps,yield,partial?}]}.
+// Data: theses.<TICKER>.dividends = {currency, source, history:[{year,dps,partial?}]}; yield from fundamentals.history.dividendYield.
 export function TesesEtf({ t, ticker }: { t: Thesis; ticker: string }) {
   const d: NonNullable<Thesis['dividends']> = t.dividends || {};
   const cur = d.currency === "USD" ? "$" : d.currency === "GBp" ? "p" : "€";
-  const hist = [...(d.history || [])].filter((r): r is ThesisDividendYear & { dps: number } => typeof r.dps === 'number' && Number.isFinite(r.dps)).sort((a, b) => a.year - b.year);
+  const hist = dividendRows(t).filter((r): r is ThesisDividendYear & { dps: number } => typeof r.dps === 'number' && Number.isFinite(r.dps)).sort((a, b) => a.year - b.year);
   const rows = hist
     .map((r, i) => {
       const prev = hist[i - 1];
@@ -589,7 +597,7 @@ export function TesesEtf({ t, ticker }: { t: Thesis; ticker: string }) {
       b = full[full.length - 1];
     return a.dps > 0 ? Math.pow(b.dps / a.dps, 1 / n) - 1 : null;
   };
-  const pct = (v: number | null | undefined) => (v == null ? "—" : (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%");
+  const pct = (v: number | null | undefined) => (v == null ? "—" : (v >= 0 ? "+" : "") + (v * 100).toFixed(1).replace(".", ",") + "%");
   const col = (v: number | null | undefined) => (v == null ? "var(--muted)" : v >= 0 ? "var(--green)" : "var(--red)");
   const th = {
     fontSize: 11,
@@ -655,7 +663,7 @@ export function TesesEtf({ t, ticker }: { t: Thesis; ticker: string }) {
                 {cur + r.dps.toFixed(2)}
               </div>,
               <div key={r.year + "r"} style={{ ...td, textAlign: "right", color: "var(--muted)" }}>
-                {r.yield != null && Number.isFinite(r.yield) ? (r.yield * 100).toFixed(2) + "%" : "—"}
+                {r.yield != null && Number.isFinite(r.yield) ? (r.yield * 100).toFixed(2).replace(".", ",") + "%" : "—"}
               </div>,
               <div key={r.year + "g"} style={{ ...td, textAlign: "right", fontWeight: 700, color: col(r.g) }}>
                 {pct(r.g)}

@@ -1,4 +1,5 @@
-import type { AppData } from '../types';
+import type { AppData, Config, SetState } from '../types';
+import { TaxPaidByYear } from './TaxPage';
 import { useState, useMemo } from 'react';
 import { DonutChart } from '../components/DonutChart';
 import { PortDistTabs } from '../components/distribution';
@@ -17,12 +18,14 @@ export function AnalyticsPage({
   sold,
   cfg,
   wealth,
-}: Pick<AppData, 'pos' | 'qual' | 'income' | 'sold' | 'cfg' | 'wealth'>) {
+  setCfg,
+}: Pick<AppData, 'pos' | 'qual' | 'income' | 'sold' | 'cfg' | 'wealth'> & { setCfg?: SetState<Config> }) {
   const [snowDivGr, setSnowDivGr] = useState(4.0);
   const [snowStkGr, setSnowStkGr] = useState(3.0);
   const [snowInfl, setSnowInfl] = useState(3.0);
-  const [snowGoal, setSnowGoal] = useState(1200);
-  const [snowMonthly, setSnowMonthly] = useState(() => cfg?.monthlyCapital || 1200);
+  // Saved defaults (Config snowGoal/snowMonthly) win over the generic monthly capital.
+  const [snowGoal, setSnowGoal] = useState(() => cfg?.snowGoal || 1200);
+  const [snowMonthly, setSnowMonthly] = useState(() => cfg?.snowMonthly ?? (cfg?.monthlyCapital || 1200));
   const [portMonthlySav, setPortMonthlySav] = useState(500);
   const [portAnnRet, setPortAnnRet] = useState(7.0);
   const [portInfl, setPortInfl] = useState(3.0);
@@ -118,7 +121,7 @@ export function AnalyticsPage({
                             {"€" + fn(r.val)}
                           </td>
                           <td style={{ padding: "8px 10px", textAlign: "right", color: "var(--muted)" }}>
-                            {(r.ter * 100).toFixed(2) + "%"}
+                            {(r.ter * 100).toFixed(2).replace(".", ",") + "%"}
                           </td>
                           <td
                             style={{
@@ -163,7 +166,7 @@ export function AnalyticsPage({
                                     textAlign: "right",
                                   }}
                                 >
-                                  {((r.costAnnual / totalCost) * 100).toFixed(0) + "%"}
+                                  {((r.costAnnual / totalCost) * 100).toFixed(0).replace(".", ",") + "%"}
                                 </span>
                               </div>
                             )}
@@ -176,7 +179,7 @@ export function AnalyticsPage({
                         </td>
                         <td style={{ padding: "8px 10px", textAlign: "right" }}>{"€" + fn(totalVal)}</td>
                         <td style={{ padding: "8px 10px", textAlign: "right", color: "var(--muted)" }}>
-                          {(avgTer * 100).toFixed(3) + "%"}
+                          {(avgTer * 100).toFixed(3).replace(".", ",") + "%"}
                         </td>
                         <td style={{ padding: "8px 10px", textAlign: "right", color: "var(--red)" }}>
                           {" -€" + fn(totalCost)}
@@ -321,7 +324,7 @@ export function AnalyticsPage({
                     flex: 1,
                     fontWeight: 700,
                     textTransform: "uppercase",
-                    letterSpacing: ".04em",
+                    letterSpacing: ".06em",
                   }}
                 >
                   Total / mês
@@ -339,7 +342,7 @@ export function AnalyticsPage({
           className="card"
           style={{ gridColumn: "span 4", gridRow: "span 2", display: "flex", flexDirection: "column" }}
         >
-          <Shdr title="Portfolio Distribution" />
+          <Shdr title="Distribuição da carteira" />
           <PortDistTabs pos={pos} qualMap={qualMap} cfg={cfg} />
         </div>
         <div className="card donut-card" style={{ gridColumn: "span 8" }}>
@@ -386,7 +389,7 @@ export function AnalyticsPage({
                 <div style={{ width: 10, height: 10, borderRadius: 6, background: sl.col, flexShrink: 0 }} />
                 <span style={{ fontSize: 13, color: "var(--muted)", whiteSpace: "nowrap" }}>
                   {sl.t}{" "}
-                  <span style={{ color: sl.col, fontWeight: 700 }}>{(sl.pct * 100).toFixed(1) + "%"}</span>
+                  <span style={{ color: sl.col, fontWeight: 700 }}>{(sl.pct * 100).toFixed(1).replace(".", ",") + "%"}</span>
                 </span>
               </div>
             );
@@ -418,9 +421,9 @@ export function AnalyticsPage({
                         fontSize={hovSlice ? 22 : 28}
                         fontFamily="var(--sans)"
                         fontWeight={800}
-                        fill={hovSlice ? hovSlice.col : "#e2e8f0"}
+                        fill={hovSlice ? hovSlice.col : "var(--text)"}
                       >
-                        {hovSlice ? (hovSlice.pct * 100).toFixed(1) + "%" : stocks.length}
+                        {hovSlice ? (hovSlice.pct * 100).toFixed(1).replace(".", ",") + "%" : stocks.length}
                       </text>
                       <text x={CX} y={CY + 18} textAnchor="middle" fontSize={10} fill="var(--muted)">
                         {hovSlice ? hovSlice.t : "acções"}
@@ -450,7 +453,9 @@ export function AnalyticsPage({
       {
         /* ── Dividend Snowball Projection ── */
         (() => {
-          const CFG_MONTHLY = cfg?.monthlyCapital || 1200;
+          const CFG_MONTHLY = cfg?.snowMonthly ?? (cfg?.monthlyCapital || 1200);
+          const savedGoal = cfg?.snowGoal || 1200;
+          const isSaved = snowGoal === savedGoal && snowMonthly === CFG_MONTHLY;
           const ANNUAL_INJECTION = snowMonthly * 12; // simulated via the slider; starts at cfg.monthlyCapital
           const YIELD = cfg?.targetYield || 0.045; // yield on new capital at purchase
           const GOAL_ANN = snowGoal;
@@ -524,12 +529,23 @@ export function AnalyticsPage({
                   marginBottom: 14,
                 }}
               >
-                <Shdr title="Dividend Snowball Projection" />
-                {crossYear && (
-                  <span style={{ fontSize: 12, color: "var(--green)", fontWeight: 700 }}>
-                    {"meta em " + crossYear + " anos (" + (new Date().getFullYear() + crossYear) + ")"}
-                  </span>
-                )}
+                <Shdr title="Projecção dos dividendos (bola de neve)" />
+                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  {crossYear && (
+                    <span style={{ fontSize: 12, color: "var(--green)", fontWeight: 700 }}>
+                      {"meta em " + crossYear + " anos (" + (new Date().getFullYear() + crossYear) + ")"}
+                    </span>
+                  )}
+                  {setCfg && !isSaved && (
+                    <button
+                      className="btn-secondary"
+                      title="Guarda a meta anual e o aporte mensal como valores iniciais desta projecção"
+                      onClick={() => setCfg((c) => ({ ...c, snowGoal, snowMonthly }))}
+                    >
+                      Guardar como predefinição
+                    </button>
+                  )}
+                </div>
               </div>
               <div
                 className="grid grid-cols-1 gap-3 sm:grid-cols-3"
@@ -542,7 +558,7 @@ export function AnalyticsPage({
                 }}
               >
                 <Slider
-                  label="Div Growth"
+                  label="Crescimento do dividendo"
                   value={snowDivGr}
                   set={setSnowDivGr}
                   min={0}
@@ -551,7 +567,7 @@ export function AnalyticsPage({
                   color="var(--gold)"
                 />
                 <Slider
-                  label="Stock Growth"
+                  label="Valorização das acções"
                   value={snowStkGr}
                   set={setSnowStkGr}
                   min={0}
@@ -653,7 +669,7 @@ export function AnalyticsPage({
                   </span>
                   {snowMonthly !== CFG_MONTHLY && (
                     <button
-                      title={"Repor o valor da Config (€" + CFG_MONTHLY + "/mês)"}
+                      title={"Repor o valor guardado (€" + CFG_MONTHLY + "/mês)"}
                       onClick={() => setSnowMonthly(CFG_MONTHLY)}
                       style={{
                         background: "none",
@@ -699,15 +715,15 @@ export function AnalyticsPage({
                 </span>
                 <span>
                   {"Div growth: "}
-                  <span className="font-semibold text-[var(--gold)]">{(dg * 100).toFixed(1) + "%"}</span>
+                  <span className="font-semibold text-[var(--gold)]">{(dg * 100).toFixed(1).replace(".", ",") + "%"}</span>
                 </span>
                 <span>
                   {"Stock growth: "}
-                  <span style={{ fontWeight: 600, color: "var(--blue)" }}>{(sg * 100).toFixed(1) + "%"}</span>
+                  <span style={{ fontWeight: 600, color: "var(--blue)" }}>{(sg * 100).toFixed(1).replace(".", ",") + "%"}</span>
                 </span>
                 <span>
                   {"Inflação: "}
-                  <span className="font-semibold text-[var(--red)]">{(ig * 100).toFixed(1) + "%"}</span>
+                  <span className="font-semibold text-[var(--red)]">{(ig * 100).toFixed(1).replace(".", ",") + "%"}</span>
                 </span>
               </div>
               <div className="sim-split mb-4">
@@ -818,13 +834,13 @@ export function AnalyticsPage({
                     />
                     <path
                       d={nomLine + ` L${xp(HORIZON).toFixed(1)},${H} L${xp(0).toFixed(1)},${H}Z`}
-                      fill="#f59e0b"
+                      fill="var(--tier-ok)"
                       opacity={0.07}
                     />
                     <path
                       d={nomLine}
                       fill="none"
-                      stroke="#f59e0b"
+                      stroke="var(--tier-ok)"
                       strokeWidth={2.5}
                       strokeLinejoin="round"
                       strokeLinecap="round"
@@ -865,7 +881,7 @@ export function AnalyticsPage({
                       hoje
                     </text>
                     <g>
-                      <line x1={PL} y1={H + 32} x2={PL + 16} y2={H + 32} stroke="#f59e0b" strokeWidth={2} />
+                      <line x1={PL} y1={H + 32} x2={PL + 16} y2={H + 32} stroke="var(--tier-ok)" strokeWidth={2} />
                       <text x={PL + 20} y={H + 36} fontSize={9} fill="var(--muted)">
                         nominal
                       </text>
@@ -938,7 +954,7 @@ export function AnalyticsPage({
             .join(" ");
           const crossYear = pts.find((p) => p.y > 0 && p.nom >= GOAL)?.y;
           const pct = Math.min(currentVal / GOAL, 1);
-          const pctLabel = (pct * 100).toFixed(1) + "%";
+          const pctLabel = (pct * 100).toFixed(1).replace(".", ",") + "%";
           return (
             <div className="card mt-4">
               <div
@@ -949,7 +965,7 @@ export function AnalyticsPage({
                   marginBottom: 14,
                 }}
               >
-                <Shdr title="Portfolio Value Goal" />
+                <Shdr title="Objectivo de valor da carteira" />
                 {crossYear ? (
                   <span style={{ fontSize: 12, color: "var(--green)", fontWeight: 700 }}>
                     {"meta em " + crossYear + " anos (" + (new Date().getFullYear() + crossYear) + ")"}
@@ -1131,7 +1147,7 @@ export function AnalyticsPage({
                             marginTop: 1,
                           }}
                         >
-                          {isGoal ? "✅ meta" : ((nom / GOAL) * 100).toFixed(0) + "%"}
+                          {isGoal ? "✅ meta" : ((nom / GOAL) * 100).toFixed(0).replace(".", ",") + "%"}
                         </div>
                       </div>
                     );
@@ -1293,6 +1309,9 @@ export function AnalyticsPage({
           );
         })()
       }
+      <div className="mt-4">
+        <TaxPaidByYear pos={pos} sold={sold} income={income} wealth={wealth} cfg={cfg} />
+      </div>
     </div>
   );
 }

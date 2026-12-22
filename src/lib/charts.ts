@@ -68,11 +68,11 @@ export function sy(cat: string): string {
   return cat === "USD" ? "$" : "€";
 }
 export function gc(v: number | null | undefined, thr: number[]): { bg: string; fg: string } {
-  if (v == null) return { bg: "#1c1c1f", fg: "#4b5563" };
+  if (v == null) return { bg: "var(--s2)", fg: "var(--faint)" };
   const [t1, t2, t3, t4] = thr;
-  if (v < t1) return { bg: "#3b0a0a", fg: "var(--red)" };
-  if (v < t2) return { bg: "#431407", fg: "var(--tier-warn)" };
-  if (v < t3) return { bg: "#422006", fg: "var(--tier-ok)" };
-  if (v < t4) return { bg: "#14532d", fg: "var(--green)" };
-  return { bg: "#052e16", fg: "var(--green)" };
+  if (v < t1) return { bg: "var(--bg-red)", fg: "var(--red)" };
+  if (v < t2) return { bg: "var(--bg-warn)", fg: "var(--tier-warn)" };
+  if (v < t3) return { bg: "var(--bg-ok)", fg: "var(--tier-ok)" };
+  if (v < t4) return { bg: "var(--bg-green)", fg: "var(--green)" };
+  return { bg: "var(--bg-green)", fg: "var(--green)" };
 }

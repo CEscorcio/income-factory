@@ -1,4 +1,5 @@
-import { useState, memo, createContext, useContext, createElement } from 'react';
+import { useState, useRef, useEffect, memo, createContext, useContext, createElement } from 'react';
+import { createPortal } from 'react-dom';
 import type { CSSProperties, KeyboardEvent, ReactNode, SyntheticEvent } from 'react';
 
 // Context providing the "open stock page" function to any ticker
@@ -48,7 +49,7 @@ export function SectionHead(label: ReactNode) {
       style={{
         fontSize: 11,
         fontWeight: 700,
-        letterSpacing: ".08em",
+        letterSpacing: ".06em",
         textTransform: "uppercase",
         color: "var(--muted)",
         borderBottom: "1px solid var(--border)",
@@ -65,11 +66,11 @@ export function SectionHead(label: ReactNode) {
 // — was hand-styled ~24 times with slightly different fontSize/letterSpacing/
 // marginBottom depending on who wrote that bit of code. tag defaults to 'div'
 // since most callers were block-level; pass tag:'span' for inline contexts.
+// Size and letter-spacing are fixed (.micro-label in styles.css) so every small
+// label looks the same.
 export interface MicroLabelOpts {
   tag?: string;
-  size?: number;
   weight?: number;
-  spacing?: string;
   mb?: number;
 }
 export function MicroLabel(text: ReactNode, opts?: MicroLabelOpts) {
@@ -77,12 +78,9 @@ export function MicroLabel(text: ReactNode, opts?: MicroLabelOpts) {
   return createElement(
     o.tag || "div",
     {
+      className: "micro-label",
       style: {
-        fontSize: o.size || 10,
-        fontWeight: o.weight != null ? o.weight : 700,
-        letterSpacing: o.spacing || ".06em",
-        textTransform: "uppercase",
-        color: "var(--muted)",
+        ...(o.weight != null ? { fontWeight: o.weight } : {}),
         marginBottom: o.mb != null ? o.mb : 0,
       },
     },
@@ -111,16 +109,43 @@ export function errorText(error: unknown): string {
   return String((error && (error as { message?: string }).message) || error || "Erro desconhecido");
 }
 /* ── Reusable info tooltip: hover/tap a small (i) icon to reveal text ── */
+// The popup is drawn in a portal with fixed position, so a table's nowrap cells or a scrolling
+// container cannot squeeze or clip it; it stays inside the window.
+const TIP_W = 260;
 export const InfoTooltip = memo(function InfoTooltip({ text, side = "right" }: { text: ReactNode; side?: 'left' | 'right' }) {
-  const [show, setShow] = useState(false);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const ref = useRef<HTMLSpanElement>(null);
+  const open = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    const vw = window.innerWidth;
+    const w = Math.min(TIP_W, vw - 16);
+    let left = side === "right" ? r.right + 6 : r.left - 6 - w;
+    if (left + w > vw - 8) left = vw - 8 - w;
+    if (left < 8) left = 8;
+    setPos({ left, top: r.top + r.height / 2 });
+  };
+  // A fixed popup would stay behind when the page scrolls (or the window resizes): close it.
+  useEffect(() => {
+    if (!pos) return;
+    const close = () => setPos(null);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [pos]);
   return (
     <span
+      ref={ref}
       style={{ position: "relative", display: "inline-flex", alignItems: "center", cursor: "help" }}
-      onMouseEnter={() => setShow(true)}
-      onMouseLeave={() => setShow(false)}
+      onMouseEnter={open}
+      onMouseLeave={() => setPos(null)}
       onClick={(e) => {
         e.stopPropagation();
-        setShow((s) => !s);
+        if (pos) setPos(null);
+        else open();
       }}
     >
       <span
@@ -140,55 +165,64 @@ export const InfoTooltip = memo(function InfoTooltip({ text, side = "right" }: {
       >
         i
       </span>
-      {show && (
-        <div
-          style={{
-            position: "absolute",
-            [side === "right" ? "left" : "right"]: "18px",
-            top: "50%",
-            transform: "translateY(-50%)",
-            background: "#1c1c1f",
-            border: "1px solid var(--border)",
-            borderRadius: 6,
-            padding: "8px 10px",
-            fontSize: 12,
-            color: "var(--text)",
-            lineHeight: 1.4,
-            width: 180,
-            zIndex: 50,
-            boxShadow: "0 8px 24px rgba(0,0,0,.5)",
-            textAlign: "left",
-            fontWeight: 400,
-            letterSpacing: "normal",
-            textTransform: "none",
-          }}
-        >
-          {text}
-        </div>
-      )}
+      {pos &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{
+              position: "fixed",
+              left: pos.left,
+              top: pos.top,
+              transform: "translateY(-50%)",
+              width: Math.min(TIP_W, window.innerWidth - 16),
+              background: "var(--s2)",
+              border: "1px solid var(--border)",
+              borderRadius: 6,
+              padding: "8px 10px",
+              fontSize: 12,
+              color: "var(--text)",
+              lineHeight: 1.45,
+              zIndex: 1000,
+              boxShadow: "0 8px 24px rgba(0,0,0,.5)",
+              textAlign: "left",
+              fontWeight: 400,
+              letterSpacing: "normal",
+              textTransform: "none",
+              whiteSpace: "normal",
+              overflowWrap: "break-word",
+              pointerEvents: "none",
+            }}
+          >
+            {text}
+          </div>,
+          document.body,
+        )}
     </span>
   );
 });
 export const Kpi = memo(function Kpi({ label, value, accent, sub }: { label: ReactNode; value: string; accent?: string; sub?: ReactNode }) {
-  const vc =
-    "font-mono text-[22px] font-medium tracking-tight text-slate-200" +
-    (value[0] === "+" ? " pos" : value[0] === "-" ? " neg" : accent === "go" ? " go" : "");
+  const vc = "kpi-val" + (value[0] === "+" ? " pos" : value[0] === "-" ? " neg" : accent === "go" ? " go" : "");
+  // "$1 · €2" shows as two amounts that wrap instead of overflowing the card.
   return (
     <div className={"kpi kpi-" + accent}>
-      <div className="text-[10px] font-bold tracking-[.06em] uppercase text-slate-500 mb-2">{label}</div>
-      <div className={vc}>{value}</div>
-      {sub && <div className="font-mono text-[10px] text-slate-500 mt-1">{sub}</div>}
+      <div className="kpi-label">{label}</div>
+      <div className={vc}>
+        {value.split(" · ").map((part, i) => (
+          <span key={i}>{part}</span>
+        ))}
+      </div>
+      {sub && <div className="kpi-sub">{sub}</div>}
     </div>
   );
 });
 export const Shdr = memo(function Shdr({ title, hint, noRule }: { title: ReactNode; hint?: ReactNode; noRule?: boolean }) {
   return (
     <div className="flex items-center gap-2.5 mb-3.5">
-      <h3 className="shdr-title font-bold text-[13px] tracking-[.06em] uppercase whitespace-nowrap text-slate-200">
+      <h3 className="shdr-title whitespace-nowrap">
         {title}
       </h3>
       {!noRule && <div className="flex-1 h-px bg-[var(--border)]" />}
-      {hint && <span className="font-mono text-[10px] text-slate-500">{hint}</span>}
+      {hint && <span className="shdr-hint">{hint}</span>}
     </div>
   );
 });

@@ -1,19 +1,92 @@
-import type { Position, QualityItem, Thesis, ThesisMeta, Theses } from '../types';
+import type { Position, QualityItem, SetState, Thesis, ThesisMeta, Theses } from '../types';
 import { useState, useEffect, useMemo } from 'react';
 import { StockDividendQuality, StockFactors, StockFundamentals, StockSignals } from './StockPage';
+import { dividendRows, scorecardTotalText } from '../lib/thesisData';
 import { TesesDividends, TesesEtf, TesesFinancials, TesesList, TesesScorecard, TesesSwot, scoreTone, thesisPoints } from '../components/teses';
 import { Shdr } from '../components/ui';
 import { buildQualMap, getQual } from '../lib/portfolio';
 import { isStock } from '../lib/assets';
+import { SafetyChecks } from '../components/SafetyChecks';
+import { Fundamentals } from '../components/Fundamentals';
+import { ScoreBreakdown } from '../components/ScoreBreakdown';
 
+// Free-text notes per ticker (what to monitor, reminders), edited here and kept in `theses.<t>.notes`.
+function TesesNotes({ ticker, notes, setTeses }: { ticker: string; notes?: string; setTeses?: SetState<Theses | null> }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(notes || "");
+  useEffect(() => {
+    setEditing(false);
+    setDraft(notes || "");
+  }, [ticker, notes]);
+  const save = () => {
+    if (!setTeses) return;
+    const text = draft.replace(/\s+$/, "");
+    setTeses((prev) => {
+      const all: Theses = { ...(prev || {}) };
+      const th: Thesis = { ...(all[ticker] || {}) };
+      if (text) th.notes = text;
+      else delete th.notes;
+      if (Object.keys(th).length) all[ticker] = th;
+      else delete all[ticker];
+      return all;
+    });
+    setEditing(false);
+  };
+  return (
+    <div className="card mb-4">
+      <Shdr
+        title="Notas"
+        hint={
+          !editing && setTeses ? (
+            <button className="btn-quaternary" onClick={() => setEditing(true)}>
+              {notes ? "Editar" : "+ Adicionar notas"}
+            </button>
+          ) : null
+        }
+      />
+      {editing ? (
+        <div style={{ marginTop: 8 }}>
+          <textarea
+            className="ed tese-notes-ed"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={Math.max(6, draft.split("\n").length + 1)}
+            placeholder="O que acompanhar nesta acção, lembretes…"
+            autoFocus
+          />
+          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+            <button className="btn-primary" onClick={save}>
+              Guardar
+            </button>
+            <button
+              className="btn-secondary"
+              onClick={() => {
+                setDraft(notes || "");
+                setEditing(false);
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      ) : notes ? (
+        <div className="tese-notes">{notes}</div>
+      ) : (
+        <p style={{ fontSize: 14, color: "var(--muted)", marginTop: 8 }}>Sem notas.</p>
+      )}
+    </div>
+  );
+}
 export function TesesPage({
   pos,
   teses,
   qual,
+  setTeses,
 }: {
   pos: Position[];
   teses: Theses | null;
   qual: QualityItem[];
+  setTeses?: SetState<Theses | null>;
 }) {
   const allTickers = useMemo(() => {
     // Stocks always; ETFs only when they have a thesis (their distributions by year).
@@ -31,7 +104,8 @@ export function TesesPage({
   const m: ThesisMeta = t.meta || {};
   const qualMapT = useMemo(() => buildQualMap(qual || []), [qual]);
   const factorsQ = getQual(qualMapT, ticker);
-  const isEtfT = (pos || []).find((x) => x.t === ticker)?.cat === "ETF";
+  const posT = (pos || []).find((x) => x.t === ticker);
+  const isEtfT = posT?.cat === "ETF";
   const curSymT =
     (typeof m.currency === "string" && m.currency) ||
     ((pos || []).find((x) => x.t === ticker)?.cat === "USD" ? "$" : "€"); // moeda: meta.currency (ex.: '£') ou a da posição
@@ -82,6 +156,7 @@ export function TesesPage({
       <div style={{ padding: "0 0 40px" }}>
         {topBar}
         <TesesEtf t={t} ticker={ticker} />
+        <TesesNotes ticker={ticker} notes={typeof t.notes === "string" ? t.notes : undefined} setTeses={setTeses} />
       </div>
     );
   return (
@@ -134,9 +209,9 @@ export function TesesPage({
                 >
                   <div
                     style={{
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight: 700,
-                      letterSpacing: ".08em",
+                      letterSpacing: ".06em",
                       textTransform: "uppercase",
                       color: "var(--muted)",
                     }}
@@ -173,7 +248,7 @@ export function TesesPage({
                           fontSize: 11,
                           color: "var(--muted)",
                           textTransform: "uppercase",
-                          letterSpacing: ".05em",
+                          letterSpacing: ".06em",
                         }}
                       >
                         {label}
@@ -211,6 +286,14 @@ export function TesesPage({
               )}
             </div>
           </div>
+          {/* Decision data: the same cards as the stock page (checks, score, fundamentals). */}
+          {posT && isStock(posT) && (
+            <>
+              <SafetyChecks p={posT} q={factorsQ || {}} thesis={(teses || {})[ticker]} />
+              {factorsQ && <ScoreBreakdown q={factorsQ} />}
+              <Fundamentals p={posT} thesis={(teses || {})[ticker]} ticker={ticker} setTeses={setTeses} />
+            </>
+          )}
           {ticker && (
             <div
               className={
@@ -232,7 +315,7 @@ export function TesesPage({
                 </div>
                 {(t.financials || []).length > 0 && (
                   <div className="card" style={{ flex: 1 }}>
-                    <Shdr title="Financial Quality" />
+                    <Shdr title="Qualidade financeira" />
                     <TesesFinancials years={t.financialsYears} rows={t.financials} />
                   </div>
                 )}
@@ -245,13 +328,13 @@ export function TesesPage({
                       <StockFundamentals q={factorsQ || {}} />
                     </div>
                   )}
-                  <TesesScorecard items={t.scorecard} total={t.scorecardTotal} />
+                  <TesesScorecard items={t.scorecard} total={t.scorecardTotal ?? scorecardTotalText(t.scorecard)} />
                 </div>
               )}
             </div>
           )}
           <TesesSwot swot={t.swot} />
-          {t.dividends && <TesesDividends key={ticker} data={t.dividends} />}
+          {t.dividends && <TesesDividends key={ticker} data={{ ...t.dividends, history: dividendRows(t) }} />}
           <div className="card mb-4">
             <Shdr title="1. A Tese em Poucas Palavras" />
             <div style={{ marginTop: 8 }}>
@@ -279,6 +362,7 @@ export function TesesPage({
               <div style={{ marginTop: 8 }}>{TesesList(t.bearCase, "var(--red)")}</div>
             </div>
           </div>
+          <TesesNotes ticker={ticker} notes={typeof t.notes === "string" ? t.notes : undefined} setTeses={setTeses} />
         </div>
       )}
     </div>

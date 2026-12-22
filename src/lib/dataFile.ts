@@ -1,10 +1,12 @@
 import { validateImportedAnalysis } from './analysis';
+import { moveBondInterest } from './assets';
 import { DCFG } from './constants';
 import { fifoEngine } from './fifo';
 import { cleanQuality, incomeByYear, normalizeIncomeKeys } from './portfolio';
 import { PRICE_PROVIDERS } from './prices';
 import { downloadBlob } from './utils';
 import { requireJsonRecord, validateImportedConfig, validateImportedIncome, validateImportedPositions, validateImportedQuality, validateImportedTheses, validateImportedWealth, validateValuationHistory } from './validation';
+import { scorecardTotalText } from './thesisData';
 import { isInvestmentKey } from './wealth';
 import type { AnalysisMap, Config, IncomeMap, Position, QualityItem, Theses, ValuationSnapshot, Wealth } from '../types';
 
@@ -44,10 +46,88 @@ export type DataFileRead =
 // If the shape of an existing section changes, bump DATA_SCHEMA_VERSION and add
 // a step to DATA_MIGRATIONS that converts the previous version, so old files keep importing.
 export const DATA_FILE_APP = "income-factory";
-export const DATA_SCHEMA_VERSION = 2;
+export const DATA_SCHEMA_VERSION = 4;
 export const DATA_MIGRATIONS: Record<number, (file: any) => any> = {
-  // 2: { ... } → 3: { ... }   e.g. 2:file=>({...file,schemaVersion:3,newSection:[]})
+  // 4: fetched data moves out of config into its own `cache` section. The other schema-4
+  // changes (values the app can compute are left out) need no step: the reader fills them in
+  // whenever they are missing, and theses are normalised on every import (normalizeThesis).
+  3: (file) => {
+    const config = file.config && typeof file.config === "object" ? { ...file.config } : file.config;
+    const cache: Record<string, unknown> = {};
+    if (config) for (const k of CACHE_KEYS) if (k in config) { cache[k] = config[k]; delete config[k]; }
+    return { ...file, schemaVersion: 4, config, ...(Object.keys(cache).length ? { cache } : {}) };
+  },
+  // 3: a bond's interest moves from divByYear/div to interestByYear, so it no longer counts as dividends.
+  2: (file) => ({
+    ...file,
+    schemaVersion: 3,
+    portfolio:
+      file.portfolio && Array.isArray(file.portfolio.positions)
+        ? { ...file.portfolio, positions: file.portfolio.positions.map(moveBondInterest) }
+        : file.portfolio,
+  }),
 };
+// Config keys holding data fetched from price/FX APIs; the file keeps them in `cache`.
+export const CACHE_KEYS = ["fxHistory", "dividendEvents", "benchmarkCache", "benchmarkCheckedAt", "refPrices", "quotesImportedAt", "quotesSource"] as const;
+
+// ── Values the app can compute are not written to the file ─────────────────
+// Each one is left out only when the computed value is exactly the stored one, and the
+// reader computes it again, so a round trip is lossless.
+const r8 = (x: number) => Math.round(x * 1e8) / 1e8;
+const r2 = (x: number) => Math.round(x * 100) / 100;
+function derivedPosition(p: Position, sold: boolean): Partial<Position> {
+  const tx = p.transactions || [];
+  const out: Partial<Position> = {};
+  if (p.divByYear) out.div = r2(Object.values(p.divByYear).reduce((a, v) => a + (Number(v) || 0), 0));
+  if (!tx.length) return out;
+  const buys = tx.filter((t) => t.type === "buy");
+  const sells = tx.filter((t) => t.type === "sell");
+  if (sold) {
+    out.n = r8(buys.reduce((a, t) => a + t.n, 0));
+    if (buys.length) out.entry = buys[0].date;
+    if (sells.length) {
+      out.exit = sells[sells.length - 1].date;
+      out.sv = sells[sells.length - 1].price;
+    }
+  } else out.n = r8(buys.reduce((a, t) => a + t.n, 0) - sells.reduce((a, t) => a + t.n, 0));
+  return out;
+}
+export function compactPosition(p: Position): Position {
+  const d = derivedPosition(p, p.status === "sold");
+  const out: Record<string, unknown> = { ...p };
+  for (const [k, v] of Object.entries(d)) if (out[k] === v) delete out[k];
+  return out as unknown as Position;
+}
+export function expandPosition(p: Position): Position {
+  const d = derivedPosition(p, p.status === "sold");
+  const out: Record<string, unknown> = { ...p };
+  for (const [k, v] of Object.entries(d)) if (out[k] == null) out[k] = v;
+  return out as unknown as Position;
+}
+function compactConfig(cfg: Config, positions: Position[]): { config: Record<string, unknown>; cache: Record<string, unknown> } {
+  const config: Record<string, unknown> = { ...cfg };
+  delete config.portfolioOwner;
+  const cache: Record<string, unknown> = {};
+  for (const k of CACHE_KEYS) if (config[k] !== undefined) { cache[k] = config[k]; delete config[k]; }
+  // A country stored on the position is not repeated in posCountry.
+  const own = new Map(positions.filter((p) => p.country).map((p) => [p.t, p.country]));
+  if (cfg.posCountry) config.posCountry = Object.fromEntries(Object.entries(cfg.posCountry || {}).filter(([t, c]) => own.get(t) !== c));
+  return { config, cache };
+}
+function compactTheses(teses: Theses | null): Theses | null {
+  if (!teses) return null;
+  return Object.fromEntries(
+    Object.entries(teses).map(([t, th]) => {
+      if (th.scorecardTotal == null) return [t, th];
+      const sum = scorecardTotalText(th.scorecard);
+      const same = sum != null && String(th.scorecardTotal).replace(/\s+/g, "") === sum.replace(/\s+/g, "");
+      if (!same) return [t, th];
+      const { scorecardTotal: _s, ...rest } = th;
+      return [t, rest];
+    }),
+  );
+}
+
 export function emptyDataset(): Dataset {
   return {
     positions: [],
@@ -93,18 +173,23 @@ export function buildDataFile({
   priceKeys?: Record<string, string> | null;
 }) {
   const keys = Object.fromEntries(Object.entries(priceKeys || {}).filter(([, v]) => v));
+  const positions = joinPortfolio(pos, sold);
+  const { config, cache } = compactConfig(cfg || DCFG, positions);
   return {
     app: DATA_FILE_APP,
     schemaVersion: DATA_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
-    portfolio: { positions: joinPortfolio(pos, sold) },
+    portfolio: { positions: positions.map(compactPosition) },
+    // Hand-typed values stay even where the thesis data replaces them: they are the fallback.
     quality: (qual || []).map(cleanQuality),
-    config: cfg || DCFG,
+    config,
     wealth: wealth || null,
-    theses: teses || null,
+    theses: compactTheses(teses),
     // Saved forecasts per ticker from the Análise page (optional section).
     analysis: analysis || null,
     history: { valuations: valuations || [] },
+    // Data fetched from price/FX APIs (exchange rates, dividend events, benchmark, reference prices).
+    cache,
     // Only when "Incluir as chaves no ficheiro" is ticked in Config → Cotações online.
     ...(Object.keys(keys).length ? { secrets: { priceKeys: keys } } : {}),
   };
@@ -124,14 +209,21 @@ export function readPriceKeysSection(secrets: unknown): Record<string, string> |
 }
 export function readDataFileV2(file: any): PartialDataset {
   const portfolio = requireJsonRecord(file.portfolio || { positions: [] }, "portfolio");
-  const { positions, sold } = splitPortfolio(
-    validateImportedPositions(portfolio.positions || [], "portfolio.positions"),
-  );
+  const all: Position[] = Array.isArray(portfolio.positions)
+    ? portfolio.positions.map((p: Position) => (p && typeof p === "object" ? expandPosition(p) : p))
+    : [];
+  const { positions, sold } = splitPortfolio(validateImportedPositions(all, "portfolio.positions"));
+  // Countries live on the positions; posCountry only holds the others.
+  const rawCfg = file.config ? { ...file.config, ...(file.cache || {}) } : null;
+  if (rawCfg) {
+    const fromPos = Object.fromEntries(all.filter((p) => p && p.t && p.country).map((p) => [p.t, p.country]));
+    if (rawCfg.posCountry && typeof rawCfg.posCountry === "object") rawCfg.posCountry = { ...fromPos, ...rawCfg.posCountry };
+  }
   return {
     positions,
     sold,
     quality: validateImportedQuality(file.quality || []),
-    config: file.config ? validateImportedConfig(file.config) : { ...DCFG },
+    config: rawCfg ? validateImportedConfig(rawCfg) : { ...DCFG },
     wealth: file.wealth == null ? null : validateImportedWealth(file.wealth),
     theses: file.theses == null ? null : validateImportedTheses(file.theses),
     analysis: file.analysis == null ? null : validateImportedAnalysis(file.analysis),
@@ -174,6 +266,10 @@ export function readLegacyPortfolio(data: any): { positions: Position[] | undefi
       ...(p.kind ? { kind: p.kind } : {}),
       ...(p.maturity ? { maturity: p.maturity } : {}),
       ...(p.ytm != null ? { ytm: p.ytm } : {}),
+      ...(p.coupon != null ? { coupon: p.coupon } : {}),
+      ...(p.couponFreq != null ? { couponFreq: p.couponFreq } : {}),
+      ...(p.couponDate ? { couponDate: p.couponDate } : {}),
+      ...(p.interestByYear ? { interestByYear: p.interestByYear } : {}),
       sec: p.sec || "",
       name: p.name || p.t,
       country: p.country || "",
@@ -299,8 +395,27 @@ export function normalizeConfig(config: Partial<Config> | null | undefined): Con
 // In the installed app on iPhone/iPad a plain download is unreliable, so the
 // file goes to the share sheet ("Guardar em Ficheiros"). Elsewhere it downloads.
 // Must be called directly from a click: navigator.share needs the user gesture.
+// JSON with short objects and lists on one line (a transaction, a year of history), so the
+// file reads like a table; anything longer than LINE characters is broken over lines.
+function inlineJson(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return "[" + value.map((v) => (v === undefined ? "null" : inlineJson(v))).join(", ") + "]";
+  const entries = Object.entries(value as Record<string, unknown>).filter(([, v]) => v !== undefined);
+  return "{" + entries.map(([k, v]) => JSON.stringify(k) + ": " + inlineJson(v)).join(", ") + "}";
+}
+export function formatJson(value: unknown, indent = "", LINE = 110): string {
+  const flat = inlineJson(value);
+  if (value === null || typeof value !== "object" || indent.length + flat.length <= LINE) return flat;
+  const inner = indent + "  ";
+  if (Array.isArray(value)) {
+    if (!value.length) return "[]";
+    return "[\n" + value.map((v) => inner + formatJson(v === undefined ? null : v, inner, LINE)).join(",\n") + "\n" + indent + "]";
+  }
+  const entries = Object.entries(value as Record<string, unknown>).filter(([, v]) => v !== undefined);
+  return "{\n" + entries.map(([k, v]) => inner + JSON.stringify(k) + ": " + formatJson(v, inner, LINE)).join(",\n") + "\n" + indent + "}";
+}
 export function saveJsonFile(data: unknown, filename: string): Promise<'shared' | 'cancelled' | 'downloaded'> {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const blob = new Blob([formatJson(data) + "\n"], { type: "application/json" });
   const standalone =
     (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true;

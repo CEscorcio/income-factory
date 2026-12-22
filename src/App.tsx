@@ -12,9 +12,10 @@ import type {
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { PageErrorBoundary } from './components/ErrorBoundary';
 import { StockPage } from './pages/StockPage';
+import { moveBondInterest } from './lib/assets';
 import { TickerCtx } from './components/ui';
 import { benchmarksStale, fetchBenchmarkCache } from './lib/benchmarks';
-import { CUR_YEAR, DATA_YEARS, DCFG, SOLD_DEFAULTS, monthlyExpensesTotal } from './lib/constants';
+import { CUR_YEAR, DATA_YEARS, DCFG, SOLD_DEFAULTS, PORT_LABEL, monthlyExpensesTotal } from './lib/constants';
 import { buildDataFile, combineDataFiles, emptyDataset, mergeLegacyIncome, normalizeConfig, openFilesPicker, readDataFile, saveJsonFile } from './lib/dataFile';
 import type { DataFileRead } from './lib/dataFile';
 import { currencySymbol, cx, enrich, getAv, getSoldDivTotal, getSoldSummary } from './lib/fifo';
@@ -23,7 +24,9 @@ import { attachIncomeTickerLookup, buildPosMap, buildQualMap, cleanQuality, getQ
 import { PRICE_KEY_PREFIX, readPriceKey, writePriceKey } from './lib/priceApi';
 import { PRICE_PROVIDERS, priceFreshness, referencePrice } from './lib/prices';
 import { calcScore } from './lib/scoring';
+import { applyAutoQuality } from './lib/autoQuality';
 import { STORAGE_READ_ERRORS, dbg, dbs } from './lib/storage';
+import { normalizeTheses } from './lib/thesisData';
 import { applyAnnualCapitalGainsTax, buildCapitalGainsEvents, whtRateForCountry } from './lib/tax';
 import { csvEscapeCell, errMessage, removeStorageBatch, writeStorageBatch } from './lib/utils';
 import { validateValuationHistory } from './lib/validation';
@@ -212,10 +215,11 @@ export function App() {
               return { ...p, divByYear: filtered, div: Object.values(filtered).reduce((s, v) => s + v, 0) };
             });
           }
-          setPos(migratedPos);
-          setSold(storedSold || SOLD_DEFAULTS);
+          // Bonds stored before schema 3 kept their interest as dividends.
+          setPos(migratedPos.map(moveBondInterest));
+          setSold((storedSold || SOLD_DEFAULTS).map(moveBondInterest));
           if (storedWealth) setWealth(storedWealth);
-          if (storedTeses) setTeses(storedTeses);
+          if (storedTeses) setTeses(normalizeTheses(storedTeses));
           if (storedAnalysis) setAnalysis(storedAnalysis);
           if (storedQual) {
             const cleanQual = storedQual.map((q) => {
@@ -1207,7 +1211,7 @@ export function App() {
     // ── Sheet 12: Net Worth Summary per Owner ─────────────────────────────
     const nwHeaders = row("Owner", "Asset Type", "Name", "Investido", "Valor Actual", "Ganho", "Retorno%");
     const nwRows: string[] = [];
-    const portOwner = (cfg?.portfolioOwner || "").trim() || "Eu";
+    const portOwner = PORT_LABEL;
     const owners = [...new Set([...Object.keys(wData.owners || {}), portOwner])];
     owners.forEach((owner) => {
       // Main portfolio (its owner is set in Config)
@@ -1379,7 +1383,8 @@ export function App() {
     );
   }, [pos, sold, qual, income, cfg, wealth]);
   const safePos = useMemo(() => (pos || []).map((p) => enrich({ ...p, id: p.id || p.t })), [pos]);
-  const safeQual = qual || [];
+  // Score inputs from the thesis data replace the hand-typed ones where available (lib/autoQuality).
+  const safeQual = useMemo(() => applyAutoQuality(qual || [], teses), [qual, teses]);
   const safeInc = income || {};
   const safeSold = sold || [];
   if (!rdy)
@@ -1449,7 +1454,7 @@ export function App() {
                   fontSize: 12,
                   color: "var(--muted)",
                   marginTop: 12,
-                  fontFamily: "IBM Plex Mono,monospace",
+                  fontFamily: "var(--mono)",
                 }}
               >
                 {"Última release: " +
@@ -1562,6 +1567,8 @@ export function App() {
                 income={safeInc}
                 qual={safeQual}
                 cfg={cfgLoaded}
+                teses={teses}
+                setTeses={setTeses}
                 onBack={closeTicker}
               />
             </PageErrorBoundary>
@@ -1639,9 +1646,10 @@ export function App() {
                 sold={safeSold}
                 cfg={cfgLoaded}
                 wealth={wealth}
+                setCfg={setCfgLoaded}
               />
             )}
-            {tab === "teses" && <TesesPage pos={safePos} teses={teses} qual={safeQual} />}
+            {tab === "teses" && <TesesPage pos={safePos} teses={teses} qual={safeQual} setTeses={setTeses} />}
             {tab === "analise" && (
               <AnalysisPage
                 pos={safePos}
