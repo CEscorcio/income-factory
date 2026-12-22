@@ -23,7 +23,7 @@ import { StaleDot } from '../components/StaleDot';
 import { DgCell } from '../components/metricColors';
 import { MicroLabel, Shdr, TickerLink } from '../components/ui';
 import { sy } from '../lib/charts';
-import { cx, fn, fp, getAv, getSoldIncomeTotal, getSoldSummary } from '../lib/fifo';
+import { cx, fn, fp, getAv, getSoldIncomeTotal, getSoldSummary, sumYears } from '../lib/fifo';
 import { buildPosMap, buildQualMap, getIncome, getQual, normTicker } from '../lib/portfolio';
 import { priceFreshness } from '../lib/prices';
 import { SoldPage } from './SoldPage';
@@ -382,45 +382,45 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
     <div style={{ padding: "16px 0" }}>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 mb-4">
         <div className="card">
-          {MicroLabel("Avg FCF Payout Ratio", { mb: 6 })}
-          <div style={{ fontSize: 22, fontWeight: 800, color: pyCol }}>
+          <div className="kpi-label">Avg FCF Payout Ratio</div>
+          <div className="kpi-val" style={{ color: pyCol }}>
             {avgPy != null ? (avgPy * 100).toFixed(1) + "%" : "—"}
           </div>
-          <div className="text-[10px] text-[var(--muted)] mt-1">{"<75% saudável · >100% insustentável"}</div>
+          <div className="kpi-sub">{"<75% saudável · >100% insustentável"}</div>
         </div>
         <div className="card">
-          {MicroLabel("Avg Score", { mb: 6 })}
-          <div style={{ fontSize: 22, fontWeight: 800, color: scCol }}>
+          <div className="kpi-label">Avg Score</div>
+          <div className="kpi-val" style={{ color: scCol }}>
             {avgSc != null ? avgSc.toFixed(1) : "—"}
           </div>
-          <div className="text-[10px] text-[var(--muted)] mt-1">
+          <div className="kpi-sub">
             {scVals.length + " posições · max 103 · ≥62 forte"}
           </div>
         </div>
         <div className="card">
-          {MicroLabel("Avg Div CAGR 1A", { mb: 6 })}
-          <div style={{ fontSize: 22, fontWeight: 800, color: g1Col }}>
+          <div className="kpi-label">Avg Div CAGR 1A</div>
+          <div className="kpi-val" style={{ color: g1Col }}>
             {avgG1 != null ? (avgG1 >= 0 ? "+" : "") + (avgG1 * 100).toFixed(1) + "%" : "—"}
           </div>
-          <div className="text-[10px] text-[var(--muted)] mt-1">
+          <div className="kpi-sub">
             {g1Vals.length + " posições · ≥8% excelente · ≥4% bom"}
           </div>
         </div>
         <div className="card">
-          {MicroLabel("Avg Div CAGR 3A", { mb: 6 })}
-          <div style={{ fontSize: 22, fontWeight: 800, color: g3Col }}>
+          <div className="kpi-label">Avg Div CAGR 3A</div>
+          <div className="kpi-val" style={{ color: g3Col }}>
             {avgG3 != null ? (avgG3 >= 0 ? "+" : "") + (avgG3 * 100).toFixed(1) + "%" : "—"}
           </div>
-          <div className="text-[10px] text-[var(--muted)] mt-1">
+          <div className="kpi-sub">
             {g3Vals.length + " posições · ≥8% excelente · ≥4% bom"}
           </div>
         </div>
         <div className="card">
-          {MicroLabel("Avg Div CAGR 5A", { mb: 6 })}
-          <div style={{ fontSize: 22, fontWeight: 800, color: g5Col }}>
+          <div className="kpi-label">Avg Div CAGR 5A</div>
+          <div className="kpi-val" style={{ color: g5Col }}>
             {avgG5 != null ? (avgG5 >= 0 ? "+" : "") + (avgG5 * 100).toFixed(1) + "%" : "—"}
           </div>
-          <div className="text-[10px] text-[var(--muted)] mt-1">
+          <div className="kpi-sub">
             {g5Vals.length + " posições · ≥8% excelente · ≥4% bom"}
           </div>
         </div>
@@ -583,7 +583,7 @@ export function IncomeRecovery({ pos, income, qual, cfg }: Pick<AppData, 'pos' |
           </div>
         </div>
         <div className="text-right">
-          <div style={{ fontSize: 26, fontWeight: 800, color: "var(--gold)" }}>
+          <div className="kpi-val go" style={{ justifyContent: "flex-end" }}>
             {isFinite(totYrs) ? totYrs.toFixed(1) : "—"}
           </div>
           <div style={{ fontSize: 11, color: "var(--muted)" }}>anos a ritmo actual</div>
@@ -874,7 +874,8 @@ export function Port({
     const realizedTrades = (sold || []).reduce((s, p) => s + toE(p, getSoldSummary(p).pl), 0);
     // Dividend income: closed positions (divByYear) + open positions (income tracker) — all cash already received
     const incomeClosed = (sold || []).reduce((s, p) => s + toE(p, getSoldIncomeTotal(p)), 0);
-    const incomeOpen = (pos || []).reduce((s, p) => s + toE(p, getIncome(income, p.t)), 0);
+    // Bonds redeemed in the app stay in pos (n = 0); their coupons live in interestByYear.
+    const incomeOpen = (pos || []).reduce((s, p) => s + toE(p, getIncome(income, p.t) + sumYears(p.interestByYear)), 0);
     const realizedIncome = incomeClosed + incomeOpen;
     const realized = realizedTrades + realizedIncome;
     return { unrealized, realized, total: unrealized + realized };
@@ -1118,7 +1119,7 @@ export function Port({
                     <div style={{ fontSize: 22, fontWeight: 700, color: "var(--red)" }}>
                       {totalCost > 0 ? "-€" + fn(totalCost) : "—"}
                     </div>
-                    <div className="text-[10px] text-[var(--muted)] mt-1">
+                    <div className="kpi-sub">
                       {"TER médio " +
                         (avgTer * 100).toFixed(3) +
                         "%" +

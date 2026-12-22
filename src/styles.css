@@ -610,9 +610,7 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .tese-notes{white-space:pre-wrap;font-size:14px;line-height:1.6;margin-top:8px;}
 .tese-notes-ed{width:100%;box-sizing:border-box;font-size:14px;line-height:1.5;padding:10px;resize:vertical;font-family:inherit;}
 .bi-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px;}
-.bi-kpis>div{background:var(--s2);border-radius:8px;padding:8px 12px;}
-.bi-l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
-.bi-v{font-family:"IBM Plex Mono",monospace;font-size:16px;font-weight:600;margin-top:2px;}
+.bi-kpis>div{background:var(--s2);border-radius:8px;padding:10px 14px;}
 .bi-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.45;}
 /* ── Headline KPI text: one scale for every page's top cards ── */
 .kpi-label{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;gap:5px;}
