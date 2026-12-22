@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { Position, SetState, Thesis, Theses } from '../types';
+import type { Config, Position, SetState, Thesis, Theses } from '../types';
+import { fetchFinnhubFundamentals, finnhubSymbol, mergeFinnhubMetrics } from '../lib/finnhubFundamentals';
+import { readPriceKey } from '../lib/priceApi';
+import { isoDay } from '../lib/dates';
+import { errMessage } from '../lib/utils';
 import { applyPasted, dpsDiffs, parsePastedTable } from '../lib/pasteTable';
 import type { FundCard, FundChart, Tone } from '../lib/fundamentals';
 import { fundamentalCards } from '../lib/fundamentals';
@@ -7,7 +11,7 @@ import { bigMoney, dec, money, pct } from '../lib/safety';
 import { InfoTooltip } from './ui';
 
 // Series colours: validated pair for the dark surface (CVD-safe); one series uses the first.
-const SERIES = ["#10b981", "#8b5cf6"];
+const SERIES = ["var(--green)", "#8b5cf6"];
 const toneClass = (t: Tone) => (t ? " fd-" + t : "");
 
 /** Stock page: fundamentals cards (template; numbers come from theses[t].fundamentals and .safety). */
@@ -16,14 +20,33 @@ export function Fundamentals({
   thesis,
   ticker,
   setTeses,
+  cfg,
 }: {
   p: Position;
   thesis?: Thesis;
   ticker?: string;
   setTeses?: SetState<Theses | null>;
+  cfg?: Config | null;
 }) {
   const cards = fundamentalCards(p, thesis);
   const [pasting, setPasting] = useState(false);
+  const [fh, setFh] = useState<{ busy?: boolean; msg?: string; bad?: boolean }>({});
+  const fhSymbol = finnhubSymbol(p, cfg);
+  async function fromFinnhub() {
+    if (!setTeses || !ticker) return;
+    const key = readPriceKey("finnhub");
+    if (!key) return setFh({ msg: "Falta a chave do Finnhub (Config → Cotações).", bad: true });
+    if (!fhSymbol) return setFh({ msg: "O plano grátis do Finnhub só tem acções cotadas nos EUA.", bad: true });
+    setFh({ busy: true, msg: "A pedir ao Finnhub…" });
+    try {
+      const json = await fetchFinnhubFundamentals(fhSymbol, key);
+      const r = mergeFinnhubMetrics(thesis, json, isoDay(new Date()));
+      if (r.filled.length) setTeses((prev) => ({ ...(prev || {}), [ticker]: r.thesis }));
+      setFh({ msg: r.filled.length ? `Finnhub: ${r.filled.length} métricas preenchidas (só as que faltavam).` : "Finnhub: nada novo, a tese já tem estes dados." });
+    } catch (e) {
+      setFh({ msg: errMessage(e), bad: true });
+    }
+  }
   const [charts, setCharts] = useState<FundChart[] | null>(null);
   const cur = thesis?.fundamentals?.currency || thesis?.safety?.currency;
   // The price card always has the quote, so it does not count as thesis data.
@@ -32,18 +55,29 @@ export function Fundamentals({
   const meta = thesis?.fundamentals;
   return (
     <div className="card fd-card">
-      <div className="fd-head" style={{ position: "relative", paddingRight: setTeses && ticker ? 110 : 0 }}>
+      <div className="fd-head" style={{ position: "relative", paddingRight: setTeses && ticker ? 230 : 0 }}>
         <div className="sf-title">Fundamentais</div>
         {setTeses && ticker && (
-          <button className="fb fd-paste" onClick={() => setPasting(true)} title="Colar a tabela de métricas por ano copiada do teu site">
-            Colar dados
-          </button>
+          <div className="fd-paste">
+            <button
+              className="fb"
+              onClick={fromFinnhub}
+              disabled={fh.busy || !fhSymbol}
+              title={fhSymbol ? "Preencher só as métricas em falta com os dados grátis do Finnhub" : "O plano grátis do Finnhub só tem acções cotadas nos EUA"}
+            >
+              {fh.busy ? "A pedir…" : "Completar (Finnhub)"}
+            </button>
+            <button className="fb" onClick={() => setPasting(true)} title="Colar a tabela de métricas por ano copiada do teu site">
+              Colar dados
+            </button>
+          </div>
         )}
         <div className="sf-sub">
           {filled
             ? `${filled} de ${counted.length} cartões com dados` + (meta?.asOf ? ` · ${meta.asOf}` : "") + (meta?.source ? ` · ${meta.source}` : "")
             : "Sem dados ainda: a preencher na tese, secções fundamentals e safety."}
         </div>
+        {fh.msg && <div className="sf-sub" style={{ color: fh.bad ? "var(--red)" : "var(--muted)" }}>{fh.msg}</div>}
       </div>
       <div className="fd-grid">
         {cards.map((c) => (
@@ -67,7 +101,6 @@ export function Fundamentals({
 }
 
 function CardView({ c, onChart }: { c: FundCard; onChart?: () => void }) {
-  const total = (c.ratings || []).reduce((a, r) => a + r.n, 0);
   return (
     <div className={"fd-item" + (c.value == null ? " fd-empty" : "")}>
       <div className="fd-top">
@@ -90,21 +123,6 @@ function CardView({ c, onChart }: { c: FundCard; onChart?: () => void }) {
         {c.caption && <span className="fd-cap">{c.caption}</span>}
         {c.badge && <span className="fd-badge">{c.badge}</span>}
       </div>
-      {c.ratings && total > 0 && (
-        <div className="fd-ratings">
-          <div className="fd-rbar" role="img" aria-label={c.ratings.map((r) => r.n + " " + r.label).join(", ")}>
-            {c.ratings.map((r, i) => (r.n ? <span key={r.label} className={"fd-r" + i} style={{ flex: r.n }} /> : null))}
-          </div>
-          <div className="fd-rleg">
-            {c.ratings.map((r, i) => (
-              <span key={r.label}>
-                <i className={"fd-r" + i} />
-                {r.n + " " + r.label}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
       {c.subs.length > 0 && (
         <div className="fd-subs" style={{ gridTemplateColumns: `repeat(${c.subs.length},minmax(0,1fr))` }}>
           {c.subs.map((s) => (

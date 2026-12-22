@@ -59,7 +59,14 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
     </thead>
   );
   const owners: Record<string, ColorPair> = wealth?.owners || {};
-  const ownerStyle = (o: string | undefined): ColorPair => (o && owners[o]) || { color: "#c084fc", bg: "#2a1a2a" };
+  // Owner chips take a hue from --own-* by their order, never green or red (those mean
+  // gain and loss). Colours saved in wealth.owners are ignored for that reason.
+  const ownerNames = [...Object.keys(owners), PORT_LABEL];
+  const ownerStyle = (o: string | undefined): ColorPair => {
+    const i = Math.max(0, ownerNames.indexOf(o || ""));
+    const c = `var(--own-${(i % 6) + 1})`;
+    return { color: c, bg: `color-mix(in srgb, ${c} 16%, var(--surface))` };
+  };
   const ownerBadge = (o: string | undefined) => {
     const s = ownerStyle(o);
     return (
@@ -219,7 +226,6 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
             Por Investidor
           </div>
           {(() => {
-            const wOwners: Record<string, ColorPair> = wealth?.owners || {};
             const vals: Record<string, number> = {};
             (wealth?.ppr || []).forEach((r) => {
               if (!r.owner) return;
@@ -253,7 +259,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
                 style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: "8px 18px" }}
               >
                 {entries.map(([owner, val]) => {
-                  const s = wOwners[owner] || { color: "#c084fc", bg: "#2a1a2a" };
+                  const s = ownerStyle(owner);
                   const pct = tot > 0 ? val / tot : 0;
                   return (
                     <div key={owner} style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -528,7 +534,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
                 >
                   {r.ganhosBrutos != null && r.valorInvestido
                     ? (r.ganhosBrutos > 0 ? "+" : "") +
-                      ((r.ganhosBrutos / r.valorInvestido) * 100).toFixed(2) +
+                      ((r.ganhosBrutos / r.valorInvestido) * 100).toFixed(2).replace(".", ",") +
                       "%"
                     : "—"}
                 </td>
@@ -941,15 +947,7 @@ export function SummaryCard({
           ? "var(--blue)"
           : "var(--text)";
   return (
-    <div
-      style={{
-        background: "var(--surface)",
-        border: "1px solid var(--border)",
-        borderRadius: 10,
-        padding: 16,
-        minWidth: 0,
-      }}
-    >
+    <div className="kpi" style={{ minWidth: 0 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <div className="kpi-label">
           {label}

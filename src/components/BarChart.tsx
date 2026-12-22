@@ -45,7 +45,7 @@ export const BarChart = memo(function BarChart({
               "Previsão: estimativa de " +
               CUR_YEAR +
               " × (1 + crescimento do dividendo de " +
-              ((growth - 1) * 100).toFixed(1) +
+              ((growth - 1) * 100).toFixed(1).replace(".", ",") +
               "%, em Config)"
             }
             style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}
@@ -161,6 +161,8 @@ export function DgIn({
       <input
         className={"ed" + (q.auto?.includes(field) ? " ed-auto" : "")}
         readOnly={q.auto?.includes(field)}
+        disabled={q.auto?.includes(field)}
+        tabIndex={q.auto?.includes(field) ? -1 : undefined}
         title={q.auto?.includes(field) ? "Automático: calculado a partir dos dados da tese" : undefined}
         style={{
           width: 64,

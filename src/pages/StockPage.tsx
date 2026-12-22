@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import { scoreTier } from '../lib/scoring';
 import type { Config, IncomeMap, Position, QualityItem, SetState, Theses, WhtCountry } from '../types';
 import type { FifoSale } from '../lib/fifo';
 import { isBond, isStock } from '../lib/assets';
@@ -479,7 +480,7 @@ export function StockPage({
                     fontSize: 32,
                     fontWeight: 800,
                     lineHeight: 1,
-                    color: q.sc >= 62 ? "var(--green)" : q.sc >= 42 ? "var(--gold)" : "var(--red)",
+                    color: scoreTier(q.sc).fg,
                   }}
                 >
                   {q.sc}
@@ -682,7 +683,7 @@ export function StockPage({
       </div>
       {isStock(p) && <SafetyChecks p={p} q={q} thesis={(teses || {})[p.t]} />}
       {isStock(p) && q.t && <ScoreBreakdown q={q as QualityItem} />}
-      {isStock(p) && <Fundamentals p={p} thesis={(teses || {})[p.t]} ticker={p.t} setTeses={setTeses} />}
+      {isStock(p) && <Fundamentals p={p} thesis={(teses || {})[p.t]} ticker={p.t} setTeses={setTeses} cfg={cfg} />}
     </div>
   );
 }

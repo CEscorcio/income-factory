@@ -934,7 +934,6 @@ export function Dash({
               const padiEUR = pos.filter((p) => p.cat !== "USD").reduce((s, p) => s + posIncome(p).annual, 0);
               const cur = padiUSD / FX_EUR_USD + padiEUR;
               const monthlyEUR = cur / 12;
-              const pctAnnual = GOAL > 0 ? Math.min(cur / GOAL, 1) * 100 : 0;
               const pctMonthly = totalExpMensal > 0 ? Math.min(monthlyEUR / totalExpMensal, 1) * 100 : 0;
               const incomeAt = (y: number) => {
                 let v = cur;
@@ -942,140 +941,46 @@ export function Dash({
                 for (let i = 0; i < y; i++) v = v * (1 + DIV_GROWTH) + 12 * MONTHLY_CAP * YIELD;
                 return v;
               };
-              const color =
-                pctAnnual >= 100 ? "var(--green)" : pctAnnual >= 70 ? "var(--gold)" : "var(--blue)";
-              const colExp =
-                pctMonthly >= 100
-                  ? "var(--green)"
-                  : pctMonthly >= 75
-                    ? "var(--gold)"
-                    : pctMonthly >= 50
-                      ? "var(--blue)"
-                      : "var(--red)";
               return (
-                <div>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "flex-start",
-                      marginBottom: 10,
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 4 }}>
-                        <InfoTooltip
-                          text={
-                            "Fórmula: divAnterior × (1 + " +
-                            (DIV_GROWTH * 100).toFixed(0) +
-                            "% DGR) + 12 × €" +
-                            MONTHLY_CAP +
-                            " × " +
-                            (YIELD * 100).toFixed(1) +
-                            "% yield · DGR = dividend growth rate · " +
-                            (YIELD * 100).toFixed(1) +
-                            "% = yield alvo sobre novos reforços"
-                          }
-                          side="right"
-                        />
-                        {MicroLabel("PADI", { tag: "span" })}
-                      </div>
-                      <div style={{ fontSize: 22, fontWeight: 700, color: "var(--gold)" }}>
-                        {"€" + fn(cur) + "/ano"}
-                      </div>
+                <div className="padi">
+                  <div className="padi-main">
+                    <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 4 }}>
+                      <InfoTooltip
+                        text={
+                          "Fórmula: divAnterior × (1 + " +
+                          (DIV_GROWTH * 100).toFixed(0) +
+                          "% DGR) + 12 × €" +
+                          MONTHLY_CAP +
+                          " × " +
+                          (YIELD * 100).toFixed(1).replace(".", ",") +
+                          "% yield · DGR = dividend growth rate · " +
+                          (YIELD * 100).toFixed(1).replace(".", ",") +
+                          "% = yield alvo sobre novos reforços"
+                        }
+                        side="right"
+                      />
+                      {MicroLabel("PADI", { tag: "span" })}
                     </div>
-                    <div className="text-right">
-                      {MicroLabel("Meta · Despesas Anuais", { mb: 4 })}
-                      <div style={{ fontSize: 13, fontWeight: 700, color }}>{"€" + fn(GOAL, 0) + "/ano"}</div>
+                    <div className="kpi-val pos">{"€" + fn(cur) + "/ano"}</div>
+                    <div className="kpi-sub">{"Meta (despesas anuais): €" + fn(GOAL, 0) + "/ano"}</div>
+                    <div className="padi-bar" role="progressbar" aria-valuenow={Math.round(pctMonthly)} aria-valuemin={0} aria-valuemax={100}>
+                      <i style={{ width: pctMonthly.toFixed(1) + "%" }} />
+                    </div>
+                    <div className="padi-bar-l">
+                      <span>{"€" + fn(monthlyEUR, 2) + " de €" + fn(totalExpMensal, 2) + " por mês"}</span>
+                      <b>{pctMonthly.toFixed(1).replace(".", ",") + "%"}</b>
                     </div>
                   </div>
-                  <div
-                    style={{
-                      position: "relative",
-                      height: 24,
-                      background: "var(--s2)",
-                      borderRadius: 6,
-                      overflow: "hidden",
-                      marginBottom: 12,
-                    }}
-                  >
-                    <div
-                      style={{
-                        position: "absolute",
-                        left: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: pctMonthly.toFixed(1) + "%",
-                        background: "linear-gradient(90deg,#2563eb," + colExp + ")",
-                        borderRadius: 6,
-                        transition: "width .6s ease",
-                      }}
-                    />
-                    <div
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        padding: "0 10px",
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 700,
-                          color: "#fff",
-                          textShadow: "0 1px 3px rgba(0,0,0,.8)",
-                        }}
-                      >
-                        {"€" + fn(monthlyEUR, 2) + " / €" + fn(totalExpMensal, 2) + " por mês"}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 700,
-                          color: "#fff",
-                          textShadow: "0 1px 3px rgba(0,0,0,.8)",
-                        }}
-                      >
-                        {pctMonthly.toFixed(1).replace(".", ",") + "%"}
-                      </span>
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {[1, 3, 5, 10, 15].map((y) => {
+                  <div className="padi-tiles">
+                    {[1, 3, 5, 10].map((y) => {
                       const fv = incomeAt(y); // already EUR-equivalent total (USD converted @ cfg.fxEurUsd)
-                      const col =
-                        fv >= GOAL ? "var(--green)" : fv >= GOAL * 0.7 ? "var(--gold)" : "var(--blue)";
                       return (
-                        <div
-                          key={y}
-                          style={{
-                            flex: 1,
-                            minWidth: 70,
-                            background: "var(--s2)",
-                            borderRadius: 6,
-                            padding: "8px 10px",
-                            border: "1px solid var(--border)",
-                            textAlign: "center",
-                          }}
-                        >
-                          <div
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: "var(--muted)",
-                              letterSpacing: ".06em",
-                              marginBottom: 4,
-                            }}
-                          >
-                            {"Y+" + y}
+                        <div key={y} className="tile">
+                          <div className="micro-label">{"Daqui a " + y + (y === 1 ? " ano" : " anos")}</div>
+                          <div className="tile-v" style={fv >= GOAL ? { color: "var(--green)" } : undefined}>
+                            {"€" + fn(fv, 0)}
                           </div>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: col }}>{"€" + fn(fv, 0)}</div>
-                          <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>
-                            {"~€" + fn(fv / 12, 0) + "/mês"}
-                          </div>
+                          <div className="kpi-sub" style={{ marginTop: 0 }}>{"~€" + fn(fv / 12, 0) + "/mês"}</div>
                         </div>
                       );
                     })}

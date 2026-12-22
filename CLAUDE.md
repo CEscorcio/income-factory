@@ -4,7 +4,7 @@ Guidance for Claude Code working in this repository.
 
 ## What this is
 
-Income Factory: a personal dividend-portfolio PWA, built by the `Deploy` GitHub Actions workflow on every push to `master` and published by GitHub Pages at https://cescorcio.github.io/income-factory/. See `README.md` for the feature list, `app-guide.md` for how every number is calculated, and `data-schema.md` for the data file format.
+Income Factory: a personal dividend-portfolio PWA, built by the `Deploy` GitHub Actions workflow on every push to `master` and published by GitHub Pages at https://cescorcio.github.io/income-factory/. See `README.md` for the feature list, `app-guide.md` for how every number is calculated, `data-schema.md` for the data file format, and `design-rules.md` for colours, cards and type.
 
 ## Architecture
 
@@ -35,7 +35,7 @@ Income Factory: a personal dividend-portfolio PWA, built by the `Deploy` GitHub 
 - **Never commit personal data or keys.** No `income-factory*.json`, old `portfolio/metrics/config/wealth/teses.json`, or API keys in code, commits or test fixtures. The repository is public. Use made-up data in tests.
 - **Price providers must allow browser requests (CORS).** The app has no server. Before adding a provider, check from a page on another origin that `fetch` succeeds. EODHD was rejected for this reason. Yahoo Finance has no CORS either and was dropped (it would need a proxy). Twelve Data's free plan is US-only; Alpha Vantage's free plan is 25 requests/day.
 - **Interface text is European Portuguese** in the spelling the app already uses (`actual`, `acções`, `transacções`, `cotações`). Code comments and docs are English.
-- **Design tokens.** Colours come from the variables in `:root` of `src/styles.css`: `--text`/`--muted`/`--faint`, `--surface`/`--s2`/`--border`, the tier scale `--red` → `--tier-warn` → `--tier-ok` → `--green` with the tinted backgrounds `--bg-red`/`--bg-warn`/`--bg-ok`/`--bg-green`, and `--cat-*` for net-worth categories. Don't add a new hex for these roles (chart palettes for tickers, sectors and brokers are the exception). Card titles use `Shdr` or `.card-title` (13px), KPI labels `.kpi-label` (12px), small labels `MicroLabel`/`.micro-label` (11px, the minimum size). Percentages use the decimal comma, like money (`fp`).
+- **Design rules** are in `design-rules.md`: one green (`--green` = `--accent`) and one red, both only for gain/loss and pass/fail; colours only from the `:root` variables in `src/styles.css`; every KPI card is a `.kpi` with the same 2px top line, sections are `.card` + `Shdr` with no line, no side lines anywhere; card title 13px, KPI label 12px, 11px minimum; Portuguese labels, money with `fn`, percentages with a decimal comma. Read it before adding a card, colour or label.
 - **Money logic needs care.** Prices are per share in the position's currency (`cat`: `USD` → USD, `EUR`/`ETF` → EUR). London quotes come in pence (`GBp`/`GBX`); `convertPrice` divides by 100. Never apply a price without the review step in `PricePanel`.
 - **Commit messages** are in Portuguese, short imperative subject, body listing what changed.
 - **Merging into `master`**: always a merge commit with a written message: a Portuguese title summarising the PR, and a body grouping the changes by area (e.g. Dividends, Config, Dados) and ending with the release number.

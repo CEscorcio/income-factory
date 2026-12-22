@@ -1,4 +1,5 @@
 import type { AppData, Config, Position, QualityItem } from '../types';
+import { SCORE_TIERS, tierRange } from '../lib/scoring';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { DgIn, TableSection } from '../components/BarChart';
 import { payoutMetricColor, scoreColor, yieldMetricColor } from '../components/metricColors';
@@ -181,7 +182,7 @@ export function Income({
   // Values taken from the thesis data are read-only here (lib/autoQuality).
   const autoIn = (q: QualityItem, field: string) =>
     q.auto?.includes(field)
-      ? { className: "ed ed-auto", readOnly: true, title: "Automático: calculado a partir dos dados da tese" }
+      ? { className: "ed ed-auto", readOnly: true, disabled: true, tabIndex: -1, title: "Automático: calculado a partir dos dados da tese" }
       : { className: "ed" };
   const qualSorted = useMemo(() => [...qual].sort((a, b) => (b.sc || 0) - (a.sc || 0)), [qual]);
   const activeTickers = useMemo(
@@ -550,7 +551,7 @@ export function Income({
               hint={qualLastUpdate ? "Última actualização: " + qualLastUpdate : ""}
             />
             <div className="kpi-sub" style={{ margin: "-4px 0 10px" }}>
-              Caixas tracejadas: valores automáticos, calculados a partir dos dados da tese (último ano; crescimento do EPS e da receita: mediana dos últimos 5 anos; crescimento do dividendo pelo histórico). As restantes editam-se à mão.
+              Valores sem caixa são automáticos, calculados a partir dos dados da tese (último ano; crescimento do EPS e da receita: mediana dos últimos 5 anos; crescimento do dividendo pelo histórico) e não se editam aqui: mudam-se na tese. Os campos com caixa editam-se à mão.
             </div>
             <div className="card-table sticky-head">
               <table>
@@ -821,17 +822,10 @@ export function Income({
           >
             LEGENDA:
           </div>
-          {[
-            ["⭐", "83-103", "Manter / Reforçar", "var(--green)"],
-            ["🟩", "62-82", "Acompanhar", "var(--blue)"],
-            ["🟨", "42-61", "Reavaliar", "var(--tier-ok)"],
-            ["🟧", "21-41", "Candidato a Saída", "var(--tier-warn)"],
-            ["🟥", "0-20", "Vender", "var(--red)"],
-          ].map(([e, r, label, col]) => (
-            <div key={r} style={{ display: "flex", alignItems: "center", gap: 5 }}>
-              <span style={{ fontSize: 13 }}>{e}</span>
-              <span style={{ fontSize: 12, color: col, fontWeight: 700 }}>{r}</span>
-              <span className="mono-xs-muted">{label}</span>
+          {SCORE_TIERS.map((t) => (
+            <div key={t.min} style={{ display: "flex", alignItems: "center", gap: 5 }}>
+              <span style={{ fontSize: 12, color: t.fg, fontWeight: 700 }}>{tierRange(t)}</span>
+              <span className="mono-xs-muted">{t.label + " · " + t.action}</span>
             </div>
           ))}
         </div>

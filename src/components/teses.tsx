@@ -324,7 +324,7 @@ export function TesesDividends({
     dps: {
       label: "Dividendo por acção",
       short: "DPS",
-      col: "#10b981",
+      col: "var(--green)",
       fmt: (v: number) => cur + (Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? v.toFixed(3) : v.toFixed(2)),
     },
     yield: {
@@ -360,7 +360,7 @@ export function TesesDividends({
       i > 0 && typeof r.dps === "number" && Number.isFinite(r.dps) && prev && prev.dps != null && prev.dps > 0
         ? " (" +
           (r.dps / prev.dps - 1 >= 0 ? "+" : "") +
-          ((r.dps / prev.dps - 1) * 100).toFixed(1) +
+          ((r.dps / prev.dps - 1) * 100).toFixed(1).replace(".", ",") +
           "% vs " +
           prev.year +
           ")"

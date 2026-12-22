@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { SCORE_MAX, SCORE_TIERS, scoreTier } from '../lib/scoring';
 import type { AppData, Cat, Position, QualityItem } from '../types';
 
 type MetricKey =
@@ -32,16 +33,7 @@ import { isBond, isStock } from '../lib/assets';
 export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) {
   const qualSorted = useMemo(() => [...qual].sort((a, b) => (b.sc || 0) - (a.sc || 0)), [qual]);
   const posMap = useMemo(() => buildPosMap(pos), [pos]);
-  const sc2col = (sc: number) =>
-    sc >= 83
-      ? "var(--green)"
-      : sc >= 62
-        ? "var(--blue)"
-        : sc >= 42
-          ? "var(--tier-ok)"
-          : sc >= 21
-            ? "var(--tier-warn)"
-            : "var(--red)";
+  const sc2col = (sc: number) => scoreTier(sc).fg;
   const pct = (v: number | null | undefined) => (v != null ? (v >= 0 ? "+" : "") + (v * 100).toFixed(1).replace(".", ",") + "%" : "—");
   // Avg FCF Payout — only positions with active holdings and py data
   const activeTickers = new Set((pos || []).filter((p) => p.n > 0).map((p) => normTicker(p.t)));
@@ -64,16 +56,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
     .filter((q) => activeTickers.has(normTicker(q.t)) && q.sc != null)
     .map((q) => q.sc);
   const avgSc = scVals.length > 0 ? scVals.reduce((s: number, v) => s + (v ?? 0), 0) / scVals.length : null;
-  const scCol =
-    avgSc == null
-      ? "var(--muted)"
-      : avgSc >= 66
-        ? "var(--green)"
-        : avgSc >= 44
-          ? "var(--gold)"
-          : avgSc >= 22
-            ? "var(--tier-warn)"
-            : "var(--red)";
+  const scCol = avgSc == null ? "var(--muted)" : scoreTier(avgSc).fg;
   // Avg DivGr 1Y
   const g1Vals = qualSorted
     .filter((q) => activeTickers.has(normTicker(q.t)) && q.g1 != null)
@@ -381,23 +364,23 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
   return (
     <div style={{ padding: "16px 0" }}>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 mb-4">
-        <div className="card">
-          <div className="kpi-label">Avg FCF Payout Ratio</div>
+        <div className="kpi">
+          <div className="kpi-label">Payout FCF médio</div>
           <div className="kpi-val" style={{ color: pyCol }}>
             {avgPy != null ? (avgPy * 100).toFixed(1).replace(".", ",") + "%" : "—"}
           </div>
           <div className="kpi-sub">{"<75% saudável · >100% insustentável"}</div>
         </div>
-        <div className="card">
-          <div className="kpi-label">Avg Score</div>
+        <div className="kpi">
+          <div className="kpi-label">Score médio</div>
           <div className="kpi-val" style={{ color: scCol }}>
             {avgSc != null ? avgSc.toFixed(1) : "—"}
           </div>
           <div className="kpi-sub">
-            {scVals.length + " posições · max 103 · ≥62 forte"}
+            {scVals.length + " posições · máx. " + SCORE_MAX + " · ≥" + SCORE_TIERS[1].min + " forte"}
           </div>
         </div>
-        <div className="card">
+        <div className="kpi">
           <div className="kpi-label">CAGR médio do dividendo 1A</div>
           <div className="kpi-val" style={{ color: g1Col }}>
             {avgG1 != null ? (avgG1 >= 0 ? "+" : "") + (avgG1 * 100).toFixed(1).replace(".", ",") + "%" : "—"}
@@ -406,7 +389,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
             {g1Vals.length + " posições · ≥8% excelente · ≥4% bom"}
           </div>
         </div>
-        <div className="card">
+        <div className="kpi">
           <div className="kpi-label">CAGR médio do dividendo 3A</div>
           <div className="kpi-val" style={{ color: g3Col }}>
             {avgG3 != null ? (avgG3 >= 0 ? "+" : "") + (avgG3 * 100).toFixed(1).replace(".", ",") + "%" : "—"}
@@ -415,7 +398,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
             {g3Vals.length + " posições · ≥8% excelente · ≥4% bom"}
           </div>
         </div>
-        <div className="card">
+        <div className="kpi">
           <div className="kpi-label">CAGR médio do dividendo 5A</div>
           <div className="kpi-val" style={{ color: g5Col }}>
             {avgG5 != null ? (avgG5 >= 0 ? "+" : "") + (avgG5 * 100).toFixed(1).replace(".", ",") + "%" : "—"}
@@ -905,10 +888,10 @@ export function Port({
     <div>
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
         {[
-          { label: "Total P/L", value: plSummary.total, sub: "Since inception", icon: null },
-          { label: "Unrealized P/L", value: plSummary.unrealized, sub: "Open positions", icon: null },
+          { label: "P&L total", value: plSummary.total, sub: "Desde o início", icon: null },
+          { label: "P&L não realizado", value: plSummary.unrealized, sub: "Posições abertas", icon: null },
           {
-            label: "Realized Gains",
+            label: "Ganhos realizados",
             value: plSummary.realized,
             sub: "Vendas (FIFO) + dividendos e juros recebidos",
             icon: null,
@@ -921,13 +904,7 @@ export function Port({
             return (
               <div
                 key={label}
-                style={{
-                  background: "var(--surface)",
-                  border: "1px solid var(--border)",
-                  borderLeft: "3px solid " + col,
-                  borderRadius: 6,
-                  padding: "14px 18px",
-                }}
+                className="kpi kpi-gr"
               >
                 <div
                   style={{
@@ -953,10 +930,7 @@ export function Port({
                 <div className="kpi-val" style={{ color: col }}>
                   {sign +
                     "€" +
-                    Math.abs(value).toLocaleString("en", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    fn(Math.abs(value))}
                 </div>
                 <div className="kpi-sub">{sub}</div>
               </div>
@@ -969,13 +943,7 @@ export function Port({
               return (
                 <div
                   key="positions"
-                  style={{
-                    background: "var(--surface)",
-                    border: "1px solid var(--border)",
-                    borderLeft: "3px solid var(--blue)",
-                    borderRadius: 6,
-                    padding: "14px 18px",
-                  }}
+                  className="kpi kpi-gr"
                 >
                   <div
                     style={{
@@ -1016,7 +984,7 @@ export function Port({
       </div>
       <div className="flex gap-2 mb-4 border-b border-[var(--border)] pb-3">
         {[
-          ["posicoes", "Active"],
+          ["posicoes", "Activas"],
           ["vendidas", "Vendidas"],
           ["qualidade", "Quality Score"],
         ].map(([id, label]) => (
@@ -1039,13 +1007,7 @@ export function Port({
                 return (
                   <div
                     key={cat}
-                    style={{
-                      background: "var(--surface)",
-                      border: "1px solid var(--border)",
-                      borderLeft: "3px solid " + col,
-                      borderRadius: 6,
-                      padding: "14px 18px",
-                    }}
+                    className="kpi kpi-gr"
                   >
                     <div
                       style={{
@@ -1092,13 +1054,7 @@ export function Port({
                 return (
                   <div
                     key="ter"
-                    style={{
-                      background: "var(--surface)",
-                      border: "1px solid var(--border)",
-                      borderLeft: "3px solid var(--red)",
-                      borderRadius: 6,
-                      padding: "14px 18px",
-                    }}
+                    className="kpi kpi-gr"
                   >
                     <div
                       style={{
@@ -1125,7 +1081,7 @@ export function Port({
                     </div>
                     <div className="kpi-sub">
                       {"TER médio " +
-                        (avgTer * 100).toFixed(3) +
+                        (avgTer * 100).toFixed(3).replace(".", ",") +
                         "%" +
                         "  ·  -€" +
                         fn(totalCost / 12) +
@@ -1166,18 +1122,7 @@ export function Port({
                     const c = cx(p, _q?.dy);
                     const s = sy(p.cat);
                     const _sc = _q ? _q.sc : null;
-                    const _band =
-                      _sc != null
-                        ? _sc >= 68
-                          ? "⭐"
-                          : _sc >= 51
-                            ? "🟩"
-                            : _sc >= 34
-                              ? "🟨"
-                              : _sc >= 17
-                                ? "🟧"
-                                : "🟥"
-                        : "";
+                    const _tier = _sc != null ? scoreTier(_sc) : null;
                     // Auto-compute YoC and Yield from position data
                     const _dy = _q?.dy || 0;
                     const _yld = _dy > 0 && p.cv > 0 ? _dy : c.yld;
@@ -1187,7 +1132,7 @@ export function Port({
                         <td className="font-mono">
                           <TickerLink t={p.t} />
                         </td>
-                        <td style={{ whiteSpace: "nowrap" }}>{_sc != null ? _band + " " + _sc : "—"}</td>
+                        <td style={{ whiteSpace: "nowrap", color: _tier?.fg, fontWeight: 700 }} title={_tier ? _tier.label + " · " + _tier.action : undefined}>{_sc != null ? _sc : "—"}</td>
                         <td className="mono-sm-muted">{p.av != null ? s + fn(p.av) : "—"}</td>
                         <td className="mono-sm" title={priceFreshness(p).title}>
                           {p.cv != null ? s + fn(p.cv) : "—"}

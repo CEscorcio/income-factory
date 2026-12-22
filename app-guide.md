@@ -74,25 +74,25 @@ Used for the **Sh.Yield%** column and, with the same bands, to colour the **Yiel
 | 4.5 – 8% | 8 | green |
 | > 8% | (8) | red, flagged as a possible **yield trap** |
 
-### 2.5 Quality Score (0 – 103)
-Sum of 12 metrics from the `quality` section. A missing value scores **0**. Values are decimals (0.05 = 5%) except `debt`.
+### 2.5 Quality Score (0 – 100)
+Sum of 12 metrics from the `quality` section, in three groups: dividend and shareholder return 25, growth 35, quality 40. A missing value scores **0**. Values are decimals (0.05 = 5%) except `debt`. The only definition is `SCORE_CRITERIA` in `src/lib/scoring.ts`; the Config legend and the per-criterion breakdown are drawn from it.
 
-| Metric (field) | Max | Bands (lower bound → points) |
-|---|---|---|
-| Payout Ratio (`py`) — lower is better | 10 | > 92% → 0 · > 75% → 3 · > 60% → 6 · > 50% → 8 · ≤ 50% → 10 |
-| Shareholder Yield (`dy+buyback`) | 8 | see 2.4 |
-| Chowder (`dy+g5`) | 6 | see 2.3 |
-| Dividend growth 3Y (`g3`) | 10 | < 0 → 0 · < 2% → 2 · < 5% → 4 · < 8% → 6 · < 12% → 8 · ≥ 12% → 10 |
-| Dividend growth 5Y (`g5`) | 10 | < 1% → 0 · < 2% → 1 · < 4% → 3 · < 8% → 6 · < 10% → 8 · ≥ 10% → 10 |
-| Dividend growth 10Y (`g10`) | 3 | < 0 → 0 · < 3% → 1 · < 6% → 2 · ≥ 6% → 3 |
-| EPS growth (`eps`) | 8 | < 0 → 0 · < 2% → 1 · < 5% → 3 · < 10% → 6 · ≥ 10% → 8 |
-| Debt / EBITDA (`debt`) — lower is better | 6 | < 1.5 → 6 · < 2.5 → 5 · < 3.5 → 4 · < 5 → 1 · ≥ 5 → 0 |
-| ROIC (`roic`) | 14 | < 2% → 1 · < 6% → 3 · < 9% → 5 · < 12% → 7 · < 15% → 9 · < 20% → 11 · < 25% → 13 · ≥ 25% → 14 |
-| FCF (`fcf`) | 10 | < 3% → 1 · < 5% → 3 · < 8% → 6 · ≥ 8% → 10 |
-| Revenue growth (`revgr`) | 10 | < 0 → 0 · < 2% → 1 · < 5% → 3 · < 8% → 5 · < 12% → 7 · < 18% → 9 · ≥ 18% → 10 |
-| Operating margin (`opmar`) | 8 | < 5% → 0 · < 10% → 1 · < 15% → 3 · < 20% → 5 · < 30% → 7 · ≥ 30% → 8 |
+| Group | Metric (field) | Max | Bands (upper bound → points) |
+|---|---|---|---|
+| Dividend | Payout (`py`) | 10 | < 0 → 0 · < 50% → 10 · < 60% → 8 · < 75% → 6 · < 92% → 3 · ≥ 92% → 0 |
+| Dividend | Shareholder yield (`dy+buyback`) | 8 | < 0,5% → 0 · < 1,5% → 1 · < 2,5% → 2 · < 3,5% → 4 · < 4,5% → 6 · < 8% → 8 · ≥ 8% → 2 (yield trap) |
+| Dividend | Chowder (`dy+g5`) | 7 | < 8% → 0 · < 10% → 2 · < 12% → 4 · < 15% → 6 · ≥ 15% → 7 |
+| Growth | Dividend growth 3Y (`g3`) | 8 | < 0 → 0 · < 2% → 1 · < 5% → 3 · < 8% → 5 · < 12% → 7 · ≥ 12% → 8 |
+| Growth | Dividend growth 5Y (`g5`) | 10 | < 1% → 0 · < 2% → 1 · < 4% → 3 · < 8% → 6 · < 10% → 8 · ≥ 10% → 10 |
+| Growth | Dividend growth 10Y (`g10`) | 4 | < 0 → 0 · < 3% → 1 · < 6% → 3 · ≥ 6% → 4 |
+| Growth | EPS growth (`eps`) | 7 | < 0 → 0 · < 2% → 1 · < 5% → 3 · < 10% → 5 · ≥ 10% → 7 |
+| Growth | Revenue growth (`revgr`) | 6 | < 0 → 0 · < 2% → 1 · < 5% → 2 · < 8% → 3 · < 12% → 4 · < 18% → 5 · ≥ 18% → 6 |
+| Quality | ROIC (`roic`) | 12 | < 2% → 0 · < 6% → 2 · < 9% → 4 · < 12% → 6 · < 15% → 8 · < 20% → 10 · ≥ 20% → 12 |
+| Quality | FCF yield (`fcf`) | 10 | < 0 → 0 · < 3% → 1 · < 5% → 3 · < 8% → 6 · ≥ 8% → 10 |
+| Quality | Net debt / EBITDA (`debt`) | 10 | < 1,5 → 10 · < 2,5 → 8 · < 3,5 → 6 · < 5 → 2 · ≥ 5 → 0 |
+| Quality | Operating margin (`opmar`) | 8 | < 5% → 0 · < 10% → 1 · < 15% → 3 · < 20% → 5 · < 30% → 7 · ≥ 30% → 8 |
 
-Score colour bands (proportional to 103): **< 21** red · **< 42** orange · **< 62** yellow · **< 83** green · **≥ 83** dark green.
+Levels (`SCORE_TIERS`, every 20 points): **80–100** Excelente (manter / reforçar) · **60–79** Forte (acompanhar) · **40–59** Médio (reavaliar) · **20–39** Fraco (candidato a saída) · **0–19** Mau (vender). Every score colour in the app comes from these levels.
 The score is recalculated on every import; any stored `sc` or `yoc` is ignored.
 
 **Automatic inputs.** Where the thesis has the data, these inputs come from it instead of the `quality` section (`lib/autoQuality.ts`); the stored values stay as typed and are used where there is no data:
@@ -100,7 +100,7 @@ The score is recalculated on every import; any stored `sc` or `yoc` is ignored.
 - `eps`, `revgr`: median of the last up-to-5 yearly values of `epsGrowth` and `revenueGrowth` (needs 3 years), so one abnormal year does not decide the score.
 - `g1`, `g3`, `g5`, `g10`: dividend per share growth per year from `dividends.history`, latest full year vs n years before (rows with `partial: true` left out).
 - `str`: consecutive years of DPS increases in the history, only when longer than the typed streak.
-In the Quality Score table these values have a dashed border and are read-only.
+In the Quality Score table these values are shown as plain text with no box and cannot be edited (the inputs are disabled); they change only in the thesis. Fields with a box are manual.
 
 Notes:
 - `fcf` is scored higher-is-better but is labelled "FCF %" in the table and "FCF Payout" in the Teses block. Treat it as an FCF-based ratio.
@@ -133,15 +133,18 @@ When only half of a check is known, the known half decides and the evidence name
 **Teste de preço** (not a safety check): P/E = position price ÷ `eps` below 18, and free cash flow yield = `fcf ÷ marketCap` above 6%. Both pass → **Interessante**.
 
 ### 2.6a2b Fundamentais (stock page)
-Twenty cards after the checks, for stocks, from the thesis `fundamentals` plus `safety` and `dividends.history` (amounts in their `currency`; price ratios only when it matches the quote's). The header counts the cards with data (the price card always has the quote and is not counted).
-- **Growth** (Receita, Lucro): yearly rate over 10, 5 and 1 years, latest year of the history vs n years before (both positive).
+Seventeen cards after the checks, for stocks, from the thesis `fundamentals` plus `safety` and `dividends.history` (amounts in their `currency`; price ratios only when it matches the quote's). The header counts the cards with data (the price card always has the quote and is not counted).
+- **Growth** (Receita, Lucro): yearly rate over 10, 5 and 1 years, latest year of the amount history vs n years before (both positive); without amounts, the yearly growth rates in `fundamentals.history` (`revenueGrowth`, `netIncomeGrowth`) compounded over the last n consecutive years.
 - **Margens**: net margin = net income ÷ revenue; gross and operating as given. **Eficiência**: ROE, ROA, ROCE, ROIC as given.
 - **Endividamento**: (total debt − cash) ÷ EBITDA; debt ÷ equity; debt ÷ FCF in years. **Dívida líquida** is red when positive.
 - **Fluxo de caixa / Free cash flow**: FCF = `safety.fcf`, else OCF − CAPEX; history from `fcfHistory`, else OCF − CAPEX per year.
 - **Dividendos**: yield = dps ÷ price; payout = dps ÷ eps (amber above 75%). **Múltiplos**: P/E = price ÷ eps; FCF yield = FCF ÷ market cap.
-- **Altman Z**: above 2.99 safe, 1.81–2.99 grey, below 1.81 distress. **Piotroski**: 8–9 strong, 5–7 average, 0–4 weak.
-- **Acções em circulação**: `sharesChange` below −0.5% = buyback, above +0.5% = dilution. **Consenso**: target vs price and the ratings bar. **Perfil de mercado**: beta below 0.8 low volatility, above 1.2 high. **Avaliação de preço**: quote, 52-week range and distance to the high.
-- The chart button (cards with a history) opens the yearly bars (OCF vs CAPEX together), with hover values and a table view. Yearly metrics in `fundamentals.history` add charts to their card (e.g. ROIC to Eficiência, payout and yield to Dividendos, buyback yield to Acções em circulação); a card with several charts shows them as tabs. When a card has no LTM number, net debt/EBITDA, operating margin and ROIC show the latest full year.
+- **Acções em circulação**: `sharesChange` below −0.5% = buyback, above +0.5% = dilution. **Perfil de mercado**: beta below 0.8 low volatility, above 1.2 high. **Avaliação de preço**: quote, 52-week range and distance to the high.
+- The chart button (cards with a history) opens the yearly bars (OCF vs CAPEX together), with hover values and a table view. Yearly metrics in `fundamentals.history` add charts to their card (e.g. ROIC to Eficiência, payout and yield to Dividendos, buyback yield to Acções em circulação); a card with several charts shows them as tabs. When a card has no LTM number it shows the latest full year of `fundamentals.history`: margins (operating margin as the headline when there is no net margin), ROE/ROIC (ROIC as the headline when there is no ROE), net debt/EBITDA, debt/equity, interest coverage, current ratio, P/E, EV/EBITDA, FCF yield, dividend yield and payout (DPS from `dividends.history`). EPS without an amount shows last year's EPS growth, and 5-year growth from `epsGrowth` compounded; Acções em circulação shows the buyback yield, and a buyback yield above 0.5% reads as "Recompra"; Free cash flow takes its state from the FCF yield sign.
+
+**Completar (Finnhub)**: for a US-listed stock with a Finnhub key, fetches `/stock/metric` (free plan) and writes into the thesis only what is missing: TTM margins, ROE/ROA/ROIC, interest coverage, current and quick ratio, EV/EBITDA, PEG, beta, 52-week high/low (Finnhub's percentages divided by 100), and up to 15 years of `fundamentals.history` for gross/operating/net margin, ROE, ROA, ROIC, current ratio, debt/equity, payout, P/E and EV/EBITDA. Numbers already in the thesis are never replaced; `source` gets "+ Finnhub". Finnhub's free plan returns 403 for non-US listings, so the button is disabled for them.
+
+**Simulação guardada** (Teses, after Notas): the forecast saved in Calculadoras for that stock, with the range, price when saved, current price, upside, margin of safety and each method's low/central/high (methods left out of the forecast in grey).
 
 **Colar dados** (Fundamentais card, Teses and stock page): paste a yearly metrics table copied from a data site (header row with LTM and the period columns, e.g. `Dec '25`, `Jun '26`; one row per metric, tab-separated or one cell per line). Known labels (payout ratio, buyback yield, EPS %chg, net debt/EBITDA, ROIC, FCF yield, revenue growth, margins, dividend yield, DPS…) map to `fundamentals.history`; unknown rows are listed and ignored. Columns ending in January count as the previous year; the most common month is saved as `fyEnd`. Percentages become decimals. LTM goes to `fundamentals.ltm` (shown, not used by the score). A preview lists each metric with its years, latest value and LTM, with a checkbox to leave out metrics that make no sense for the company (e.g. IFRS 17 revenue at insurers). DPS only fills years missing in `dividends.history`; differing years are listed and replaced only when ticked. Nothing is saved until **Gravar**.
 

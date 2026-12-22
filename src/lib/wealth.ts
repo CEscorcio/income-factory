@@ -5,7 +5,7 @@ import { referencePrice } from './prices';
 // Any wealth key ending in "Investimentos" (e.g. "anaInvestimentos") is one owner's
 // section; the owner defaults to the capitalised prefix, or section.owner / section.label.
 export const isInvestmentKey = (key: string): boolean => /^[a-z][A-Za-z0-9]*Investimentos$/.test(key);
-export const INVESTMENT_COLORS = ["#f472b6", "#fbbf24", "#34d399", "#60a5fa", "#c084fc"];
+export const INVESTMENT_COLORS = ["#f472b6", "#fbbf24", "#38bdf8", "#60a5fa", "#c084fc"];
 export function wealthInvestments(
   wealth: Wealth | null | undefined,
 ): { key: string; owner: string; label: string; color: string }[] {
