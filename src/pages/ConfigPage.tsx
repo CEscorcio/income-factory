@@ -1,5 +1,6 @@
 import { ScoreLegend } from '../components/ScoreLegend';
-import type { AppData, Config, StatusMsg } from '../types';
+import type { AppData, BenchmarkSeries, Config, StatusMsg } from '../types';
+import { isoDay } from '../lib/dates';
 import { errMessage } from '../lib/utils';
 import { useState } from 'react';
 import { DividendDatesButton } from '../components/DividendDatesButton';
@@ -302,84 +303,8 @@ export function Conf({
                       <span className="text-xs text-[var(--muted)]">%</span>
                     </div>
                   </div>
-                  <div
-                    style={{
-                      padding: "10px 12px",
-                      background: "var(--surface)",
-                      borderRadius: 6,
-                      border: "1px solid var(--border)",
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: 13,
-                        fontWeight: 700,
-                        color: "var(--text)",
-                        whiteSpace: "nowrap",
-                        marginBottom: 6,
-                      }}
-                    >
-                      {"S&P 500 — retorno por ano"}
-                    </div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                      {Object.entries(cfg?.benchmarkCache?.sp500?.byYear || {}).map(([y, r]) => (
-                        <span
-                          key={y}
-                          style={{
-                            fontSize: 12,
-                            padding: "2px 7px",
-                            borderRadius: 5,
-                            background: "var(--s2)",
-                            color: "var(--muted)",
-                          }}
-                        >
-                          {y + ": "}
-                          <span style={{ color: r >= 0 ? "var(--green)" : "var(--red)", fontWeight: 700 }}>
-                            {(r >= 0 ? "+" : "") + (r * 100).toFixed(2).replace(".", ",") + "%"}
-                          </span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div
-                    style={{
-                      padding: "10px 12px",
-                      background: "var(--surface)",
-                      borderRadius: 6,
-                      border: "1px solid var(--border)",
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: 13,
-                        fontWeight: 700,
-                        color: "var(--text)",
-                        whiteSpace: "nowrap",
-                        marginBottom: 6,
-                      }}
-                    >
-                      MSCI World — retorno por ano
-                    </div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                      {Object.entries(cfg?.benchmarkCache?.msciWorld?.byYear || {}).map(([y, r]) => (
-                        <span
-                          key={y}
-                          style={{
-                            fontSize: 12,
-                            padding: "2px 7px",
-                            borderRadius: 5,
-                            background: "var(--s2)",
-                            color: "var(--muted)",
-                          }}
-                        >
-                          {y + ": "}
-                          <span style={{ color: r >= 0 ? "var(--green)" : "var(--red)", fontWeight: 700 }}>
-                            {(r >= 0 ? "+" : "") + (r * 100).toFixed(2).replace(".", ",") + "%"}
-                          </span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+                  <BenchmarkYears title="S&P 500 — retorno por ano" series={cfg?.benchmarkCache?.sp500} asOf={cfg?.benchmarkCache?.asOf} />
+                  <BenchmarkYears title="MSCI World — retorno por ano" series={cfg?.benchmarkCache?.msciWorld} asOf={cfg?.benchmarkCache?.asOf} />
                   <div
                     style={{
                       display: "flex",
@@ -391,11 +316,9 @@ export function Conf({
                     }}
                   >
                     <div style={{ fontSize: 11, color: "var(--muted)" }}>
-                      {"Última actualização: " +
-                        (cfg?.benchmarkCache?.asOf || "—") +
-                        (cfg?.benchmarkCache?.sp500?.source
-                          ? " · " + cfg.benchmarkCache.sp500.source.split(" · ").slice(1).join(" · ")
-                          : "")}
+                      {cfg?.benchmarkCache?.sp500?.source
+                        ? "Fonte: " + cfg.benchmarkCache.sp500.source.split(" · ").slice(1).join(" · ")
+                        : "Sem dados: actualiza com a chave do Alpha Vantage."}
                     </div>
                     <button
                       className="btn-secondary ml-0"
@@ -439,6 +362,35 @@ export function Conf({
           initialTab={confTab}
         />
       </div>
+    </div>
+  );
+}
+
+/** One benchmark's yearly total returns, with the date of the last monthly close in the header. */
+function BenchmarkYears({ title, series, asOf }: { title: string; series?: BenchmarkSeries; asOf?: string }) {
+  const years = Object.entries(series?.byYear || {});
+  const days = asOf ? Math.round((Date.parse(isoDay(new Date())) - Date.parse(asOf)) / 86400000) : null;
+  const ago = days == null ? "" : days <= 0 ? "hoje" : days === 1 ? "há 1 dia" : "há " + days + " dias";
+  return (
+    <div style={{ padding: "10px 12px", background: "var(--surface)", borderRadius: 6, border: "1px solid var(--border)" }}>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
+        <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", whiteSpace: "nowrap" }}>{title}</span>
+        <span style={{ fontSize: 11, color: "var(--muted)", whiteSpace: "nowrap" }} title="Data do último fecho mensal usado nos retornos">
+          {asOf ? "Dados até " + asOf + " · " + ago : "Ainda não actualizado"}
+        </span>
+      </div>
+      {years.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {years.map(([y, r]) => (
+            <span key={y} style={{ fontSize: 12, padding: "2px 7px", borderRadius: 5, background: "var(--s2)", color: "var(--muted)" }}>
+              {y + ": "}
+              <span style={{ color: r >= 0 ? "var(--green)" : "var(--red)", fontWeight: 700 }}>
+                {(r >= 0 ? "+" : "") + (r * 100).toFixed(2).replace(".", ",") + "%"}
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
