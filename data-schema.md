@@ -139,7 +139,7 @@ Keys written by the price and exchange-rate updates:
 
 | Key | Notes |
 |---|---|
-| `portfolioOwner` | Name shown on Net Worth for the main portfolio (stocks + ETFs) and for interest without an owner. Set in Config → Dono da carteira. Default `Eu`. |
+| `portfolioOwner` | No longer used: the main portfolio is always shown as "Carteira Principal". Ignored when present in old files. |
 | `fxEurUsd`, `fxEurUsdAsOf` | EUR/USD rate and its date. The **BCE** button fills them with the European Central Bank reference rate and also adds that day to `fxHistory.rates`. |
 | `snowGoal`, `snowMonthly` | Optional. Saved defaults of Analytics → Dividend Snowball Projection: annual income goal (gross €) and monthly contribution (€). |
 | `priceProvider` | Last provider used in "Cotações online": `twelvedata`, `alphavantage` or `finnhub`. |
