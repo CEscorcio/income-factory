@@ -6,7 +6,9 @@ import type { QualMap } from '../lib/portfolio';
 export interface FeedEvent {
   date: string;
   t: string;
-  kind: 'ex' | 'pay' | 'earn';
+  kind: 'ex' | 'pay' | 'earn' | 'coupon' | 'maturity' | 'matured';
+  /** Bonds: face value repaid at maturity. */
+  principal?: number;
   amount?: number | null;
   cur?: string;
   estimated?: boolean;
@@ -28,6 +30,7 @@ import { cx, fn, fp, getAv, getSoldDivTotal, positionTotalReturn } from '../lib/
 import { FEED_HORIZON_DAYS, useFinnhubFeed } from '../lib/finnhub';
 import { buildQualMap, getIncome, getIncomeYear, getQual, hasDividend, normTicker } from '../lib/portfolio';
 import { positionCurrency } from '../lib/prices';
+import { bondFace, bondFlows, maturedOpenBonds } from '../lib/bonds';
 import { investmentsOf, investmentsSummary, wealthInvestments } from '../lib/wealth';
 import { analysisUpside } from './AnalysisPage';
 
@@ -91,6 +94,9 @@ export const FEED_KINDS: Record<FeedEvent['kind'], { label: string; color: strin
   ex: { label: "Ex-dividendo", color: "var(--blue)" },
   pay: { label: "Pagamento", color: "var(--green)" },
   earn: { label: "Resultados", color: "var(--proj)" },
+  coupon: { label: "Cupão", color: "var(--gold)" },
+  maturity: { label: "Vencimento", color: "var(--gold)" },
+  matured: { label: "Venceu", color: "var(--red)" },
 };
 export const EARN_HOUR: Record<string, string> = { bmo: "antes da abertura", amc: "após o fecho", dmh: "durante a sessão" };
 export function FeedStatus({ feed, label }: { feed: Feed; label: string }) {
@@ -132,13 +138,27 @@ export function UpcomingEventsCard({
           earn.push({ date: e.date, t: x.t, kind: "earn", hour: e.hour, eps: e.eps, q: e.q, y: e.y });
       }),
     );
-    const order = { earn: 0, ex: 1, pay: 2 };
-    return [...div, ...earn].sort(
+    // Bonds: coupons and maturity in the horizon, and matured bonds whose redemption is not recorded.
+    const bonds: FeedEvent[] = [];
+    (pos || []).forEach((p) =>
+      bondFlows(p, today, end).forEach((f) =>
+        bonds.push({ date: f.date, t: f.t, kind: f.kind, amount: f.interest, principal: f.principal, cur: f.cur }),
+      ),
+    );
+    maturedOpenBonds(pos, today)
+      .filter((p) => (p.maturity as string) < today)
+      .forEach((p) => bonds.push({ date: p.maturity as string, t: p.t, kind: "matured", principal: bondFace(p), cur: p.cat === "USD" ? "$" : "€" }));
+    const order = { matured: -1, earn: 0, ex: 1, pay: 2, coupon: 3, maturity: 4 };
+    return [...bonds, ...div, ...earn].sort(
       (a, b) => a.date.localeCompare(b.date) || order[a.kind] - order[b.kind] || a.t.localeCompare(b.t),
     );
   }, [pos, cfg, qual, feed.cache, feed.tickers, today]);
+  const isBondEv = (k: FeedEvent['kind']) => k === "coupon" || k === "maturity" || k === "matured";
+  const hasBondEv = events.some((e) => isBondEv(e.kind));
   const rows = events.filter(
-    (e) => filter === "all" || (filter === "earn" ? e.kind === "earn" : e.kind !== "earn"),
+    (e) =>
+      filter === "all" ||
+      (filter === "earn" ? e.kind === "earn" : filter === "bond" ? isBondEv(e.kind) : e.kind === "ex" || e.kind === "pay"),
   );
   return (
     <div className="card feed-card">
@@ -148,6 +168,7 @@ export function UpcomingEventsCard({
           ["all", "Todos"],
           ["div", "Dividendos"],
           ["earn", "Resultados"],
+          ...(hasBondEv ? [["bond", "Juros"]] : []),
         ].map(([k, l]) => (
           <button key={k} className={"feed-chip" + (filter === k ? " on" : "")} onClick={() => setFilter(k)}>
             {l}
@@ -175,9 +196,15 @@ export function UpcomingEventsCard({
                     ]
                       .filter(Boolean)
                       .join(" · ")
-                  : e.amount != null
-                    ? "≈ " + e.cur + fn(e.amount)
-                    : "";
+                  : e.kind === "matured"
+                    ? "Regista o reembolso de " + e.cur + fn(e.principal) + " em Transacções"
+                    : e.kind === "maturity"
+                      ? "Reembolso " + e.cur + fn(e.principal) + (e.amount ? " · juros ≈ " + e.cur + fn(e.amount) : "")
+                      : e.kind === "coupon"
+                        ? "≈ " + e.cur + fn(e.amount) + " de juros"
+                        : e.amount != null
+                          ? "≈ " + e.cur + fn(e.amount)
+                          : "";
               return (
                 <div key={e.t + e.kind + e.date + i} className="feed-ev">
                   <div className="feed-date">
@@ -602,6 +629,13 @@ export function Dash({
       Object.entries(p.divByYear || {}).forEach(([y, v]) => {
         if (v > 0)
           divTx.push({ date: new Date(parseInt(y), 5, 30), cf: toEUR(p, v), type: "dividend", cat: p.cat });
+      });
+    });
+    // Bond coupons received count like dividends in the return.
+    [...(pos || []), ...(sold || [])].forEach((p) => {
+      Object.entries(p.interestByYear || {}).forEach(([y, v]) => {
+        if (v > 0)
+          divTx.push({ date: new Date(parseInt(y), 5, 30), cf: toEUR(p, v), type: "interest", cat: p.cat });
       });
     });
     const allCF = [...allTx, ...divTx].sort((a, b) => a.date.getTime() - b.date.getTime());

@@ -27,6 +27,14 @@ export interface Position {
   maturity?: string;
   /** Bonds: yield to maturity at purchase (decimal, 0.0451 = 4.51%). */
   ytm?: number;
+  /** Bonds: annual coupon rate (decimal, 0.034 = 3.4%); none or 0 = zero-coupon (T-bills). */
+  coupon?: number;
+  /** Bonds: coupon payments per year (1, 2, 4 or 12). */
+  couponFreq?: number;
+  /** Bonds: one coupon date as MM-DD (default: the maturity's day and month). */
+  couponDate?: string;
+  /** Bonds: interest received per year (coupons), kept apart from dividends (`divByYear`). */
+  interestByYear?: Record<string, number>;
   cv: number;
   n: number;
   id?: string;

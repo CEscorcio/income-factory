@@ -256,6 +256,10 @@ export function getSoldDivTotal(p: Pick<Position, 'divByYear' | 'div'>): number 
     ? Object.values(p.divByYear).reduce((s, v) => s + (v || 0), 0)
     : p.div || 0;
 }
+// Everything a closed position paid while held: dividends plus a bond's interest (coupons).
+export function getSoldIncomeTotal(p: Pick<Position, 'divByYear' | 'div' | 'interestByYear'>): number {
+  return getSoldDivTotal(p) + Object.values(p.interestByYear || {}).reduce((s, v) => s + (v || 0), 0);
+}
 export function getSoldSummary(p: Position | null | undefined) {
   if (p?.transactions?.length) {
     const sells = fifoEngine(p.transactions).sells;

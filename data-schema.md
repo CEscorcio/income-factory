@@ -22,7 +22,9 @@ Importing this file **replaces all data** in the app. Any section left out is im
 
 ## Versions
 
-`schemaVersion` is the version of this layout. When a future release changes the shape of a section, the version goes up and the app converts older files on import, step by step (`DATA_MIGRATIONS` in `index.html`). A file with a version newer than the app is refused with a message asking to update the app.
+`schemaVersion` is the version of this layout. When a future release changes the shape of a section, the version goes up and the app converts older files on import, step by step (`DATA_MIGRATIONS` in `src/lib/dataFile.ts`). A file with a version newer than the app is refused with a message asking to update the app.
+
+- **3** (December 2026): a bond's interest moves from `divByYear`/`div` to `interestByYear`, so it no longer counts as dividends. Version 2 files are converted on import.
 
 ## Old files
 
@@ -53,6 +55,10 @@ One list with every position. Closed positions carry `"status": "sold"`; anythin
 | `kind` | `"bond"` | no | Marks a bond or T-bill. `cat` is then its currency (`USD` or `EUR`, never `ETF`). Quantity is in lots of 100 face value and prices are in % of face, so `n × price` is the cost. Bonds are priced by hand and left out of the price APIs, dividends, quality and calculators. |
 | `maturity` | `"YYYY-MM-DD"` | no | Bonds: maturity date. |
 | `ytm` | number | no | Bonds: yield to maturity at purchase, as a decimal (`0.0451` = 4.51%). |
+| `coupon` | number | no | Bonds: annual coupon rate, decimal (`0.034` = 3.4%). Missing or 0 = zero-coupon (T-bill): the interest is the discount, face − cost, received at maturity. |
+| `couponFreq` | `1` \| `2` \| `4` \| `12` | no | Bonds: coupon payments per year (default 1). |
+| `couponDate` | `"MM-DD"` | no | Bonds: one coupon date; the others follow every 12 ÷ `couponFreq` months. Default: the maturity's day and month. |
+| `interestByYear` | `{ "YYYY": number }` | no | Bonds: interest (coupons) received per year, in the position's currency. Kept apart from `divByYear`. |
 | `cv` | number ≥ 0 | yes | Current price per share, in the position's own currency. |
 | `n` | number ≥ 0 | – | Shares. **Recomputed from `transactions`** (FIFO) when transactions exist. |
 | `transactions` | Transaction[] | yes in practice | Source of truth for shares and average cost. |

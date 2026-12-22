@@ -31,6 +31,22 @@ export function validateImportedPositions(value: any, label: string): Position[]
       throw new Error(`${position.t}: data de vencimento inválida.`);
     if (position.ytm !== undefined && !Number.isFinite(position.ytm))
       throw new Error(`${position.t}: a yield (ytm) deve ser um número.`);
+    if (position.coupon !== undefined && (!Number.isFinite(position.coupon) || position.coupon < 0))
+      throw new Error(`${position.t}: o cupão deve ser um número ≥ 0.`);
+    if (position.couponFreq !== undefined && ![1, 2, 4, 12].includes(position.couponFreq))
+      throw new Error(`${position.t}: couponFreq deve ser 1, 2, 4 ou 12.`);
+    if (
+      position.couponDate !== undefined &&
+      (typeof position.couponDate !== "string" || !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(position.couponDate))
+    )
+      throw new Error(`${position.t}: couponDate deve ser MM-DD.`);
+    if (position.interestByYear !== undefined) {
+      if (!position.interestByYear || typeof position.interestByYear !== "object" || Array.isArray(position.interestByYear))
+        throw new Error(`${position.t}: interestByYear deve ser um objecto ano → valor.`);
+      Object.values(position.interestByYear).forEach((v) => {
+        if (!Number.isFinite(v)) throw new Error(`${position.t}: interestByYear tem um valor que não é número.`);
+      });
+    }
     if (position.transactions !== undefined) {
       if (!Array.isArray(position.transactions)) throw new Error(`Transacções inválidas em ${position.t}.`);
       const historyError = validateTransactionHistory(position.transactions);

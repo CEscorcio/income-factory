@@ -3,11 +3,12 @@ import type { Config, IncomeMap, Position, QualityItem, Theses, WhtCountry } fro
 import type { FifoSale } from '../lib/fifo';
 import { isBond, isStock } from '../lib/assets';
 import { SafetyChecks } from '../components/SafetyChecks';
+import { bondFlows, interestReceivedTotal, interestToMaturity } from '../lib/bonds';
 import { useEffect } from 'react';
 import { decelTone } from '../components/dividendCards';
 import { MicroLabel, SectionHead } from '../components/ui';
 import { calcHoldingYears } from '../lib/constants';
-import { currencySymbol, estimateBuyLotHoldingYears, estimateDividendsByBuy, fifoEngine, fn, fp, getAv, getSoldDivTotal, holdingTierLabel, positionTotalReturn } from '../lib/fifo';
+import { currencySymbol, estimateBuyLotHoldingYears, estimateDividendsByBuy, fifoEngine, fn, fp, getAv, getSoldIncomeTotal, holdingTierLabel, positionTotalReturn } from '../lib/fifo';
 import { buildQualMap, getIncome, getIncomeYear, getQual, incomeByYear } from '../lib/portfolio';
 import { cgRateForHoldingBase } from '../lib/tax';
 
@@ -357,7 +358,7 @@ export function StockPage({
   const unrealizedPL = (curPrice - avCost) * shares;
   const unrealizedPLp = avCost > 0 ? (curPrice - avCost) / avCost : 0;
   const realizedPL = fifo.sells.reduce((s, sl) => s + sl.realPL, 0);
-  const cumDiv = isSold ? getSoldDivTotal(p) : getIncome(income, p.t);
+  const cumDiv = isSold ? getSoldIncomeTotal(p) : getIncome(income, p.t);
   // Open positions: shares held + shares already sold + dividends, over the cost of every buy.
   const openTR = isSold ? null : positionTotalReturn(p, income);
   const totalReturn = isSold || !openTR ? realizedPL + cumDiv : openTR.total;
@@ -489,6 +490,13 @@ export function StockPage({
               isEtf && SMRow("TER", pct2((cfg?.etfTer || {})[p.t])),
               isBond(p) && SMRow("Vencimento", p.maturity || "—"),
               isBond(p) && SMRow("Yield na compra", p.ytm != null ? pct2(p.ytm) : "—"),
+              isBond(p) && SMRow("Cupão", p.coupon ? pct2(p.coupon) + " · " + (p.couponFreq || 1) + "×/ano" : "Sem cupão (desconto)"),
+              isBond(p) && !isSold && (() => {
+                const next = bondFlows(p, todayStr, p.maturity || todayStr).find((f) => f.interest > 0);
+                return SMRow("Próximos juros", next ? next.date + " · " + sym + fn(next.interest) : "—");
+              })(),
+              isBond(p) && !isSold && SMRow("Juros até ao vencimento", sym + fn(interestToMaturity(p, todayStr))),
+              isBond(p) && SMRow("Juros recebidos", sym + fn(interestReceivedTotal(p))),
               p.f === "🔴" && SMRow("Flag", "🔴 marcado para revisão"),
               p.note && SMRow("Nota", p.note),
               SectionHead("Posição & Custo"),

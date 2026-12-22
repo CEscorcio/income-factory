@@ -1,4 +1,5 @@
 import { validateImportedAnalysis } from './analysis';
+import { moveBondInterest } from './assets';
 import { DCFG } from './constants';
 import { fifoEngine } from './fifo';
 import { cleanQuality, incomeByYear, normalizeIncomeKeys } from './portfolio';
@@ -44,9 +45,17 @@ export type DataFileRead =
 // If the shape of an existing section changes, bump DATA_SCHEMA_VERSION and add
 // a step to DATA_MIGRATIONS that converts the previous version, so old files keep importing.
 export const DATA_FILE_APP = "income-factory";
-export const DATA_SCHEMA_VERSION = 2;
+export const DATA_SCHEMA_VERSION = 3;
 export const DATA_MIGRATIONS: Record<number, (file: any) => any> = {
-  // 2: { ... } → 3: { ... }   e.g. 2:file=>({...file,schemaVersion:3,newSection:[]})
+  // 3: a bond's interest moves from divByYear/div to interestByYear, so it no longer counts as dividends.
+  2: (file) => ({
+    ...file,
+    schemaVersion: 3,
+    portfolio:
+      file.portfolio && Array.isArray(file.portfolio.positions)
+        ? { ...file.portfolio, positions: file.portfolio.positions.map(moveBondInterest) }
+        : file.portfolio,
+  }),
 };
 export function emptyDataset(): Dataset {
   return {
@@ -174,6 +183,10 @@ export function readLegacyPortfolio(data: any): { positions: Position[] | undefi
       ...(p.kind ? { kind: p.kind } : {}),
       ...(p.maturity ? { maturity: p.maturity } : {}),
       ...(p.ytm != null ? { ytm: p.ytm } : {}),
+      ...(p.coupon != null ? { coupon: p.coupon } : {}),
+      ...(p.couponFreq != null ? { couponFreq: p.couponFreq } : {}),
+      ...(p.couponDate ? { couponDate: p.couponDate } : {}),
+      ...(p.interestByYear ? { interestByYear: p.interestByYear } : {}),
       sec: p.sec || "",
       name: p.name || p.t,
       country: p.country || "",
