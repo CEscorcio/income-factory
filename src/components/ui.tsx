@@ -1,14 +1,14 @@
 import { useState, memo, createContext, useContext, createElement } from 'react';
 import type { CSSProperties, KeyboardEvent, ReactNode, SyntheticEvent } from 'react';
 
-// Context providing the "open stock detail modal" function to any ticker
+// Context providing the "open stock page" function to any ticker
 // display anywhere in the tree, without prop-drilling setSelectedTicker
 // through every intermediate page/table component. Default no-op so any
 // ticker rendered outside the provider (shouldn't happen) fails silently
 // instead of throwing.
 export const TickerCtx = createContext<(t: string) => void>(() => {});
-// ── Stock Detail Modal ──────────────────────────────────────────────────
-// Click-to-inspect modal on any ticker. Consolidates position, P&L, income,
+// ── Stock page link ──────────────────────────────────────────────────
+// Click on any ticker to open its own page (#acao/<ticker>). Consolidates position, P&L, income,
 // quality, fundamentals and tax data already held in app state into one view.
 export function TickerLink({
   t,
@@ -89,7 +89,7 @@ export function MicroLabel(text: ReactNode, opts?: MicroLabelOpts) {
     text,
   );
 }
-// Error boundaries: a render error in one page (or the stock modal) shows a
+// Error boundaries: a render error in one page (or a stock page) shows a
 // recoverable message instead of unmounting the whole app. The data in
 // localStorage is untouched, so the user can still export it.
 // Makes a non-button element (sortable <th>, clickable row) usable from the keyboard.
