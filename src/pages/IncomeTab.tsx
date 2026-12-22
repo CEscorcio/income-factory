@@ -550,7 +550,7 @@ export function Income({
               hint={qualLastUpdate ? "Última actualização: " + qualLastUpdate : ""}
             />
             <div className="kpi-sub" style={{ margin: "-4px 0 10px" }}>
-              Caixas tracejadas: valores automáticos, calculados a partir dos dados da tese (último ano; crescimento do EPS e da receita em média de 5 anos; crescimento do dividendo pelo histórico). As restantes editam-se à mão.
+              Caixas tracejadas: valores automáticos, calculados a partir dos dados da tese (último ano; crescimento do EPS e da receita: mediana dos últimos 5 anos; crescimento do dividendo pelo histórico). As restantes editam-se à mão.
             </div>
             <div className="card-table sticky-head">
               <table>

@@ -1,5 +1,5 @@
 // Quality Score inputs taken from the thesis data instead of typed by hand.
-// fundamentals.history (latest full year; growth as a 5-year average) and dividends.history (DPS growth).
+// fundamentals.history (latest full year; growth as the 5-year median) and dividends.history (DPS growth).
 // The stored quality section keeps the hand-typed values; this layer replaces them where the data exists.
 import type { QualityItem, Thesis, Theses } from '../types';
 import { calcScore } from './scoring';
@@ -16,12 +16,16 @@ const latest = (h: Hist) => {
   const ys = years(h);
   return ys.length ? (h as Record<string, number>)[ys[ys.length - 1]] : null;
 };
-/** Average yearly growth over the last up-to-5 years of a yearly growth-rate series (geometric); needs 3. */
-export function avgGrowth(h: Hist, n = 5): number | null {
-  const ys = years(h).slice(-n);
-  if (ys.length < 3) return null;
-  const prod = ys.reduce((a, y) => a * (1 + (h as Record<string, number>)[y]), 1);
-  return prod > 0 ? Math.pow(prod, 1 / ys.length) - 1 : null;
+/** Typical yearly growth: median of the last up-to-5 values of a yearly growth-rate series (needs 3).
+ *  The median keeps a one-off year (e.g. +966% after a bad year) from deciding the score. */
+export function typicalGrowth(h: Hist, n = 5): number | null {
+  const v = years(h)
+    .slice(-n)
+    .map((y) => (h as Record<string, number>)[y])
+    .sort((a, b) => a - b);
+  if (v.length < 3) return null;
+  const m = Math.floor(v.length / 2);
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
 /** Dividend per share by full year (partial years left out). */
 function dpsByYear(th: Thesis | undefined): Map<number, number> {
@@ -68,8 +72,8 @@ export function autoQualityItem(q: QualityItem, th: Thesis | undefined): Quality
   set('roic', latest(H.roic));
   set('fcf', latest(H.fcfYield));
   set('opmar', latest(H.operatingMargin));
-  set('eps', avgGrowth(H.epsGrowth));
-  set('revgr', avgGrowth(H.revenueGrowth));
+  set('eps', typicalGrowth(H.epsGrowth));
+  set('revgr', typicalGrowth(H.revenueGrowth));
   const dps = dpsByYear(th);
   for (const [k, n] of [['g1', 1], ['g3', 3], ['g5', 5], ['g10', 10]] as const) set(k, dpsGrowth(dps, n));
   // The history is short; a longer hand-typed streak is kept.
