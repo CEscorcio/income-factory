@@ -282,7 +282,11 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
     "altmanZ": 3.4, "piotroski": 7,
     "evEbitda": 22.5, "peg": 3.1,
     "analystTarget": 66, "analystRatings": { "strongBuy": 6, "buy": 12, "hold": 5, "sell": 1, "strongSell": 0 },
-    "institutionalPct": 0.70, "insiderPct": 0.006, "beta": 0.6, "week52High": 65, "week52Low": 52
+    "institutionalPct": 0.70, "insiderPct": 0.006, "beta": 0.6, "week52High": 65, "week52Low": 52,
+    "history": {                                                  // optional: year → value per metric, for the card charts
+      "payout": { "2024": 0.2078, "2025": 0.2029 },               // ratios as decimals; full years only (no LTM)
+      "netDebtEbitda": { "2024": 3.71, "2025": 3.42 }             // multiples as plain numbers
+    }
   },
 
   // optional — free-text notes (what to monitor, reminders), edited in the Notas card on the Teses page
@@ -290,7 +294,7 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
 }
 ```
 
-**`fundamentals`** feeds the Fundamentais cards on the stock page (see `app-guide.md` 2.6a2b); they also read `safety` (`dps`, `eps`, `fcf`, `equity`, `marketCap`, `fcfHistory`, `epsHistory`) and `dividends.history`. Nothing is estimated: a missing number shows "—".
+**`fundamentals`** feeds the Fundamentais cards on the stock page (see `app-guide.md` 2.6a2b); they also read `safety` (`dps`, `eps`, `fcf`, `equity`, `marketCap`, `fcfHistory`, `epsHistory`) and `dividends.history`. Nothing is estimated: a missing number shows "—". `history` keys: `revenueGrowth`, `netIncomeGrowth`, `grossMargin`, `operatingMargin`, `netMargin`, `roe`, `roa`, `roce`, `roic`, `netDebtEbitda`, `debtEquity`, `interestCoverage`, `currentRatio`, `epsGrowth`, `buybackYield`, `dividendYield`, `payout`, `pe`, `evEbitda`, `fcfYield` (ratios as decimals, multiples as numbers). Unknown keys are ignored. `dividendYield` and `payout` fall back to `dividends.history`.
 
 **`safety`** feeds the four safety checks and the price test on the stock page (see `app-guide.md` 2.6a2). Amounts are plain numbers (not strings). A missing field leaves that check "Sem dados"; the no-cut check also uses `dividends.history` and the payout check falls back to `quality.py`.
 

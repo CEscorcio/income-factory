@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Position, Thesis } from '../types';
 import type { FundCard, FundChart, Tone } from '../lib/fundamentals';
 import { fundamentalCards } from '../lib/fundamentals';
-import { bigMoney, money } from '../lib/safety';
+import { bigMoney, dec, money, pct } from '../lib/safety';
 import { InfoTooltip } from './ui';
 
 // Series colours: validated pair for the dark surface (CVD-safe); one series uses the first.
@@ -12,11 +12,11 @@ const toneClass = (t: Tone) => (t ? " fd-" + t : "");
 /** Stock page: fundamentals cards (template; numbers come from theses[t].fundamentals and .safety). */
 export function Fundamentals({ p, thesis }: { p: Position; thesis?: Thesis }) {
   const cards = fundamentalCards(p, thesis);
-  const [chart, setChart] = useState<FundChart | null>(null);
+  const [charts, setCharts] = useState<FundChart[] | null>(null);
   const cur = thesis?.fundamentals?.currency || thesis?.safety?.currency;
   // The price card always has the quote, so it does not count as thesis data.
   const counted = cards.filter((c) => c.key !== "price");
-  const filled = counted.filter((c) => c.value != null).length;
+  const filled = counted.filter((c) => c.value != null || c.charts?.length).length;
   const meta = thesis?.fundamentals;
   return (
     <div className="card fd-card">
@@ -30,10 +30,10 @@ export function Fundamentals({ p, thesis }: { p: Position; thesis?: Thesis }) {
       </div>
       <div className="fd-grid">
         {cards.map((c) => (
-          <CardView key={c.key} c={c} onChart={c.chart ? () => setChart(c.chart as FundChart) : undefined} />
+          <CardView key={c.key} c={c} onChart={c.charts?.length ? () => setCharts(c.charts as FundChart[]) : undefined} />
         ))}
       </div>
-      {chart && <ChartModal chart={chart} cur={cur} onClose={() => setChart(null)} />}
+      {charts && <ChartModal charts={charts} cur={cur} onClose={() => setCharts(null)} />}
     </div>
   );
 }
@@ -92,27 +92,39 @@ function CardView({ c, onChart }: { c: FundCard; onChart?: () => void }) {
 }
 
 /** Bars per year (one or two series) on a single axis, with hover tooltip and a table view. */
-function ChartModal({ chart, cur, onClose }: { chart: FundChart; cur?: string; onClose: () => void }) {
+function ChartModal({ charts, cur: amountCur, onClose }: { charts: FundChart[]; cur?: string; onClose: () => void }) {
+  const [tab, setTab] = useState(0);
+  const chart = charts[Math.min(tab, charts.length - 1)];
+  const ratio = chart.unit === "pct" || chart.unit === "x";
+  const cur = ratio ? undefined : amountCur;
   const [hover, setHover] = useState<number | null>(null);
   const [table, setTable] = useState(false);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
+    // Capture phase: Escape closes the popup only, not the stock page behind it.
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", k, true);
+    return () => window.removeEventListener("keydown", k, true);
   }, [onClose]);
-  const fmt = (v: number) => (chart.unit === "big" ? bigMoney(v, cur) : money(v, cur));
+  const fmt = (v: number) =>
+    chart.unit === "big" ? bigMoney(v, cur) : chart.unit === "pct" ? pct(v, 2) : chart.unit === "x" ? dec(v, 2) + "x" : money(v, cur);
   const years = [...new Set(chart.series.flatMap((s) => Object.keys(s.data)))].sort();
   const vals = chart.series.flatMap((s) => Object.values(s.data));
   // Axis in a fixed scale named in the title ("mil milhões"), with round tick values.
   const absMax = Math.max(...vals.map(Math.abs), 0);
-  const scale = chart.unit === "big" ? (absMax >= 1e9 ? 1e9 : absMax >= 1e6 ? 1e6 : 1) : 1;
+  const scale = chart.unit === "big" ? (absMax >= 1e9 ? 1e9 : absMax >= 1e6 ? 1e6 : 1) : chart.unit === "pct" ? 0.01 : 1;
   const scaleName = scale === 1e9 ? "mil milhões" : scale === 1e6 ? "milhões" : "";
   const raw = (Math.max(0, ...vals) - Math.min(0, ...vals)) / scale / 4 || 1;
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const step = ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw) || 10) * mag * scale;
   const max = Math.ceil(Math.max(0, ...vals) / step) * step;
   const min = Math.floor(Math.min(0, ...vals) / step) * step;
-  const tickFmt = (v: number) => (v / scale).toLocaleString("pt-PT", { maximumFractionDigits: chart.unit === "share" ? 2 : 1 });
+  const tickFmt = (v: number) =>
+    (v / scale).toLocaleString("pt-PT", { maximumFractionDigits: chart.unit === "share" || chart.unit === "x" ? 2 : 1 }) +
+    (chart.unit === "pct" ? "%" : chart.unit === "x" ? "x" : "");
   const W = 720,
     H = 300,
     PL = 44,
@@ -141,6 +153,15 @@ function ChartModal({ chart, cur, onClose }: { chart: FundChart; cur?: string; o
             </button>
           </div>
         </div>
+        {charts.length > 1 && (
+          <div className="fd-tabs" role="tablist">
+            {charts.map((c, i) => (
+              <button key={c.title} role="tab" aria-selected={i === tab} className={"fb" + (i === tab ? " on" : "")} onClick={() => { setTab(i); setHover(null); }}>
+                {c.title}
+              </button>
+            ))}
+          </div>
+        )}
         {ns > 1 && (
           <div className="fd-legend">
             {chart.series.map((s, i) => (
@@ -208,7 +229,7 @@ function ChartModal({ chart, cur, onClose }: { chart: FundChart; cur?: string; o
               <line x1={PL} x2={W - PR} y1={y(0)} y2={y(0)} stroke="var(--muted)" strokeWidth={1} />
             </svg>
             {hover != null && (
-              <div className="fd-tip" style={{ left: `${Math.min(85, Math.max(15, ((PL + hover * slot + slot / 2) / W) * 100))}%` }}>
+              <div className="fd-tip" style={((x) => ({ left: `${x}%`, transform: `translateX(-${x}%)` }))(((PL + hover * slot + slot / 2) / W) * 100)}>
                 <b>{years[hover]}</b>
                 {chart.series.map((s, i) => (
                   <div key={s.name}>

@@ -134,7 +134,7 @@ Twenty cards after the checks, for stocks, from the thesis `fundamentals` plus `
 - **Dividendos**: yield = dps ÷ price; payout = dps ÷ eps (amber above 75%). **Múltiplos**: P/E = price ÷ eps; FCF yield = FCF ÷ market cap.
 - **Altman Z**: above 2.99 safe, 1.81–2.99 grey, below 1.81 distress. **Piotroski**: 8–9 strong, 5–7 average, 0–4 weak.
 - **Acções em circulação**: `sharesChange` below −0.5% = buyback, above +0.5% = dilution. **Consenso**: target vs price and the ratings bar. **Perfil de mercado**: beta below 0.8 low volatility, above 1.2 high. **Avaliação de preço**: quote, 52-week range and distance to the high.
-- The chart button (cards with a history) opens the yearly bars (OCF vs CAPEX together), with hover values and a table view.
+- The chart button (cards with a history) opens the yearly bars (OCF vs CAPEX together), with hover values and a table view. Yearly metrics in `fundamentals.history` add charts to their card (e.g. ROIC to Eficiência, payout and yield to Dividendos, buyback yield to Acções em circulação); a card with several charts shows them as tabs. When a card has no LTM number, net debt/EBITDA, operating margin and ROIC show the latest full year.
 
 ### 2.6a3 Bond interest
 Bonds (`kind: "bond"`) pay interest, not dividends, and are kept out of every dividend total. Face value = quantity × 100.

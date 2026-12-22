@@ -16,10 +16,34 @@ export interface FundSeries {
 }
 export interface FundChart {
   title: string;
-  /** "big": amounts like revenue (mil milhões); "share": per-share amounts. */
-  unit: 'big' | 'share';
+  /** "big": amounts like revenue (mil milhões); "share": per-share amounts; "pct": ratio shown as %; "x": multiple. */
+  unit: 'big' | 'share' | 'pct' | 'x';
   series: FundSeries[];
 }
+
+/** Yearly metrics read from fundamentals.history: key → chart title, unit and the card that shows it. */
+export const FUND_METRICS: Record<string, { title: string; unit: FundChart['unit']; card: string }> = {
+  revenueGrowth: { title: "Crescimento da receita (1 ano)", unit: "pct", card: "revenue" },
+  netIncomeGrowth: { title: "Crescimento do lucro (1 ano)", unit: "pct", card: "netIncome" },
+  grossMargin: { title: "Margem bruta", unit: "pct", card: "margins" },
+  operatingMargin: { title: "Margem operacional", unit: "pct", card: "margins" },
+  netMargin: { title: "Margem líquida", unit: "pct", card: "margins" },
+  roe: { title: "ROE", unit: "pct", card: "efficiency" },
+  roa: { title: "ROA", unit: "pct", card: "efficiency" },
+  roce: { title: "ROCE", unit: "pct", card: "efficiency" },
+  roic: { title: "ROIC", unit: "pct", card: "efficiency" },
+  netDebtEbitda: { title: "Dívida líquida / EBITDA", unit: "x", card: "leverage" },
+  debtEquity: { title: "Dívida / Equity", unit: "x", card: "leverage" },
+  interestCoverage: { title: "Cobertura de juros", unit: "x", card: "solvency" },
+  currentRatio: { title: "Current ratio", unit: "x", card: "liquidity" },
+  epsGrowth: { title: "Crescimento do EPS (1 ano)", unit: "pct", card: "eps" },
+  buybackYield: { title: "Buyback yield", unit: "pct", card: "shares" },
+  dividendYield: { title: "Dividend yield", unit: "pct", card: "dividends" },
+  payout: { title: "Payout ratio", unit: "pct", card: "dividends" },
+  pe: { title: "P/E", unit: "x", card: "multiples" },
+  evEbitda: { title: "EV/EBITDA", unit: "x", card: "multiples" },
+  fcfYield: { title: "FCF yield", unit: "pct", card: "multiples" },
+};
 export interface FundCard {
   key: string;
   title: string;
@@ -28,7 +52,8 @@ export interface FundCard {
   badge?: 'LTM' | 'TTM';
   tone?: Tone;
   subs: FundSub[];
-  chart?: FundChart;
+  /** Yearly charts (several open as tabs in the popup). */
+  charts?: FundChart[];
   /** Short explanation shown in an (i) tooltip. */
   info?: string;
   /** Consenso: analyst ratings for the stacked bar. */
@@ -128,15 +153,27 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
   const hi = num(f.week52High);
   const lo = num(f.week52Low);
   const shChg = num(f.sharesChange);
+  const H = f.history || {};
+  // Dividend yield and payout also come from the thesis dividend history.
+  const divHist = (k: 'yield' | 'payout') =>
+    Object.fromEntries((th?.dividends?.history || []).filter((h) => !h.partial && num(h[k]) != null).map((h) => [String(h.year), h[k] as number]));
+  const metricHist = (k: string): Record<string, number> | undefined => {
+    const own = H[k];
+    if (hasData(own)) return own;
+    if (k === "dividendYield") return divHist("yield");
+    if (k === "payout") return divHist("payout");
+    return undefined;
+  };
+  const latest = (k: string) => lastOf(metricHist(k));
 
-  return [
+  const cards: FundCard[] = [
     {
       key: "revenue",
       title: "Receita total",
       value: big(revenue),
       badge: "LTM",
       subs: growthSubs(f.revenueHistory),
-      chart: hasData(f.revenueHistory) ? { title: "Evolução da receita", unit: "big", series: [{ name: "Receita", data: f.revenueHistory as Record<string, number> }] } : undefined,
+      charts: hasData(f.revenueHistory) ? [{ title: "Evolução da receita", unit: "big", series: [{ name: "Receita", data: f.revenueHistory as Record<string, number> }] }] : [],
     },
     {
       key: "netIncome",
@@ -145,7 +182,7 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
       badge: "LTM",
       tone: netIncome != null && netIncome < 0 ? "neg" : undefined,
       subs: growthSubs(f.netIncomeHistory),
-      chart: hasData(f.netIncomeHistory) ? { title: "Evolução do lucro líquido", unit: "big", series: [{ name: "Lucro líquido", data: f.netIncomeHistory as Record<string, number> }] } : undefined,
+      charts: hasData(f.netIncomeHistory) ? [{ title: "Evolução do lucro líquido", unit: "big", series: [{ name: "Lucro líquido", data: f.netIncomeHistory as Record<string, number> }] }] : [],
     },
     {
       key: "margins",
@@ -155,7 +192,7 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
       badge: "LTM",
       subs: [
         { label: "M. Bruta", value: P(f.grossMargin) },
-        { label: "M. Operacional", value: P(f.operatingMargin) },
+        { label: "M. Operacional", value: P(f.operatingMargin ?? latest("operatingMargin")) },
         { label: "M. Líquida", value: P(netMargin) },
       ],
     },
@@ -167,13 +204,13 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
       subs: [
         { label: "ROA", value: P(f.roa) },
         { label: "ROCE", value: P(f.roce) },
-        { label: "ROIC", value: P(f.roic) },
+        { label: "ROIC", value: P(f.roic ?? latest("roic")) },
       ],
     },
     {
       key: "leverage",
       title: "Endividamento",
-      value: netDebt != null && ebitda ? times(netDebt / ebitda) : null,
+      value: netDebt != null && ebitda ? times(netDebt / ebitda) : X(latest("netDebtEbitda"), 2),
       caption: "Dívida líquida / EBITDA",
       badge: "LTM",
       subs: [
@@ -232,17 +269,17 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
         { label: "CAPEX", value: capex != null ? big(Math.abs(capex)) : null },
         { label: "CAPEX / OCF", value: capex != null && ocf ? P(Math.abs(capex) / ocf) : null },
       ],
-      chart:
+      charts:
         hasData(f.ocfHistory) || hasData(f.capexHistory)
-          ? {
+          ? [{
               title: "Fluxo de caixa operacional vs. CAPEX",
               unit: "big",
               series: [
                 { name: "Cash flow operacional (OCF)", data: f.ocfHistory || {} },
                 { name: "Investimento em capital (CAPEX)", data: Object.fromEntries(Object.entries(f.capexHistory || {}).map(([y, v]) => [y, Math.abs(v)])) },
               ],
-            }
-          : undefined,
+            }]
+          : [],
     },
     {
       key: "fcf",
@@ -255,7 +292,7 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
         { label: "Estado FCF", value: fcf == null ? null : fcf > 0 ? "Gerador de caixa" : "Consome caixa", tone: fcf == null ? undefined : fcf > 0 ? "pos" : "neg" },
         { label: "Métrica", value: "OCF − CAPEX" },
       ],
-      chart: hasData(fcfHist) ? { title: "Evolução do free cash flow", unit: "big", series: [{ name: "Free cash flow", data: fcfHist }] } : undefined,
+      charts: hasData(fcfHist) ? [{ title: "Evolução do free cash flow", unit: "big", series: [{ name: "Free cash flow", data: fcfHist }] }] : [],
     },
     {
       key: "eps",
@@ -267,7 +304,7 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
         { label: "Surpresa (últ. trim.)", value: num(f.epsSurprise) != null ? signedPct(f.epsSurprise as number, 2) : null, tone: num(f.epsSurprise) != null ? ((f.epsSurprise as number) >= 0 ? "pos" : "neg") : undefined },
         { label: "Crescimento 5 anos", value: cagr(s.epsHistory, 5) != null ? signedPct(cagr(s.epsHistory, 5) as number) + "/ano" : null },
       ],
-      chart: hasData(s.epsHistory) ? { title: "Evolução do EPS", unit: "share", series: [{ name: "EPS", data: s.epsHistory as Record<string, number> }] } : undefined,
+      charts: hasData(s.epsHistory) ? [{ title: "Evolução do EPS", unit: "share", series: [{ name: "EPS", data: s.epsHistory as Record<string, number> }] }] : [],
     },
     {
       key: "shares",
@@ -289,7 +326,7 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
         { label: "Dividend yield", value: dps != null && price ? P(dps / price, 2) : null },
         { label: "Payout ratio", value: dps != null && eps && eps > 0 ? P(dps / eps) : null, tone: dps != null && eps && eps > 0 ? (dps / eps > 0.75 ? "warn" : undefined) : undefined },
       ],
-      chart: hasData(dpsHist) ? { title: "Dividendo por acção", unit: "share", series: [{ name: "Dividendo por acção", data: dpsHist }] } : undefined,
+      charts: hasData(dpsHist) ? [{ title: "Dividendo por acção", unit: "share", series: [{ name: "Dividendo por acção", data: dpsHist }] }] : [],
     },
     {
       key: "altman",
@@ -363,4 +400,12 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
       ],
     },
   ];
+  // Append the yearly metric charts to their cards.
+  for (const [k, m] of Object.entries(FUND_METRICS)) {
+    const data = metricHist(k);
+    if (!hasData(data)) continue;
+    const c = cards.find((x) => x.key === m.card);
+    if (c) c.charts = [...(c.charts || []), { title: m.title, unit: m.unit, series: [{ name: m.title, data: data as Record<string, number> }] }];
+  }
+  return cards;
 }
