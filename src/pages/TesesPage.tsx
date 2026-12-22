@@ -1,6 +1,6 @@
 import type { Position, QualityItem, Thesis, ThesisMeta, Theses } from '../types';
 import { useState, useEffect, useMemo } from 'react';
-import { StockDividendQuality, StockFactors, StockFundamentals, StockSignals } from '../components/StockModal';
+import { StockDividendQuality, StockFactors, StockFundamentals, StockSignals } from './StockPage';
 import { TesesDividends, TesesEtf, TesesFinancials, TesesList, TesesScorecard, TesesSwot, scoreTone, thesisPoints } from '../components/teses';
 import { Shdr } from '../components/ui';
 import { buildQualMap, getQual } from '../lib/portfolio';

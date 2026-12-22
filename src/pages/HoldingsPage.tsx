@@ -127,7 +127,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
     return p && p.n > 0 && q.dy != null && q.dy > 0 && p.cv > 0 && av > 0 ? cx(p, q.dy).yoc : null;
   };
   const shYieldOf = (q: QualityItem) => (q.dy != null || q.buyback != null ? (q.dy || 0) + (q.buyback || 0) : null);
-  // Chowder Rule = dividend yield + 5Y dividend growth (same definition used in the stock modal / Analytics)
+  // Chowder Rule = dividend yield + 5Y dividend growth (same definition used in the stock page / Analytics)
   const chowderOf = (q: QualityItem) => (q.dy != null && q.g5 != null ? q.dy + q.g5 : null);
   const METRIC_KEYS: MetricKey[] = [
     "g1",
