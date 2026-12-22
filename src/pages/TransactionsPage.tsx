@@ -154,7 +154,7 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
   };
   return (
     <div>
-      <Shdr title="All Transactions" hint={filtered.length + " registos"} />
+      <Shdr title="Todas as transacções" hint={filtered.length + " registos"} />
       <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap", alignItems: "center" }}>
         <input
           placeholder="Pesquisar ticker, nome ou corretora…"
@@ -1141,7 +1141,7 @@ export function TxAccordion({
                       <tr
                         key={tx.origIdx}
                         style={{
-                          background: isBuy ? "#0d1f0d" : "#1f0d0d",
+                          background: isBuy ? "var(--bg-green)" : "var(--bg-red)",
                           borderBottom: "1px solid var(--s2)",
                         }}
                       >

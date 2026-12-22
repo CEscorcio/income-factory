@@ -138,7 +138,7 @@ export const DonutChart = memo(function DonutChart({
                       textAnchor={anchor}
                       dominantBaseline="middle"
                       fontSize={11}
-                      fill="#cbd5e1"
+                      fill="var(--muted)"
                       fontWeight={600}
                     >
                       {s.t}
@@ -153,9 +153,9 @@ export const DonutChart = memo(function DonutChart({
             fontSize={hovSlice ? 22 : 28}
             fontFamily="var(--sans)"
             fontWeight={800}
-            fill={hovSlice ? hovSlice.color : "#e2e8f0"}
+            fill={hovSlice ? hovSlice.color : "var(--text)"}
           >
-            {hovSlice ? (hovSlice.pct * 100).toFixed(1) + "%" : pos.length}
+            {hovSlice ? (hovSlice.pct * 100).toFixed(1).replace(".", ",") + "%" : pos.length}
           </text>
           <text x={CX_A} y={CY_A + 12} textAnchor="middle" fontSize={10} fill="var(--muted)">
             {hovSlice ? hovSlice.t : "posições"}
@@ -215,7 +215,7 @@ export const DonutChart = memo(function DonutChart({
                 <div style={{ width: 10, height: 10, borderRadius: 6, background: s.color, flexShrink: 0 }} />
                 <span style={{ fontSize: 13, color: "var(--muted)", whiteSpace: "nowrap" }}>
                   {s.t}{" "}
-                  <span style={{ color: s.color, fontWeight: 700 }}>{(s.pct * 100).toFixed(1) + "%"}</span>
+                  <span style={{ color: s.color, fontWeight: 700 }}>{(s.pct * 100).toFixed(1).replace(".", ",") + "%"}</span>
                 </span>
               </div>
             ))}

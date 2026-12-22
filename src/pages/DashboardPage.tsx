@@ -347,7 +347,7 @@ export function PriceWatchlist({
               {av > 0 ? s + fn(av) : "—"}
             </div>,
             <div key={p.t + "d"} style={{ ...cell, ...num, color: col, fontWeight: 600 }}>
-              {diff == null ? "—" : (diff >= 0 ? "+" : "") + (diff * 100).toFixed(2) + "%"}
+              {diff == null ? "—" : (diff >= 0 ? "+" : "") + (diff * 100).toFixed(2).replace(".", ",") + "%"}
             </div>,
             <div
               key={p.t + "f"}
@@ -735,7 +735,7 @@ export function Dash({
               sub={"Investido: $" + fn(m.costUSD) + "  ·  €" + fn(m.costEUR + m.costETF)}
             />
             <Kpi
-              label="Total P&L"
+              label="P&L total"
               value={(m.pl >= 0 ? "+€" : "-€") + fn(Math.abs(m.pl))}
               accent="bl"
               sub={(() => {
@@ -753,7 +753,7 @@ export function Dash({
               })()}
             />
             <Kpi
-              label="Average Yield"
+              label="Yield médio"
               value={fp(m.avgYield)}
               accent="bl"
               sub={"Yield on Cost " + fp(m.avgYoc)}
@@ -791,13 +791,13 @@ export function Dash({
             /* ── Performance Metrics ── */
             (() => {
               const pm = perfMetrics;
-              const fmt = (v: number | null | undefined) => (v == null ? "—" : (v >= 0 ? "+" : "") + (v * 100).toFixed(2) + "%");
+              const fmt = (v: number | null | undefined) => (v == null ? "—" : (v >= 0 ? "+" : "") + (v * 100).toFixed(2).replace(".", ",") + "%");
               const col = (v: number | null | undefined) => (v == null ? "var(--muted)" : v >= 0 ? "var(--green)" : "var(--red)");
               return (
                 <div className="card-sm">
                   <div className="flex items-center gap-2.5 mb-3.5">
                     <h3 className="font-bold text-[13px] tracking-[.06em] uppercase whitespace-nowrap text-slate-200">
-                      Performance Metrics
+                      Desempenho
                     </h3>
                     <InfoTooltip
                       text="Dividendos incluídos a partir de totais anuais (data aproximada: 30 Jun de cada ano) · Câmbio USD→EUR usa taxa actual para todo o histórico"
@@ -841,7 +841,7 @@ export function Dash({
                           (pm?.firstDate?.toISOString().slice(0, 10) || "—") +
                           ", fonte slickcharts.com/sp500/returns. Calculado a partir do detalhe ano-a-ano em Config → Preferências (cumulativo: " +
                           (bench.spxCum != null
-                            ? (bench.spxCum >= 0 ? "+" : "") + (bench.spxCum * 100).toFixed(2) + "%"
+                            ? (bench.spxCum >= 0 ? "+" : "") + (bench.spxCum * 100).toFixed(2).replace(".", ",") + "%"
                             : "—") +
                           ") — não é ao vivo. Actualizado em " +
                           (bench.asOf || "—") +
@@ -857,7 +857,7 @@ export function Dash({
                           (pm?.firstDate?.toISOString().slice(0, 10) || "—") +
                           ", fonte MSCI factsheet oficial. Calculado a partir do detalhe ano-a-ano em Config → Preferências (cumulativo: " +
                           (bench.worldCum != null
-                            ? (bench.worldCum >= 0 ? "+" : "") + (bench.worldCum * 100).toFixed(2) + "%"
+                            ? (bench.worldCum >= 0 ? "+" : "") + (bench.worldCum * 100).toFixed(2).replace(".", ",") + "%"
                             : "—") +
                           ") — não é ao vivo. Actualizado em " +
                           (bench.asOf || "—") +
@@ -884,7 +884,7 @@ export function Dash({
                           }}
                         >
                           <InfoTooltip text={m.desc} side="right" />
-                          {MicroLabel(m.label, { tag: "span", spacing: ".08em" })}
+                          {MicroLabel(m.label, { tag: "span" })}
                         </div>
                         <div
                           className="kpi-val"
@@ -978,15 +978,15 @@ export function Dash({
                           }
                           side="right"
                         />
-                        {MicroLabel("PADI", { size: 9, tag: "span", spacing: ".08em" })}
+                        {MicroLabel("PADI", { tag: "span" })}
                       </div>
                       <div style={{ fontSize: 22, fontWeight: 700, color: "var(--gold)" }}>
                         {"€" + fn(cur) + "/ano"}
                       </div>
                     </div>
                     <div className="text-right">
-                      {MicroLabel("Meta · Despesas Anuais", { size: 9, spacing: ".08em", mb: 4 })}
-                      <div style={{ fontSize: 13, fontWeight: 700, color }}>{"€" + GOAL + "/ano"}</div>
+                      {MicroLabel("Meta · Despesas Anuais", { mb: 4 })}
+                      <div style={{ fontSize: 13, fontWeight: 700, color }}>{"€" + fn(GOAL, 0) + "/ano"}</div>
                     </div>
                   </div>
                   <div
@@ -1029,7 +1029,7 @@ export function Dash({
                           textShadow: "0 1px 3px rgba(0,0,0,.8)",
                         }}
                       >
-                        {"€" + fn(monthlyEUR, 2) + " / €" + totalExpMensal + " por mês"}
+                        {"€" + fn(monthlyEUR, 2) + " / €" + fn(totalExpMensal, 2) + " por mês"}
                       </span>
                       <span
                         style={{
@@ -1039,7 +1039,7 @@ export function Dash({
                           textShadow: "0 1px 3px rgba(0,0,0,.8)",
                         }}
                       >
-                        {pctMonthly.toFixed(1) + "%"}
+                        {pctMonthly.toFixed(1).replace(".", ",") + "%"}
                       </span>
                     </div>
                   </div>
@@ -1073,7 +1073,7 @@ export function Dash({
                             {"Y+" + y}
                           </div>
                           <div style={{ fontSize: 12, fontWeight: 700, color: col }}>{"€" + fn(fv, 0)}</div>
-                          <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 2 }}>
+                          <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>
                             {"~€" + fn(fv / 12, 0) + "/mês"}
                           </div>
                         </div>
@@ -1116,14 +1116,19 @@ export function Dash({
                 const grandTotal =
                   portTotal + pprTotal + aferroTotal + depositosTotal + invTotal + jurosCapital;
                 if (!grandTotal) return null;
-                const nwc = wealth?.netWorthColors || {};
+                // A stored colour that points at a theme variable is an old default, not a
+                // choice: the theme's --gold became the accent green, so use the category hue.
+                const stored = wealth?.netWorthColors || {};
+                const nwc: Record<string, string | undefined> = Object.fromEntries(
+                  Object.entries(stored).filter(([, v]) => v && !v.startsWith("var(")),
+                );
                 const items = [
-                  { label: portLabel, val: portTotal, col: nwc.portfolio || "var(--green)" },
-                  { label: "PPR", val: pprTotal, col: nwc.ppr || "var(--gold)" },
-                  { label: "Certificados de Aforro", val: aferroTotal, col: nwc.aforro || "var(--blue)" },
-                  { label: "Depósitos a Prazo", val: depositosTotal, col: nwc.depositos || "#a78bfa" },
+                  { label: portLabel, val: portTotal, col: nwc.portfolio || "var(--cat-port)" },
+                  { label: "PPR", val: pprTotal, col: nwc.ppr || "var(--cat-ppr)" },
+                  { label: "Certificados de Aforro", val: aferroTotal, col: nwc.aforro || "var(--cat-aforro)" },
+                  { label: "Depósitos a Prazo", val: depositosTotal, col: nwc.depositos || "var(--cat-dep)" },
                   ...invItems,
-                  { label: "Juros / Cash", val: jurosCapital, col: "var(--green)" },
+                  { label: "Juros / Cash", val: jurosCapital, col: nwc.juros || "var(--cat-juros)" },
                 ]
                   .filter((x) => x.val > 0)
                   .sort((a, b) => b.val - a.val);
@@ -1178,7 +1183,7 @@ export function Dash({
                                 </span>
                               </div>
                               <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                                <span className="mono-sm-muted">{(pct * 100).toFixed(1) + "%"}</span>
+                                <span className="mono-sm-muted">{(pct * 100).toFixed(1).replace(".", ",") + "%"}</span>
                                 <span className="font-mono text-sm font-bold text-slate-50">
                                   {"€" +
                                     val.toLocaleString("pt-PT", {

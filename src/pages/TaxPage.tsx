@@ -570,7 +570,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
     const s = v >= 0 ? "+" : "-";
     return s + "\u20ac" + Math.abs(v).toFixed(2);
   };
-  const fpc = (v: number) => (v * 100).toFixed(1) + "%";
+  const fpc = (v: number) => (v * 100).toFixed(1).replace(".", ",") + "%";
   const plCol = (v: number) => (v >= 0 ? "var(--green)" : "var(--red)");
   // Groups divRows (already filtered by the selected Tax Year, same source as
   // the 'Reembolso Dupla Tributação' summary card) by country of origin, so
@@ -747,7 +747,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
       })()}
       <div>
         <div style={{ marginBottom: 20, overflowX: "auto" }}>
-          <Shdr title="Capital Gains" hint="FIFO · por transacção de venda" />
+          <Shdr title="Mais-valias" hint="FIFO · por transacção de venda" />
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
             <thead>
               <tr className="border-b border-[var(--border)]">
@@ -792,7 +792,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                               fontSize: 11,
                               padding: "1px 5px",
                               borderRadius: 6,
-                              background: "#042a14",
+                              background: "var(--bg-green)",
                               color: "var(--green)",
                               fontWeight: 700,
                             }}
@@ -925,7 +925,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">
           <div className="card">
-            <Shdr title="Dividend Tax" />
+            <Shdr title="Imposto sobre dividendos" />
             {(() => {
               const countryTotals: Record<string, number> = {};
               divRows.forEach((r) => {
@@ -997,7 +997,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                                       fontSize: 11,
                                       padding: "1px 5px",
                                       borderRadius: 6,
-                                      background: "#2a1f00",
+                                      background: "var(--bg-ok)",
                                       color: "var(--gold)",
                                       fontWeight: 700,
                                     }}
@@ -1278,7 +1278,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                               fontWeight: 700,
                               color: "var(--green)",
                               textTransform: "uppercase",
-                              letterSpacing: ".04em",
+                              letterSpacing: ".06em",
                             }}
                           >
                             Mais-valias
@@ -1321,7 +1321,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                               fontWeight: 700,
                               color: "var(--red)",
                               textTransform: "uppercase",
-                              letterSpacing: ".04em",
+                              letterSpacing: ".06em",
                             }}
                           >
                             Menos-valias

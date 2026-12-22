@@ -1454,7 +1454,7 @@ export function App() {
                   fontSize: 12,
                   color: "var(--muted)",
                   marginTop: 12,
-                  fontFamily: "IBM Plex Mono,monospace",
+                  fontFamily: "var(--mono)",
                 }}
               >
                 {"Última release: " +

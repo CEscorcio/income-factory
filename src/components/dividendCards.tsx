@@ -175,7 +175,7 @@ export function GroupSection({
             padding: "8px 12px",
             fontSize: 12,
             fontWeight: 700,
-            letterSpacing: ".08em",
+            letterSpacing: ".06em",
             textTransform: "uppercase",
             color: labelColor,
           }}
@@ -355,7 +355,7 @@ export function ChowderRuleCard({
                         color: r.yieldRate != null ? "var(--blue)" : "var(--muted)",
                       }}
                     >
-                      {r.yieldRate != null ? (r.yieldRate * 100).toFixed(2) + "%" : "—"}
+                      {r.yieldRate != null ? (r.yieldRate * 100).toFixed(2).replace(".", ",") + "%" : "—"}
                     </td>
                     <td
                       style={{
@@ -364,10 +364,10 @@ export function ChowderRuleCard({
                         color: r.dividendGrowth5y != null ? "var(--text)" : "var(--muted)",
                       }}
                     >
-                      {r.dividendGrowth5y != null ? (r.dividendGrowth5y * 100).toFixed(1) + "%" : "—"}
+                      {r.dividendGrowth5y != null ? (r.dividendGrowth5y * 100).toFixed(1).replace(".", ",") + "%" : "—"}
                     </td>
                     <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 800, color }}>
-                      {r.chowder != null ? (r.chowder * 100).toFixed(1) + "%" : "—"}
+                      {r.chowder != null ? (r.chowder * 100).toFixed(1).replace(".", ",") + "%" : "—"}
                     </td>
                     <td style={{ padding: "8px 10px", color, fontWeight: 700, whiteSpace: "nowrap" }}>
                       {r.chowder == null
@@ -495,7 +495,7 @@ export function DecelerationCard({ pos, qualMap }: { pos: Position[]; qualMap: Q
             >
               <div style={{ width: 64, flexShrink: 0 }}>
                 <TickerLink t={x.t} style={{ fontSize: 12, fontWeight: 700 }} />
-                {up && <div style={{ fontSize: 10, color: "var(--green)", marginTop: 2 }}>a acelerar</div>}
+                {up && <div style={{ fontSize: 11, color: "var(--green)", marginTop: 2 }}>a acelerar</div>}
               </div>
               <div style={{ flex: 1 }}>
                 <div

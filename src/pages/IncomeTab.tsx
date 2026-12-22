@@ -248,7 +248,7 @@ export function Income({
                 tots={totUSD}
                 sm="$"
                 label="Acções USD"
-                headerBg="#18181b"
+                headerBg="var(--s2)"
                 qualMap={qualMap}
                 displayYears={displayYears}
                 income={income}
@@ -260,7 +260,7 @@ export function Income({
                 tots={totEUR}
                 sm="€"
                 label="Acções EUR + ETFs"
-                headerBg="#0a1f16"
+                headerBg="var(--bg-green)"
                 qualMap={qualMap}
                 displayYears={displayYears}
                 income={income}
@@ -310,14 +310,14 @@ export function Income({
                             /* USD sold */
                             soldUSD.length > 0 && (
                               <tbody>
-                                <tr style={{ background: "#18181b" }}>
+                                <tr style={{ background: "var(--s2)" }}>
                                   <td
                                     colSpan={DIV_YEARS.length + 5}
                                     style={{
                                       padding: "8px 12px",
                                       fontSize: 12,
                                       fontWeight: 700,
-                                      letterSpacing: ".08em",
+                                      letterSpacing: ".06em",
                                       textTransform: "uppercase",
                                       color: "var(--blue)",
                                     }}
@@ -343,7 +343,7 @@ export function Income({
                                             fontSize: 11,
                                             padding: "1px 5px",
                                             borderRadius: 6,
-                                            background: "#2a1f00",
+                                            background: "var(--bg-ok)",
                                             color: "var(--gold)",
                                             fontWeight: 700,
                                           }}
@@ -423,14 +423,14 @@ export function Income({
                             /* EUR sold */
                             soldEUR.length > 0 && (
                               <tbody>
-                                <tr style={{ background: "#0a1f16" }}>
+                                <tr style={{ background: "var(--bg-green)" }}>
                                   <td
                                     colSpan={DIV_YEARS.length + 5}
                                     style={{
                                       padding: "8px 12px",
                                       fontSize: 12,
                                       fontWeight: 700,
-                                      letterSpacing: ".08em",
+                                      letterSpacing: ".06em",
                                       textTransform: "uppercase",
                                       color: "var(--green)",
                                     }}
@@ -456,7 +456,7 @@ export function Income({
                                             fontSize: 11,
                                             padding: "1px 5px",
                                             borderRadius: 6,
-                                            background: "#2a1f00",
+                                            background: "var(--bg-ok)",
                                             color: "var(--gold)",
                                             fontWeight: 700,
                                           }}

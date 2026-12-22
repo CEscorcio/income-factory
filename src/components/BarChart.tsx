@@ -34,16 +34,7 @@ export const BarChart = memo(function BarChart({
     "repeating-linear-gradient(45deg," + c + " 0," + c + " 3px,transparent 3px,transparent 6px)";
   return (
     <div className="flex-1">
-      <div
-        style={{
-          fontSize: 12,
-          fontWeight: 700,
-          letterSpacing: ".08em",
-          textTransform: "uppercase",
-          color: "var(--muted)",
-          marginBottom: 10,
-        }}
-      >
+      <div className="card-title" style={{ marginBottom: 10 }}>
         {label}
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "flex-end", height: 176 }}>
@@ -60,7 +51,7 @@ export const BarChart = memo(function BarChart({
             style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}
           >
             <div style={{ fontSize: 11, fontWeight: 700, color: "var(--proj)" }}>
-              {"+" + ((growth - 1) * 100).toFixed(0) + "%"}
+              {"+" + ((growth - 1) * 100).toFixed(0).replace(".", ",") + "%"}
             </div>
             <div style={{ fontSize: 11, color: "var(--proj)" }}>{"est. " + sm + fn(nextEst, 0)}</div>
             <div
@@ -97,7 +88,7 @@ export const BarChart = memo(function BarChart({
                 <div
                   style={{ fontSize: 11, fontWeight: 700, color: chg >= 0 ? "var(--green)" : "var(--red)" }}
                 >
-                  {(chg >= 0 ? "+" : "") + (chg * 100).toFixed(0) + "%"}
+                  {(chg >= 0 ? "+" : "") + (chg * 100).toFixed(0).replace(".", ",") + "%"}
                 </div>
               ) : (
                 <div style={{ height: 14 }} />
@@ -175,7 +166,7 @@ export function DgIn({
           width: 64,
           background: v != null ? bg : undefined,
           color: v != null ? fg : undefined,
-          borderColor: v != null ? fg + "44" : undefined,
+          borderColor: v != null ? `color-mix(in srgb, ${fg} 27%, transparent)` : undefined,
         }}
         defaultValue={v != null ? (v * 100).toFixed(2) : ""}
         placeholder="—"
@@ -221,7 +212,7 @@ export function TableSection({
             padding: "8px 12px",
             fontSize: 12,
             fontWeight: 700,
-            letterSpacing: ".08em",
+            letterSpacing: ".06em",
             textTransform: "uppercase",
             color: labelColor,
           }}

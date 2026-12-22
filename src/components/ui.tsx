@@ -49,7 +49,7 @@ export function SectionHead(label: ReactNode) {
       style={{
         fontSize: 11,
         fontWeight: 700,
-        letterSpacing: ".08em",
+        letterSpacing: ".06em",
         textTransform: "uppercase",
         color: "var(--muted)",
         borderBottom: "1px solid var(--border)",
@@ -66,11 +66,11 @@ export function SectionHead(label: ReactNode) {
 // — was hand-styled ~24 times with slightly different fontSize/letterSpacing/
 // marginBottom depending on who wrote that bit of code. tag defaults to 'div'
 // since most callers were block-level; pass tag:'span' for inline contexts.
+// Size and letter-spacing are fixed (.micro-label in styles.css) so every small
+// label looks the same.
 export interface MicroLabelOpts {
   tag?: string;
-  size?: number;
   weight?: number;
-  spacing?: string;
   mb?: number;
 }
 export function MicroLabel(text: ReactNode, opts?: MicroLabelOpts) {
@@ -78,12 +78,9 @@ export function MicroLabel(text: ReactNode, opts?: MicroLabelOpts) {
   return createElement(
     o.tag || "div",
     {
+      className: "micro-label",
       style: {
-        fontSize: o.size || 10,
-        fontWeight: o.weight != null ? o.weight : 700,
-        letterSpacing: o.spacing || ".06em",
-        textTransform: "uppercase",
-        color: "var(--muted)",
+        ...(o.weight != null ? { fontWeight: o.weight } : {}),
         marginBottom: o.mb != null ? o.mb : 0,
       },
     },
@@ -178,7 +175,7 @@ export const InfoTooltip = memo(function InfoTooltip({ text, side = "right" }: {
               top: pos.top,
               transform: "translateY(-50%)",
               width: Math.min(TIP_W, window.innerWidth - 16),
-              background: "#1c1c1f",
+              background: "var(--s2)",
               border: "1px solid var(--border)",
               borderRadius: 6,
               padding: "8px 10px",
@@ -221,11 +218,11 @@ export const Kpi = memo(function Kpi({ label, value, accent, sub }: { label: Rea
 export const Shdr = memo(function Shdr({ title, hint, noRule }: { title: ReactNode; hint?: ReactNode; noRule?: boolean }) {
   return (
     <div className="flex items-center gap-2.5 mb-3.5">
-      <h3 className="shdr-title font-bold text-[13px] tracking-[.06em] uppercase whitespace-nowrap text-slate-200">
+      <h3 className="shdr-title whitespace-nowrap">
         {title}
       </h3>
       {!noRule && <div className="flex-1 h-px bg-[var(--border)]" />}
-      {hint && <span className="font-mono text-[10px] text-slate-500">{hint}</span>}
+      {hint && <span className="shdr-hint">{hint}</span>}
     </div>
   );
 });

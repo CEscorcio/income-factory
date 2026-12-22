@@ -42,7 +42,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
           : sc >= 21
             ? "var(--tier-warn)"
             : "var(--red)";
-  const pct = (v: number | null | undefined) => (v != null ? (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%" : "—");
+  const pct = (v: number | null | undefined) => (v != null ? (v >= 0 ? "+" : "") + (v * 100).toFixed(1).replace(".", ",") + "%" : "—");
   // Avg FCF Payout — only positions with active holdings and py data
   const activeTickers = new Set((pos || []).filter((p) => p.n > 0).map((p) => normTicker(p.t)));
   const pyVals = qualSorted
@@ -175,11 +175,11 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
   // Chowder tiers mirror the score bands in calcScore: ≤8 / 8-10 / 10-12 / 12-15 / >15
   const chowderTier = (v: number | null | undefined) => {
     if (v == null) return { bg: "", fg: "var(--muted)" };
-    if (v <= 0.08) return { bg: "#3b0a0a", fg: "var(--red)" };
-    if (v <= 0.1) return { bg: "#431407", fg: "var(--tier-warn)" };
-    if (v <= 0.12) return { bg: "#3d3108", fg: "var(--tier-ok)" };
-    if (v <= 0.15) return { bg: "#14532d", fg: "#86efac" };
-    return { bg: "#052e16", fg: "var(--green)" };
+    if (v <= 0.08) return { bg: "var(--bg-red)", fg: "var(--red)" };
+    if (v <= 0.1) return { bg: "var(--bg-warn)", fg: "var(--tier-warn)" };
+    if (v <= 0.12) return { bg: "var(--bg-ok)", fg: "var(--tier-ok)" };
+    if (v <= 0.15) return { bg: "var(--bg-green)", fg: "var(--green-soft)" };
+    return { bg: "var(--bg-green)", fg: "var(--green)" };
   };
   const badgeCell = (key: string, tier: { bg: string; fg: string }, text: string, title?: string) => (
     <td key={key} title={title}>
@@ -205,7 +205,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
     badgeCell(
       "chowder",
       chowderTier(v),
-      v != null ? (v * 100).toFixed(1) + "%" : "—",
+      v != null ? (v * 100).toFixed(1).replace(".", ",") + "%" : "—",
       v == null
         ? "Dados insuficientes"
         : v > 0.12
@@ -215,19 +215,19 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
   // Yield tiers mirror the Shareholder Yield score bands in calcScore (<0.5 / 0.5-1.5 / 1.5-2.5 / 2.5-3.5 / 3.5-4.5 / 4.5-8 / >8)
   const yieldTier = (v: number | null | undefined) => {
     if (v == null) return { bg: "", fg: "var(--muted)" };
-    if (v > 0.08) return { bg: "#2a1010", fg: "var(--red)" };
-    if (v >= 0.045) return { bg: "#052e16", fg: "var(--green)" };
-    if (v >= 0.035) return { bg: "#14532d", fg: "#86efac" };
-    if (v >= 0.025) return { bg: "#3d3108", fg: "var(--tier-ok)" };
-    if (v >= 0.015) return { bg: "#431407", fg: "var(--tier-warn)" };
-    if (v >= 0.005) return { bg: "#2a1010", fg: "var(--red)" };
-    return { bg: "#3b0a0a", fg: "var(--red)" };
+    if (v > 0.08) return { bg: "var(--bg-red)", fg: "var(--red)" };
+    if (v >= 0.045) return { bg: "var(--bg-green)", fg: "var(--green)" };
+    if (v >= 0.035) return { bg: "var(--bg-green)", fg: "var(--green-soft)" };
+    if (v >= 0.025) return { bg: "var(--bg-ok)", fg: "var(--tier-ok)" };
+    if (v >= 0.015) return { bg: "var(--bg-warn)", fg: "var(--tier-warn)" };
+    if (v >= 0.005) return { bg: "var(--bg-red)", fg: "var(--red)" };
+    return { bg: "var(--bg-red)", fg: "var(--red)" };
   };
   const yieldCell = (v: number | null | undefined) =>
     badgeCell(
       "dy",
       yieldTier(v),
-      v != null ? (v * 100).toFixed(2) + "%" : "—",
+      v != null ? (v * 100).toFixed(2).replace(".", ",") + "%" : "—",
       v == null
         ? "Dados insuficientes"
         : v > 0.08
@@ -265,15 +265,15 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
               ? "var(--red)"
               : "var(--tier-ok)"
           : "var(--muted)",
-        m.py != null ? (m.py * 100).toFixed(1) + "%" : "—",
+        m.py != null ? (m.py * 100).toFixed(1).replace(".", ",") + "%" : "—",
       ),
       chowderCell(m.chowder),
       yieldCell(m.dy),
-      numCell("yoc", yocCol, m.yoc != null ? (m.yoc * 100).toFixed(2) + "%" : "—"),
+      numCell("yoc", yocCol, m.yoc != null ? (m.yoc * 100).toFixed(2).replace(".", ",") + "%" : "—"),
       badgeCell(
         "buyback",
         yieldTier(m.buyback),
-        m.buyback != null ? (m.buyback * 100).toFixed(1) + "%" : "—",
+        m.buyback != null ? (m.buyback * 100).toFixed(1).replace(".", ",") + "%" : "—",
         m.buyback == null
           ? "Dados insuficientes"
           : m.buyback > 0.08
@@ -283,7 +283,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
       badgeCell(
         "sy",
         yieldTier(m.sy),
-        m.sy != null ? (m.sy * 100).toFixed(1) + "%" : "—",
+        m.sy != null ? (m.sy * 100).toFixed(1).replace(".", ",") + "%" : "—",
         m.sy == null
           ? "Dados insuficientes"
           : m.sy > 0.08
@@ -296,7 +296,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
           ? m.eps >= 0.07
             ? "var(--green)"
             : m.eps >= 0.05
-              ? "#86efac"
+              ? "var(--green-soft)"
               : m.eps >= 0.02
                 ? "var(--tier-ok)"
                 : m.eps >= 0
@@ -311,7 +311,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
           ? m.debt <= 1
             ? "var(--green)"
             : m.debt <= 2
-              ? "#86efac"
+              ? "var(--green-soft)"
               : m.debt <= 3
                 ? "var(--tier-ok)"
                 : m.debt <= 5
@@ -331,7 +331,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
                 ? "var(--tier-warn)"
                 : "var(--red)"
           : "var(--muted)",
-        m.roic != null ? (m.roic * 100).toFixed(1) + "%" : "—",
+        m.roic != null ? (m.roic * 100).toFixed(1).replace(".", ",") + "%" : "—",
         { fontWeight: 600 },
       ),
       numCell(
@@ -345,7 +345,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
                 ? "var(--tier-warn)"
                 : "var(--red)"
           : "var(--muted)",
-        m.fcf != null ? (m.fcf * 100).toFixed(1) + "%" : "—",
+        m.fcf != null ? (m.fcf * 100).toFixed(1).replace(".", ",") + "%" : "—",
         { fontWeight: 600 },
       ),
       numCell(
@@ -359,7 +359,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
                 ? "var(--tier-warn)"
                 : "var(--red)"
           : "var(--muted)",
-        m.revgr != null ? (m.revgr * 100).toFixed(1) + "%" : "—",
+        m.revgr != null ? (m.revgr * 100).toFixed(1).replace(".", ",") + "%" : "—",
         { fontWeight: 600 },
       ),
       numCell(
@@ -373,7 +373,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
                 ? "var(--tier-warn)"
                 : "var(--red)"
           : "var(--muted)",
-        m.opmar != null ? (m.opmar * 100).toFixed(1) + "%" : "—",
+        m.opmar != null ? (m.opmar * 100).toFixed(1).replace(".", ",") + "%" : "—",
         { fontWeight: 600 },
       ),
     ];
@@ -384,7 +384,7 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
         <div className="card">
           <div className="kpi-label">Avg FCF Payout Ratio</div>
           <div className="kpi-val" style={{ color: pyCol }}>
-            {avgPy != null ? (avgPy * 100).toFixed(1) + "%" : "—"}
+            {avgPy != null ? (avgPy * 100).toFixed(1).replace(".", ",") + "%" : "—"}
           </div>
           <div className="kpi-sub">{"<75% saudável · >100% insustentável"}</div>
         </div>
@@ -398,27 +398,27 @@ export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) 
           </div>
         </div>
         <div className="card">
-          <div className="kpi-label">Avg Div CAGR 1A</div>
+          <div className="kpi-label">CAGR médio do dividendo 1A</div>
           <div className="kpi-val" style={{ color: g1Col }}>
-            {avgG1 != null ? (avgG1 >= 0 ? "+" : "") + (avgG1 * 100).toFixed(1) + "%" : "—"}
+            {avgG1 != null ? (avgG1 >= 0 ? "+" : "") + (avgG1 * 100).toFixed(1).replace(".", ",") + "%" : "—"}
           </div>
           <div className="kpi-sub">
             {g1Vals.length + " posições · ≥8% excelente · ≥4% bom"}
           </div>
         </div>
         <div className="card">
-          <div className="kpi-label">Avg Div CAGR 3A</div>
+          <div className="kpi-label">CAGR médio do dividendo 3A</div>
           <div className="kpi-val" style={{ color: g3Col }}>
-            {avgG3 != null ? (avgG3 >= 0 ? "+" : "") + (avgG3 * 100).toFixed(1) + "%" : "—"}
+            {avgG3 != null ? (avgG3 >= 0 ? "+" : "") + (avgG3 * 100).toFixed(1).replace(".", ",") + "%" : "—"}
           </div>
           <div className="kpi-sub">
             {g3Vals.length + " posições · ≥8% excelente · ≥4% bom"}
           </div>
         </div>
         <div className="card">
-          <div className="kpi-label">Avg Div CAGR 5A</div>
+          <div className="kpi-label">CAGR médio do dividendo 5A</div>
           <div className="kpi-val" style={{ color: g5Col }}>
-            {avgG5 != null ? (avgG5 >= 0 ? "+" : "") + (avgG5 * 100).toFixed(1) + "%" : "—"}
+            {avgG5 != null ? (avgG5 >= 0 ? "+" : "") + (avgG5 * 100).toFixed(1).replace(".", ",") + "%" : "—"}
           </div>
           <div className="kpi-sub">
             {g5Vals.length + " posições · ≥8% excelente · ≥4% bom"}
@@ -575,7 +575,7 @@ export function IncomeRecovery({ pos, income, qual, cfg }: Pick<AppData, 'pos' |
     <div className="card-sm" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <div>
-          <Shdr title="⏳ Income Recovery" noRule={true} />
+          <Shdr title="Recuperação do investimento" noRule={true} />
           <div style={{ fontSize: 12, color: "var(--muted)", maxWidth: 180, lineHeight: 1.5, marginTop: -8 }}>
             <span style={{ whiteSpace: "nowrap" }}>
               Quanto do investimento já foi recuperado via dividendos?
@@ -593,9 +593,9 @@ export function IncomeRecovery({ pos, income, qual, cfg }: Pick<AppData, 'pos' |
         <div
           style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}
         >
-          {MicroLabel("Capital recuperado", { size: 9, tag: "span", weight: 400 })}
+          {MicroLabel("Capital recuperado", { tag: "span", weight: 400 })}
           <span style={{ fontSize: 13, fontWeight: 700, color: "var(--blue)" }}>
-            {(totPct * 100).toFixed(1) + "%"}
+            {(totPct * 100).toFixed(1).replace(".", ",") + "%"}
           </span>
         </div>
         <div style={{ height: 8, background: "var(--s2)", borderRadius: 6, overflow: "hidden" }}>
@@ -613,7 +613,7 @@ export function IncomeRecovery({ pos, income, qual, cfg }: Pick<AppData, 'pos' |
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {totCostUSD > 0 && (
           <div style={{ background: "var(--s2)", borderRadius: 6, padding: "8px 10px" }}>
-            {MicroLabel("USD — Investido / Recebido / Ritmo", { size: 9, weight: 400, mb: 2 })}
+            {MicroLabel("USD — Investido / Recebido / Ritmo", { weight: 400, mb: 2 })}
             <div style={{ fontSize: 12, fontWeight: 700, color: "var(--blue)" }}>
               {"$" + fn(totCostUSD) + " · $" + fn(totRecUSD) + " · $" + fn(totAnnUSD) + "/ano"}
             </div>
@@ -621,7 +621,7 @@ export function IncomeRecovery({ pos, income, qual, cfg }: Pick<AppData, 'pos' |
         )}
         {totCostEUR > 0 && (
           <div style={{ background: "var(--s2)", borderRadius: 6, padding: "8px 10px" }}>
-            {MicroLabel("EUR — Investido / Recebido / Ritmo", { size: 9, weight: 400, mb: 2 })}
+            {MicroLabel("EUR — Investido / Recebido / Ritmo", { weight: 400, mb: 2 })}
             <div style={{ fontSize: 12, fontWeight: 700, color: "var(--green)" }}>
               {"€" + fn(totCostEUR) + " · €" + fn(totRecEUR) + " · €" + fn(totAnnEUR) + "/ano"}
             </div>
@@ -641,7 +641,7 @@ export function IncomeRecovery({ pos, income, qual, cfg }: Pick<AppData, 'pos' |
                     color: "var(--muted)",
                     fontSize: 11,
                     fontWeight: 600,
-                    letterSpacing: ".05em",
+                    letterSpacing: ".06em",
                     textTransform: "uppercase",
                   }}
                 >
@@ -694,7 +694,7 @@ export function IncomeRecovery({ pos, income, qual, cfg }: Pick<AppData, 'pos' |
                     color: r.pct >= 0.5 ? "var(--green)" : r.pct >= 0.2 ? "var(--gold)" : "var(--muted)",
                   }}
                 >
-                  {(r.pct * 100).toFixed(1) + "%"}
+                  {(r.pct * 100).toFixed(1).replace(".", ",") + "%"}
                 </td>
                 <td style={{ padding: "5px 4px", textAlign: "right", color: "var(--muted)" }}>
                   {r.year ? "~" + r.year : "—"}
@@ -941,7 +941,7 @@ export function Port({
                     style={{
                       fontSize: 12,
                       fontWeight: 700,
-                      letterSpacing: ".07em",
+                      letterSpacing: ".06em",
                       textTransform: "uppercase",
                       color: "var(--muted)",
                     }}
@@ -989,7 +989,7 @@ export function Port({
                       style={{
                         fontSize: 12,
                         fontWeight: 700,
-                        letterSpacing: ".07em",
+                        letterSpacing: ".06em",
                         textTransform: "uppercase",
                         color: "var(--muted)",
                       }}
@@ -1059,7 +1059,7 @@ export function Port({
                         style={{
                           fontSize: 12,
                           fontWeight: 700,
-                          letterSpacing: ".07em",
+                          letterSpacing: ".06em",
                           textTransform: "uppercase",
                           color: "var(--muted)",
                         }}
@@ -1070,7 +1070,7 @@ export function Port({
                         title="Peso na carteira (mesma base da coluna Exposure)"
                         style={{ fontSize: 13, fontWeight: 700, color: "var(--muted)" }}
                       >
-                        {tots.all > 0 ? ((t.v / tots.all) * 100).toFixed(1) + "%" : "—"}
+                        {tots.all > 0 ? ((t.v / tots.all) * 100).toFixed(1).replace(".", ",") + "%" : "—"}
                       </span>
                     </div>
                     <div className="kpi-val">{s + fn(t.v)}</div>
@@ -1112,7 +1112,7 @@ export function Port({
                         style={{
                           fontSize: 12,
                           fontWeight: 700,
-                          letterSpacing: ".07em",
+                          letterSpacing: ".06em",
                           textTransform: "uppercase",
                           color: "var(--muted)",
                         }}
@@ -1157,7 +1157,7 @@ export function Port({
                     <TH f="total_return" label="P&L+Div" />
                     <TH f="yield" label="Yield" />
                     <TH f="yoc" label="YoC" />
-                    <TH f="peso" label="Exposure" />
+                    <TH f="peso" label="Exposição" />
                   </tr>
                 </thead>
                 <tbody>

@@ -209,9 +209,9 @@ export function TesesPage({
                 >
                   <div
                     style={{
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight: 700,
-                      letterSpacing: ".08em",
+                      letterSpacing: ".06em",
                       textTransform: "uppercase",
                       color: "var(--muted)",
                     }}
@@ -248,7 +248,7 @@ export function TesesPage({
                           fontSize: 11,
                           color: "var(--muted)",
                           textTransform: "uppercase",
-                          letterSpacing: ".05em",
+                          letterSpacing: ".06em",
                         }}
                       >
                         {label}
@@ -315,7 +315,7 @@ export function TesesPage({
                 </div>
                 {(t.financials || []).length > 0 && (
                   <div className="card" style={{ flex: 1 }}>
-                    <Shdr title="Financial Quality" />
+                    <Shdr title="Qualidade financeira" />
                     <TesesFinancials years={t.financialsYears} rows={t.financials} />
                   </div>
                 )}

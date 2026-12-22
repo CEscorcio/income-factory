@@ -109,7 +109,7 @@ export function Conf({
                 <Shdr title="Dados" />
                 <p style={{ fontSize: 13, color: "var(--muted)", marginBottom: 14, lineHeight: 1.6 }}>{""}</p>
                 <div className="input-row">
-                  {MicroLabel("income-factory.json — Todos os dados", { size: 9, mb: 8 })}
+                  {MicroLabel("income-factory.json — Todos os dados", { mb: 8 })}
                   <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 }}>
                     Posições, transacções, métricas, configuração, património, teses e histórico num só
                     ficheiro. Importar substitui os dados actuais. Guarda o ficheiro exportado fora do
@@ -125,7 +125,7 @@ export function Conf({
                   </div>
                 </div>
                 <div className="input-row">
-                  {MicroLabel("Cotações, datas de dividendos e resultados", { size: 9, mb: 8 })}
+                  {MicroLabel("Cotações, datas de dividendos e resultados", { mb: 8 })}
                   <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 }}>
                     Cotações online para rever e aplicar no painel de preços, datas e valores de dividendos (Alpha
                     Vantage) para o calendário de dividendos, e datas de resultados (Finnhub) para os Próximos
@@ -151,7 +151,7 @@ export function Conf({
                 <PricePanel cfg={cfg} setCfg={setCfg} pos={pos} setPos={setPos} wealth={wealth} />
                 <div className="cfg-pair">
                   <div className="input-row cfg-pair-cell">
-                    {MicroLabel("Export CSV Completo", { size: 9, mb: 4 })}
+                    {MicroLabel("Export CSV Completo", { mb: 4 })}
                     <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 }}>
                       Exporta todos os dados da aplicação para um ficheiro.
                     </div>
@@ -162,7 +162,7 @@ export function Conf({
                   <div className="input-row cfg-pair-cell">
                     <div
                       style={{
-                        fontSize: 9,
+                        fontSize: 11,
                         fontWeight: 700,
                         color: "var(--red)",
                         textTransform: "uppercase",
@@ -335,7 +335,7 @@ export function Conf({
                         >
                           {y + ": "}
                           <span style={{ color: r >= 0 ? "var(--green)" : "var(--red)", fontWeight: 700 }}>
-                            {(r >= 0 ? "+" : "") + (r * 100).toFixed(2) + "%"}
+                            {(r >= 0 ? "+" : "") + (r * 100).toFixed(2).replace(".", ",") + "%"}
                           </span>
                         </span>
                       ))}
@@ -374,7 +374,7 @@ export function Conf({
                         >
                           {y + ": "}
                           <span style={{ color: r >= 0 ? "var(--green)" : "var(--red)", fontWeight: 700 }}>
-                            {(r >= 0 ? "+" : "") + (r * 100).toFixed(2) + "%"}
+                            {(r >= 0 ? "+" : "") + (r * 100).toFixed(2).replace(".", ",") + "%"}
                           </span>
                         </span>
                       ))}
@@ -436,7 +436,7 @@ export function Conf({
                               fontWeight: 700,
                               color: "var(--gold)",
                               textTransform: "uppercase",
-                              letterSpacing: ".05em",
+                              letterSpacing: ".06em",
                             }}
                           >
                             {title}
@@ -501,112 +501,112 @@ export function Conf({
                   return [
                     <div className="grid grid-cols-1 gap-4">
                       <div className="card-sm">
-                        <Shdr title="Dividend / Shareholder Return" hint="24 pts" />
+                        <Shdr title="Dividendo e retorno ao accionista" hint="24 pts" />
                         <div className="score-cats">
                           {ST("Payout %", [
-                            ["> 92%", 0, "#1a0a0a", "var(--red)"],
-                            ["75-92%", 3, "#3a1c08", "var(--tier-warn)"],
-                            ["60-75%", 6, "#3a2810", "var(--tier-ok)"],
-                            ["50-60%", 8, "#0f3320", "var(--green)"],
-                            ["< 50%", 10, "#052e16", "var(--green)"],
+                            ["> 92%", 0, "var(--bg-red)", "var(--red)"],
+                            ["75-92%", 3, "var(--bg-warn)", "var(--tier-warn)"],
+                            ["60-75%", 6, "var(--bg-ok)", "var(--tier-ok)"],
+                            ["50-60%", 8, "var(--bg-green)", "var(--green)"],
+                            ["< 50%", 10, "var(--bg-green)", "var(--green)"],
                           ])}
                           {ST("Shareholder Yield — Div+Buyback", [
-                            ["< 0.5%", 0, "#1a0a0a", "var(--red)"],
-                            ["0.5-1.5%", 1, "#2a1010", "var(--red)"],
-                            ["1.5-2.5%", 2, "#3a1c08", "var(--tier-warn)"],
-                            ["2.5-3.5%", 4, "#3a2810", "var(--tier-ok)"],
-                            ["3.5-4.5%", 6, "#0f3320", "var(--green)"],
-                            ["4.5-8%", 8, "#052e16", "var(--green)"],
-                            ["> 8%", 1, "#2a1010", "var(--red)"],
+                            ["< 0.5%", 0, "var(--bg-red)", "var(--red)"],
+                            ["0.5-1.5%", 1, "var(--bg-red)", "var(--red)"],
+                            ["1.5-2.5%", 2, "var(--bg-warn)", "var(--tier-warn)"],
+                            ["2.5-3.5%", 4, "var(--bg-ok)", "var(--tier-ok)"],
+                            ["3.5-4.5%", 6, "var(--bg-green)", "var(--green)"],
+                            ["4.5-8%", 8, "var(--bg-green)", "var(--green)"],
+                            ["> 8%", 1, "var(--bg-red)", "var(--red)"],
                           ])}
                           {ST("Chowder Rule — Yield + DivGr 5A", [
-                            ["≤ 8%", 0, "#1a0a0a", "var(--red)"],
-                            ["> 8-10%", 2, "#2a1010", "var(--red)"],
-                            ["> 10-12%", 4, "#3a1c08", "var(--tier-warn)"],
-                            ["> 12-15%", 5, "#0f3320", "var(--green)"],
-                            ["> 15%", 6, "#052e16", "var(--green)"],
+                            ["≤ 8%", 0, "var(--bg-red)", "var(--red)"],
+                            ["> 8-10%", 2, "var(--bg-red)", "var(--red)"],
+                            ["> 10-12%", 4, "var(--bg-warn)", "var(--tier-warn)"],
+                            ["> 12-15%", 5, "var(--bg-green)", "var(--green)"],
+                            ["> 15%", 6, "var(--bg-green)", "var(--green)"],
                           ])}
                         </div>
                       </div>
                       <div className="card-sm">
-                        <Shdr title="Growth" hint="41 pts" />
+                        <Shdr title="Crescimento" hint="41 pts" />
                         <div className="score-cats">
                           {byTiers(
                             ST("DivGr 3A", [
-                              ["< 0%", 0, "#1a0a0a", "var(--red)"],
-                              ["0-2%", 2, "#2a1010", "var(--red)"],
-                              ["2-5%", 4, "#3a1c08", "var(--tier-warn)"],
-                              ["5-8%", 6, "#3a2810", "var(--tier-ok)"],
-                              ["8-12%", 8, "#1a3010", "var(--green)"],
-                              ["> 12%", 10, "#052e16", "var(--green)"],
+                              ["< 0%", 0, "var(--bg-red)", "var(--red)"],
+                              ["0-2%", 2, "var(--bg-red)", "var(--red)"],
+                              ["2-5%", 4, "var(--bg-warn)", "var(--tier-warn)"],
+                              ["5-8%", 6, "var(--bg-ok)", "var(--tier-ok)"],
+                              ["8-12%", 8, "var(--bg-green)", "var(--green)"],
+                              ["> 12%", 10, "var(--bg-green)", "var(--green)"],
                             ]),
                             ST("DivGr 5A", [
-                              ["< 0%", 0, "#1a0a0a", "var(--red)"],
-                              ["0-2%", 1, "#2a1010", "var(--red)"],
-                              ["2-4%", 3, "#3a1c08", "var(--tier-warn)"],
-                              ["4-8%", 6, "#3a2810", "var(--tier-ok)"],
-                              ["8-10%", 8, "#1a3010", "var(--green)"],
-                              ["> 10%", 10, "#052e16", "var(--green)"],
+                              ["< 0%", 0, "var(--bg-red)", "var(--red)"],
+                              ["0-2%", 1, "var(--bg-red)", "var(--red)"],
+                              ["2-4%", 3, "var(--bg-warn)", "var(--tier-warn)"],
+                              ["4-8%", 6, "var(--bg-ok)", "var(--tier-ok)"],
+                              ["8-10%", 8, "var(--bg-green)", "var(--green)"],
+                              ["> 10%", 10, "var(--bg-green)", "var(--green)"],
                             ]),
                             ST("DivGr 10A", [
-                              ["< 0%", 0, "#1a0a0a", "var(--red)"],
-                              ["0-3%", 1, "#2a1010", "var(--red)"],
-                              ["3-6%", 2, "#3a1c08", "var(--tier-warn)"],
-                              ["> 6%", 3, "#052e16", "var(--green)"],
+                              ["< 0%", 0, "var(--bg-red)", "var(--red)"],
+                              ["0-3%", 1, "var(--bg-red)", "var(--red)"],
+                              ["3-6%", 2, "var(--bg-warn)", "var(--tier-warn)"],
+                              ["> 6%", 3, "var(--bg-green)", "var(--green)"],
                             ]),
                             ST("Revenue Growth", [
-                              ["< 0%", 0, "#1a0a0a", "var(--red)"],
-                              ["0-2%", 1, "#2a1010", "var(--red)"],
-                              ["2-5%", 3, "#3a1c08", "var(--tier-warn)"],
-                              ["5-8%", 5, "#3a2810", "var(--tier-ok)"],
-                              ["8-12%", 7, "#1a3010", "var(--green)"],
-                              ["12-18%", 9, "#042a14", "var(--green)"],
-                              ["> 18%", 10, "#052e16", "var(--green)"],
+                              ["< 0%", 0, "var(--bg-red)", "var(--red)"],
+                              ["0-2%", 1, "var(--bg-red)", "var(--red)"],
+                              ["2-5%", 3, "var(--bg-warn)", "var(--tier-warn)"],
+                              ["5-8%", 5, "var(--bg-ok)", "var(--tier-ok)"],
+                              ["8-12%", 7, "var(--bg-green)", "var(--green)"],
+                              ["12-18%", 9, "var(--bg-green)", "var(--green)"],
+                              ["> 18%", 10, "var(--bg-green)", "var(--green)"],
                             ]),
                             ST("EPS Growth", [
-                              ["< 0%", 0, "#1a0a0a", "var(--red)"],
-                              ["0-2%", 1, "#2a1010", "var(--red)"],
-                              ["2-5%", 3, "#3a1c08", "var(--tier-warn)"],
-                              ["5-10%", 6, "#1a3010", "var(--green)"],
-                              ["> 10%", 8, "#052e16", "var(--green)"],
+                              ["< 0%", 0, "var(--bg-red)", "var(--red)"],
+                              ["0-2%", 1, "var(--bg-red)", "var(--red)"],
+                              ["2-5%", 3, "var(--bg-warn)", "var(--tier-warn)"],
+                              ["5-10%", 6, "var(--bg-green)", "var(--green)"],
+                              ["> 10%", 8, "var(--bg-green)", "var(--green)"],
                             ]),
                           )}
                         </div>
                       </div>
                       <div className="card-sm">
-                        <Shdr title="Quality" hint="38 pts" />
+                        <Shdr title="Qualidade" hint="38 pts" />
                         <div className="score-cats">
                           {byTiers(
                             ST("ROIC", [
-                              ["< 2%", 1, "#1a0a0a", "var(--red)"],
-                              ["2-6%", 3, "#2a1010", "var(--red)"],
-                              ["6-9%", 5, "#3a1c08", "var(--tier-warn)"],
-                              ["9-12%", 7, "#3a2810", "var(--tier-ok)"],
-                              ["12-15%", 9, "#1a3010", "var(--green)"],
-                              ["15-20%", 11, "#1a3010", "var(--green)"],
-                              ["20-25%", 13, "#042a14", "var(--green)"],
-                              ["> 25%", 14, "#052e16", "var(--green)"],
+                              ["< 2%", 1, "var(--bg-red)", "var(--red)"],
+                              ["2-6%", 3, "var(--bg-red)", "var(--red)"],
+                              ["6-9%", 5, "var(--bg-warn)", "var(--tier-warn)"],
+                              ["9-12%", 7, "var(--bg-ok)", "var(--tier-ok)"],
+                              ["12-15%", 9, "var(--bg-green)", "var(--green)"],
+                              ["15-20%", 11, "var(--bg-green)", "var(--green)"],
+                              ["20-25%", 13, "var(--bg-green)", "var(--green)"],
+                              ["> 25%", 14, "var(--bg-green)", "var(--green)"],
                             ]),
                             ST("FCF Yield", [
-                              ["< 3%", 1, "#1a0a0a", "var(--red)"],
-                              ["3-4.9%", 3, "#3a1c08", "var(--tier-warn)"],
-                              ["5-7.9%", 6, "#1a3010", "var(--green)"],
-                              ["≥ 8%", 10, "#052e16", "var(--green)"],
+                              ["< 3%", 1, "var(--bg-red)", "var(--red)"],
+                              ["3-4.9%", 3, "var(--bg-warn)", "var(--tier-warn)"],
+                              ["5-7.9%", 6, "var(--bg-green)", "var(--green)"],
+                              ["≥ 8%", 10, "var(--bg-green)", "var(--green)"],
                             ]),
                             ST("Operating Margin", [
-                              ["< 5%", 0, "#1a0a0a", "var(--red)"],
-                              ["5-10%", 1, "#2a1010", "var(--red)"],
-                              ["10-15%", 3, "#3a1c08", "var(--tier-warn)"],
-                              ["15-20%", 5, "#3a2810", "var(--tier-ok)"],
-                              ["20-30%", 7, "#1a3010", "var(--green)"],
-                              ["> 30%", 8, "#052e16", "var(--green)"],
+                              ["< 5%", 0, "var(--bg-red)", "var(--red)"],
+                              ["5-10%", 1, "var(--bg-red)", "var(--red)"],
+                              ["10-15%", 3, "var(--bg-warn)", "var(--tier-warn)"],
+                              ["15-20%", 5, "var(--bg-ok)", "var(--tier-ok)"],
+                              ["20-30%", 7, "var(--bg-green)", "var(--green)"],
+                              ["> 30%", 8, "var(--bg-green)", "var(--green)"],
                             ]),
                             ST("Debt — Net Debt/EBITDA", [
-                              ["> 5.0x", 0, "#1a0a0a", "var(--red)"],
-                              ["3.5-5.0x", 1, "#3a1c08", "var(--tier-warn)"],
-                              ["2.5-3.5x", 4, "#3a2810", "var(--tier-ok)"],
-                              ["1.5-2.5x", 5, "#1a3010", "var(--green)"],
-                              ["< 1.5x", 6, "#052e16", "var(--green)"],
+                              ["> 5.0x", 0, "var(--bg-red)", "var(--red)"],
+                              ["3.5-5.0x", 1, "var(--bg-warn)", "var(--tier-warn)"],
+                              ["2.5-3.5x", 4, "var(--bg-ok)", "var(--tier-ok)"],
+                              ["1.5-2.5x", 5, "var(--bg-green)", "var(--green)"],
+                              ["< 1.5x", 6, "var(--bg-green)", "var(--green)"],
                             ]),
                           )}
                         </div>
