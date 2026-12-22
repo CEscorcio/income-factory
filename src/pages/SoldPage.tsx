@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Shdr } from '../components/ui';
 import { isBond } from '../lib/assets';
 import { calcHoldingYears } from '../lib/constants';
-import { currencySymbol, fn, fp, getAv, getSoldDivTotal, getSoldSummary } from '../lib/fifo';
+import { currencySymbol, fn, fp, getAv, getSoldDivTotal, getSoldIncomeTotal, getSoldSummary } from '../lib/fifo';
 
 export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<Position[]>; cfg: Config }) {
   const SOLD = sold || [];
@@ -28,7 +28,7 @@ export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<P
     (acc, p) => ({
       totCost: acc.totCost + toEur(p, getSoldSummary(p).costBasis),
       totReal: acc.totReal + toEur(p, getSoldSummary(p).proceeds),
-      totDiv: acc.totDiv + toEur(p, getSoldDivTotal(p)),
+      totDiv: acc.totDiv + toEur(p, getSoldIncomeTotal(p)),
     }),
     { totCost: 0, totReal: 0, totDiv: 0 },
   );
@@ -38,9 +38,9 @@ export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<P
   const noteTxt = (_t: string, p: Position) => <span className="text-[10px] text-[var(--muted)]">{p.note || "—"}</span>;
   const divIn = (_t: string, p: Position) => {
     // Non-distributive: EUR ETF with 0 div
-    if (p && p.cat === "EUR" && (p.div || 0) === 0)
+    if (p && p.cat === "EUR" && getSoldIncomeTotal(p) === 0)
       return <span style={{ color: "var(--muted)", fontSize: 13 }}>-</span>;
-    const divVal = getSoldDivTotal(p);
+    const divVal = getSoldIncomeTotal(p);
     return (
       <span
         style={{
@@ -79,7 +79,7 @@ export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<P
           "Valor Venda",
           "Duração",
           "Realizado",
-          "Dividendos",
+          "Div./Juros",
           "Total",
           "P&L%",
           "Total%",
@@ -91,14 +91,14 @@ export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<P
           const cost = summary.costBasis,
             pl = summary.pl,
             plp = cost > 0 ? pl / cost : null;
-          const div = getSoldDivTotal(p);
+          const div = getSoldIncomeTotal(p);
           const total = pl + div;
           const totalp = cost > 0 ? total / cost : null;
           const yrs = holdingYears(summary.entryDate, summary.exitDate);
           const yrsLabel =
             yrs != null ? (yrs < 1 ? (yrs * 12).toFixed(0) + "m" : yrs.toFixed(1) + "y") : null;
           return (
-            <tr key={p.t}>
+            <tr key={(p.id || p.t) + "|" + (p.exit || getSoldSummary(p).exitDate)}>
               <td className="font-semibold">{p.t.replace(/_[12]$/, "")}</td>
               <td
                 style={{ textAlign: "right", color: "var(--muted)", fontFamily: "var(--mono)", fontSize: 12 }}

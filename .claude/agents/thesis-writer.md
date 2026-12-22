@@ -26,7 +26,7 @@ The `scorecard` is not a numbered section: it is shown inside the "Fundamentais 
 
 A missing section simply doesn't render, so leave out what you can't support rather than padding it. Write only the fields of the template: the app ignores any other field, so extras are dead weight in the user's file.
 
-For a distributing ETF, write only `name`, `meta.date` and `dividends` (yearly totals, yield when known, `partial: true` for incomplete years): the ETF page shows nothing else. See "ETF theses" in `data-schema.md`.
+For a distributing ETF, write only `name`, `meta.date`, `dividends` (yearly totals, `partial: true` for incomplete years) and the yearly yield in `fundamentals.history.dividendYield` when known: the ETF page shows nothing else. See "ETF theses" in `data-schema.md`.
 
 ## Conventions
 
@@ -36,8 +36,11 @@ For a distributing ETF, write only `name`, `meta.date` and `dividends` (yearly t
   - numeric fields use JSON numbers with a decimal point: `meta.price`, `meta.yield` (decimal, 0.0241), `dividends.history`.
 - **Dates:** `meta.date` is the writing date as text, e.g. "28 setembro 2026".
 - **Scorecard:** 12 metrics; each score is a string `"x / max"`; the maxima add up to 100; `scorecardTotal` is `"N / 100"`.
-- **Dividend history:** `dividends.history` holds yearly `{year, dps, yield, payout}`. Give `yield` and `payout` as decimals, or `null`. Use `currency` `"GBp"` for pence-quoted stocks such as LGEN.
+- **Dividend history:** `dividends.history` holds yearly `{year, dps}` (`partial: true` for a year in progress). The yearly dividend yield and payout go only in `fundamentals.history.dividendYield` and `fundamentals.history.payout`, as decimals; never repeat them in `dividends.history`. Use `currency` `"GBp"` for pence-quoted stocks such as LGEN.
 - **Don't duplicate fundamentals:** the Factores, Sinais, Qualidade do Dividendo and Fundamentais blocks come from the `quality` section, not from the thesis.
+
+- **Safety numbers:** when the data is available, also fill `safety` (see the template in `data-schema.md`): `currency`, `dps`, `eps` (trailing 12 months), `fcf` with `fcfYear`, `dividendsPaid`, `longTermDebt`, `equity`, `marketCap`, and `fcfHistory`/`epsHistory` covering at least 5 years. Plain JSON numbers, full amounts (no "B"/"M"), with `source` and `asOf`. For a full no-cut check, `dividends.history` should reach back to 2007.
+- **Fundamentals:** when available, also fill `fundamentals` (template in `data-schema.md`): LTM revenue, net income, margins, returns (ROE/ROA/ROCE/ROIC), EBITDA, total debt, cash, interest coverage, liquidity ratios, OCF and CAPEX, scores (Altman Z, Piotroski), multiples, analyst consensus, ownership, beta and the 52-week range, with 10+ years of `revenueHistory`, `netIncomeHistory`, `ocfHistory`, `capexHistory`. Ratios as decimals, amounts in full, `source` and `asOf`. Leave out anything you cannot source. Yearly ratios (payout, buyback yield, ROIC, margins, net debt/EBITDA, FCF yield, growth rates) go in `fundamentals.history` with the keys listed in `data-schema.md`, full years only.
 
 ## Rigour
 

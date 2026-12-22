@@ -22,17 +22,20 @@ Income Factory: a personal dividend-portfolio PWA, built by the `Deploy` GitHub 
 - **Find code by name** (grep `src/`). Key places:
   - defaults: `DCFG`; scoring: `calcScore`, `cleanQuality`; FIFO: `fifoEngine`
   - validation: `validateImported*`, `validateTransactionHistory`
-  - data file: `buildDataFile`, `readDataFile`, `readDataFileV2`, `DATA_SCHEMA_VERSION`, `DATA_MIGRATIONS`, `combineDataFiles`; app handlers `importData`, `exportData`
+  - data file: `buildDataFile`, `readDataFile`, `readDataFileV2`, `DATA_SCHEMA_VERSION`, `DATA_MIGRATIONS`, `combineDataFiles`, `compactPosition`/`expandPosition`, `CACHE_KEYS`, `formatJson`; app handlers `importData`, `exportData`
+  - thesis numbers: `normalizeThesis`, `dividendRows` (yield/payout live only in `fundamentals.history`)
   - prices: `PRICE_EXCHANGES`, `PRICE_PROVIDERS`, `fetchQuote`, `fetchEcbRates`, `convertPrice`, `PricePanel`, `priceFreshness`, `StaleDot`
 - **Service worker** `public/sw.js`: network-first for the page, cache-first for the other same-origin files (the build's hashed JS/CSS, icons). Cross-origin requests (price APIs) are not touched.
 
 ## Rules
 
 - **Release on every user-visible change.** Bump `APP_RELEASE` in `src/release.ts` and `CACHE` in `public/sw.js` to the same value (`AAAA-MM-DD`, or `AAAA-MM-DD.N` for more than one release that day). Use `/release`.
+- **One place for each value.** The data file stores only what the app cannot compute (see "One place for each value" in `data-schema.md`). Don't add a field that repeats or can be derived from another; compute it.
 - **Data format changes.** Adding an optional section is fine. Changing the shape of an existing one: bump `DATA_SCHEMA_VERSION`, add a step to `DATA_MIGRATIONS` that converts the previous version, update `data-schema.md`. Old files must keep importing (`readDataFile` also reads the pre-2026 single-section files and the old full backup).
 - **Never commit personal data or keys.** No `income-factory*.json`, old `portfolio/metrics/config/wealth/teses.json`, or API keys in code, commits or test fixtures. The repository is public. Use made-up data in tests.
 - **Price providers must allow browser requests (CORS).** The app has no server. Before adding a provider, check from a page on another origin that `fetch` succeeds. EODHD was rejected for this reason. Yahoo Finance has no CORS either and was dropped (it would need a proxy). Twelve Data's free plan is US-only; Alpha Vantage's free plan is 25 requests/day.
 - **Interface text is European Portuguese** in the spelling the app already uses (`actual`, `acções`, `transacções`, `cotações`). Code comments and docs are English.
+- **Design tokens.** Colours come from the variables in `:root` of `src/styles.css`: `--text`/`--muted`/`--faint`, `--surface`/`--s2`/`--border`, the tier scale `--red` → `--tier-warn` → `--tier-ok` → `--green` with the tinted backgrounds `--bg-red`/`--bg-warn`/`--bg-ok`/`--bg-green`, and `--cat-*` for net-worth categories. Don't add a new hex for these roles (chart palettes for tickers, sectors and brokers are the exception). Card titles use `Shdr` or `.card-title` (13px), KPI labels `.kpi-label` (12px), small labels `MicroLabel`/`.micro-label` (11px, the minimum size). Percentages use the decimal comma, like money (`fp`).
 - **Money logic needs care.** Prices are per share in the position's currency (`cat`: `USD` → USD, `EUR`/`ETF` → EUR). London quotes come in pence (`GBp`/`GBX`); `convertPrice` divides by 100. Never apply a price without the review step in `PricePanel`.
 - **Commit messages** are in Portuguese, short imperative subject, body listing what changed.
 - **Merging into `master`**: always a merge commit with a written message: a Portuguese title summarising the PR, and a body grouping the changes by area (e.g. Dividends, Config, Dados) and ending with the release number.

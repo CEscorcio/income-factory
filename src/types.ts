@@ -27,6 +27,14 @@ export interface Position {
   maturity?: string;
   /** Bonds: yield to maturity at purchase (decimal, 0.0451 = 4.51%). */
   ytm?: number;
+  /** Bonds: annual coupon rate (decimal, 0.034 = 3.4%); none or 0 = zero-coupon (T-bills). */
+  coupon?: number;
+  /** Bonds: coupon payments per year (1, 2, 4 or 12). */
+  couponFreq?: number;
+  /** Bonds: one coupon date as MM-DD (default: the maturity's day and month). */
+  couponDate?: string;
+  /** Bonds: interest received per year (coupons), kept apart from dividends (`divByYear`). */
+  interestByYear?: Record<string, number>;
   cv: number;
   n: number;
   id?: string;
@@ -70,6 +78,8 @@ export interface QualityItem {
   opmar?: number | null;
   /** Computed by the app. */
   sc?: number | null;
+  /** Computed: fields taken from the thesis data (lib/autoQuality), not stored. */
+  auto?: string[];
 }
 
 export interface WhtCountry {
@@ -127,7 +137,8 @@ export interface Config {
   targetYield: number;
   divGrowth: number;
   portfolioGoal: number;
-  portfolioOwner: string;
+  /** No longer used (the main portfolio is always "Carteira Principal"); kept so old files still type-check. */
+  portfolioOwner?: string;
   fxEurUsd: number;
   fxEurUsdAsOf?: string;
   despesasItems: ExpenseItem[];
@@ -147,6 +158,9 @@ export interface Config {
   quotesSource?: string;
   dividendEvents?: Record<string, DividendEventsEntry>;
   brokers?: string[];
+  /** Analytics → Dividend Snowball Projection defaults: annual goal (gross €) and monthly contribution (€). */
+  snowGoal?: number;
+  snowMonthly?: number;
 }
 
 export type SetState<T> = (value: T | ((prev: T) => T)) => void;
@@ -225,7 +239,9 @@ export interface ThesisMeta {
 export interface ThesisDividendYear {
   year: number;
   dps?: number | null;
+  /** Display only (filled by dividendRows from fundamentals.history.dividendYield); not stored since schema 4. */
   yield?: number | null;
+  /** Display only (from fundamentals.history.payout); not stored since schema 4. */
   payout?: number | null;
   partial?: boolean;
 }
@@ -248,13 +264,100 @@ export interface ThesisMoatItem {
   text?: string;
   [key: string]: unknown;
 }
+/** Numbers for the checks before buying (stock page). All optional; amounts in `currency`. */
+export interface ThesisSafety {
+  asOf?: string;
+  source?: string;
+  /** Currency of the amounts: EUR, USD, GBP… (the price test needs it to match the position's). */
+  currency?: string;
+  /** Annual dividend per share. */
+  dps?: number;
+  /** Earnings per share, trailing 12 months. */
+  eps?: number;
+  /** Free cash flow of the last full year, and that year. */
+  fcf?: number;
+  fcfYear?: number;
+  /** Dividends paid in the same year as `fcf`. */
+  dividendsPaid?: number;
+  longTermDebt?: number;
+  equity?: number;
+  marketCap?: number;
+  /** Year → value, at least the last 5 years. */
+  fcfHistory?: Record<string, number>;
+  epsHistory?: Record<string, number>;
+}
+/** Fundamentals for the stock page cards. All optional; amounts in `currency` (default: safety.currency).
+ *  Ratios and percentages as decimals (0.287 = 28.7%). The cards also use safety's dps, eps, fcf,
+ *  equity, marketCap, epsHistory and fcfHistory. */
+export interface ThesisFundamentals {
+  asOf?: string;
+  source?: string;
+  currency?: string;
+  /** Last twelve months. */
+  revenue?: number;
+  netIncome?: number;
+  /** Year → value, ideally the last 10+ years (growth and charts). */
+  revenueHistory?: Record<string, number>;
+  netIncomeHistory?: Record<string, number>;
+  grossMargin?: number;
+  operatingMargin?: number;
+  roe?: number;
+  roa?: number;
+  roce?: number;
+  roic?: number;
+  ebitda?: number;
+  totalDebt?: number;
+  cash?: number;
+  /** EBIT ÷ interest expense. */
+  interestCoverage?: number;
+  /** Equity ÷ total assets. */
+  equityRatio?: number;
+  currentRatio?: number;
+  quickRatio?: number;
+  /** Operating cash flow and capital expenditure (positive number), LTM, and per year. */
+  ocf?: number;
+  capex?: number;
+  ocfHistory?: Record<string, number>;
+  capexHistory?: Record<string, number>;
+  /** Last quarter's EPS vs the estimate (0.046 = +4.6%). */
+  epsSurprise?: number;
+  sharesOutstanding?: number;
+  /** Change in shares outstanding over the history (−0.082 = −8.2%: buybacks). */
+  sharesChange?: number;
+  altmanZ?: number;
+  /** 0 to 9. */
+  piotroski?: number;
+  evEbitda?: number;
+  peg?: number;
+  analystTarget?: number;
+  analystRatings?: { strongBuy?: number; buy?: number; hold?: number; sell?: number; strongSell?: number };
+  institutionalPct?: number;
+  insiderPct?: number;
+  beta?: number;
+  week52High?: number;
+  week52Low?: number;
+  /** Year → value per metric, for the card charts. Ratios as decimals (0.2029 = 20.29%), multiples as numbers.
+   *  Known keys: see FUND_METRICS in lib/fundamentals.ts. */
+  history?: Record<string, Record<string, number>>;
+  /** Last-twelve-months value per metric (same keys as history), from the pasted table. */
+  ltm?: Record<string, number>;
+  /** Month (1–12) the fiscal year ends; a year ending in the first days of January counts as the previous year. */
+  fyEnd?: number;
+}
 export interface Thesis {
   name?: string;
   meta?: ThesisMeta;
   thesis?: string | string[];
   business?: string;
   moat?: { rating?: number; points?: string[]; [key: string]: unknown };
-  dividends?: { currency?: string; source?: string; history?: ThesisDividendYear[] };
+  dividends?: {
+    currency?: string;
+    source?: string;
+    periodLabel?: string;
+    /** How years are counted: by fiscal year the dividend belongs to, or by the year it was paid. */
+    basis?: 'fiscal' | 'payment';
+    history?: ThesisDividendYear[];
+  };
   financialsYears?: string[];
   financials?: ThesisFinancialRow[];
   bullCase?: string[];
@@ -264,6 +367,10 @@ export interface Thesis {
   keyPhrase?: string;
   finalDecision?: string;
   swot?: Record<string, ThesisSwotItem[] | undefined>;
+  safety?: ThesisSafety;
+  fundamentals?: ThesisFundamentals;
+  /** Free-text notes, edited on the Teses page. */
+  notes?: string;
   [key: string]: unknown;
 }
 export type Theses = Record<string, Thesis>;

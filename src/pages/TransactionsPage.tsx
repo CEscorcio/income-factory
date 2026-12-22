@@ -18,7 +18,8 @@ import { BROKER_COL } from '../components/distribution';
 import { Shdr, TickerLink, pressable } from '../components/ui';
 import { currencySymbol, fifoEngine, fn, getAv } from '../lib/fifo';
 import { priceFreshness } from '../lib/prices';
-import { isBond, isEtf, isStock } from '../lib/assets';
+import { assetClass, isBond, isEtf, isStock } from '../lib/assets';
+import { couponsByYearUntilMaturity } from '../lib/bonds';
 import { parseMarketNumber } from '../lib/utils';
 import { validateTransactionHistory } from '../lib/validation';
 import { Income } from './IncomeTab';
@@ -33,6 +34,7 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
   const [yearFlt, setYearFlt] = useState("all");
   const [statusFlt, setStatusFlt] = useState("all");
   const [brokerFlt, setBrokerFlt] = useState("all");
+  const [assetFlt, setAssetFlt] = useState("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const rows = useMemo(() => {
@@ -62,6 +64,7 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
           type: tx.type || "buy",
           ticker: p.t,
           name: p.name || p.t,
+          asset: assetClass(p),
           broker: (typeof tx.broker === "string" && tx.broker.trim()) || "",
           n: tx.n || 0,
           price: tx.price || 0,
@@ -90,6 +93,7 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
     if (statusFlt !== "all") r = r.filter((x) => x.status === statusFlt);
     if (brokerFlt === "__none") r = r.filter((x) => !x.broker);
     else if (brokerFlt !== "all") r = r.filter((x) => x.broker === brokerFlt);
+    if (assetFlt !== "all") r = r.filter((x) => x.asset === assetFlt);
     if (search.trim())
       r = r.filter(
         (x) =>
@@ -108,12 +112,12 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
       else if (sf === "fee") v = a.fee - b.fee;
       return sd === "asc" ? v : -v;
     });
-  }, [rows, filter, search, sf, sd, yearFlt, statusFlt, brokerFlt]);
+  }, [rows, filter, search, sf, sd, yearFlt, statusFlt, brokerFlt, assetFlt]);
   // Reset to page 1 whenever the result set or page size changes, so we
   // never land on an out-of-range page after filtering/sorting/resizing.
   useEffect(() => {
     setPage(1);
-  }, [filter, search, sf, sd, yearFlt, statusFlt, brokerFlt, pageSize]);
+  }, [filter, search, sf, sd, yearFlt, statusFlt, brokerFlt, assetFlt, pageSize]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pageSafe = Math.min(page, totalPages);
   const paged = useMemo(
@@ -150,7 +154,7 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
   };
   return (
     <div>
-      <Shdr title="All Transactions" hint={filtered.length + " registos"} />
+      <Shdr title="Todas as transacções" hint={filtered.length + " registos"} />
       <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap", alignItems: "center" }}>
         <input
           placeholder="Pesquisar ticker, nome ou corretora…"
@@ -225,6 +229,24 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
             </option>
           ))}
           {hasNoBroker && <option value="__none">Sem corretora</option>}
+        </select>
+        <select
+          value={assetFlt}
+          onChange={(e) => setAssetFlt(e.target.value)}
+          style={{
+            background: "var(--s2)",
+            border: "1px solid var(--border)",
+            borderRadius: 8,
+            color: "var(--text)",
+            padding: "6px 10px",
+            fontSize: 13,
+            cursor: "pointer",
+          }}
+        >
+          <option value="all">Todos os activos</option>
+          <option value="stock">Acções</option>
+          <option value="etf">ETFs</option>
+          <option value="bond">Bonds</option>
         </select>
         <select
           value={pageSize}
@@ -768,6 +790,32 @@ export function TxAccordion({
     setTxError("");
     setPos((prev) => prev.map((x) => ((x.id || x.t) === pid ? { ...x, transactions: txs } : x)));
   };
+  // A bond past its maturity: record the redemption at 100% of face, and the coupons paid while
+  // held (years not yet recorded) as interest.
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const canRedeem = !isSold && isBond(p) && !!p.maturity && p.maturity <= todayIso && n > 1e-9;
+  const redeemBond = () => {
+    if (!p.maturity) return;
+    if (!window.confirm(`Registar o reembolso de ${p.t} a 100% do nominal em ${p.maturity}?`)) return;
+    const lastBroker = [...transactions].reverse().find((t) => t.broker)?.broker;
+    const sell: Transaction = { date: p.maturity, type: "sell", n, price: 100, fee: 0, ...(lastBroker ? { broker: lastBroker } : {}) };
+    const txs = [...transactions, sell];
+    const error = validateTransactionHistory(txs);
+    if (error) {
+      setTxError(error);
+      return;
+    }
+    const firstBuy = transactions.filter((t) => t.type === "buy").map((t) => t.date).sort()[0];
+    const interest = { ...(p.interestByYear || {}), ...couponsByYearUntilMaturity({ ...p, n }, firstBuy) };
+    setTxError("");
+    setPos((prev) =>
+      prev.map((x) =>
+        (x.id || x.t) === pid
+          ? { ...x, transactions: txs, ...(Object.keys(interest).length ? { interestByYear: interest } : {}) }
+          : x,
+      ),
+    );
+  };
   const addTx = () => {
     setTxError("");
     setDraftTx({
@@ -1093,7 +1141,7 @@ export function TxAccordion({
                       <tr
                         key={tx.origIdx}
                         style={{
-                          background: isBuy ? "#0d1f0d" : "#1f0d0d",
+                          background: isBuy ? "var(--bg-green)" : "var(--bg-red)",
                           borderBottom: "1px solid var(--s2)",
                         }}
                       >
@@ -1336,6 +1384,11 @@ export function TxAccordion({
                   <button className="btn-quaternary" onClick={addTx}>
                     ＋ Adicionar Transacção
                   </button>
+                  {canRedeem && (
+                    <button className="btn-primary" onClick={redeemBond} title="Venda a 100% do nominal na data de vencimento">
+                      Registar reembolso
+                    </button>
+                  )}
                   <select
                     value=""
                     title="Atribuir a mesma corretora a todas as transacções desta posição"
@@ -1409,6 +1462,8 @@ export function NewPositionForm({
   const [name, setName] = useState("");
   const [maturity, setMaturity] = useState("");
   const [ytm, setYtm] = useState("");
+  const [coupon, setCoupon] = useState("");
+  const [couponFreq, setCouponFreq] = useState("1");
   const [date, setDate] = useState(todayIso());
   const [n, setN] = useState("");
   const [price, setPrice] = useState("");
@@ -1439,12 +1494,14 @@ export function NewPositionForm({
       const error = validateTransactionHistory([tx]);
       if (error) throw new Error(error);
       const y = ytm.trim() ? parseMarketNumber(ytm, "Yield") / 100 : undefined;
+      const cp = coupon.trim() ? parseMarketNumber(coupon, "Cupão") / 100 : 0;
       const np: Position = {
         t: ticker,
         id: ticker,
         cat: kind === "etf" ? "ETF" : cur,
         ...(isB ? { kind: "bond" as const, maturity, sec: "Bonds" } : {}),
         ...(isB && y != null ? { ytm: y } : {}),
+        ...(isB && cp > 0 ? { coupon: cp, couponFreq: Number(couponFreq) } : {}),
         ...(isB && cur === "USD" ? { country: "🇺🇸" } : {}),
         ...(name.trim() ? { name: name.trim() } : {}),
         n: tx.n,
@@ -1499,6 +1556,23 @@ export function NewPositionForm({
         )}
         {isB && (
           <label style={lbl}>
+            Cupão (% ao ano)
+            <input className="ed" inputMode="decimal" value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="0 = T-Bill" />
+          </label>
+        )}
+        {isB && Number((coupon || "0").replace(",", ".")) > 0 && (
+          <label style={lbl}>
+            Pagamentos por ano
+            <select className="ed" value={couponFreq} onChange={(e) => setCouponFreq(e.target.value)}>
+              <option value="1">1 (anual)</option>
+              <option value="2">2 (semestral)</option>
+              <option value="4">4 (trimestral)</option>
+              <option value="12">12 (mensal)</option>
+            </select>
+          </label>
+        )}
+        {isB && (
+          <label style={lbl}>
             Yield (%)
             <input className="ed" inputMode="decimal" value={ytm} onChange={(e) => setYtm(e.target.value)} placeholder="4.51" />
           </label>
@@ -1526,7 +1600,8 @@ export function NewPositionForm({
       </div>
       {isB && (
         <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 8 }}>
-          Nominal de 12 000 = 120 lotes. A cotação de bonds actualiza-se à mão (P.Actual), não pelas APIs.
+          Nominal de 12 000 = 120 lotes. Os cupões pagam-se no dia e mês do vencimento (e a cada 12 ÷ pagamentos meses). Sem cupão
+          (T-Bill), os juros são a diferença para o nominal, recebida no vencimento. A cotação actualiza-se à mão (P.Actual).
         </div>
       )}
       {total != null && (

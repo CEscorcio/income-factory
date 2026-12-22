@@ -9,6 +9,7 @@ import { Kpi, Shdr, TickerLink } from '../components/ui';
 import { buildSoldByYear, computeDonutSlices } from '../lib/charts';
 import { CUR_YEAR, YEARS } from '../lib/constants';
 import { currencySymbol, fn, fp, getAv, getSoldDivTotal } from '../lib/fifo';
+import { BondInterestCard } from '../components/BondInterest';
 import { CHART_PALETTE, buildDividendCalendarData, buildQualMap, getIncome, getIncomeYear, getQual, hasDividend, mkTotals, normTicker } from '../lib/portfolio';
 import { whtRateForCountry } from '../lib/tax';
 import { IncomeRecovery } from './HoldingsPage';
@@ -193,46 +194,16 @@ export function DividendosPage({
             prev5Yr && totByY(prev5Yr) > 0 ? Math.pow(latestV / totByY(prev5Yr), 1 / 5) - 1 : null;
           return (
             <div className="grid-1-6 mb-4">
-              <div
-                className="gcol-span-2"
-                style={{
-                  background: "var(--surface)",
-                  border: "1px solid var(--border)",
-                  borderLeft: "3px solid var(--gold)",
-                  borderRadius: 6,
-                  padding: 16,
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 700,
-                      letterSpacing: ".07em",
-                      textTransform: "uppercase",
-                      color: "var(--muted)",
-                      marginBottom: 8,
-                    }}
-                  >
-                    Total Dividends Received
-                  </div>
-                  <div style={{ display: "flex", gap: 20, alignItems: "baseline", flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 26, fontWeight: 800, color: "var(--gold)" }}>
-                      {"$" + fn(grandTotalUSD)}
-                    </span>
-                    <span style={{ fontSize: 26, fontWeight: 800, color: "var(--gold)" }}>
-                      {"€" + fn(grandTotalEUR)}
-                    </span>
-                  </div>
+              <div className="gcol-span-2 kpi kpi-gr">
+                <div className="kpi-label">Dividendos recebidos</div>
+                <div className="kpi-val go">
+                  <span>{"$" + fn(grandTotalUSD)}</span>
+                  <span>{"€" + fn(grandTotalEUR)}</span>
                 </div>
+                <div className="kpi-sub">Total desde o início, incluindo posições fechadas</div>
               </div>
               <Kpi
-                label="Avg Yield"
+                label="Yield médio"
                 value={fp(avgYld2)}
                 accent="bl"
                 sub={[
@@ -258,7 +229,7 @@ export function DividendosPage({
               ).map(([k, v, base]) => (
                 <Kpi
                   key={k}
-                  label={k + " Div CAGR"}
+                  label={"CAGR do dividendo " + k.replace("Y", "A")}
                   value={v != null ? fp(v) : "—"}
                   accent="bl"
                   sub={
@@ -337,6 +308,7 @@ export function DividendosPage({
           );
         })()
       }
+      <BondInterestCard pos={pos} sold={sold} cfg={cfg} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <div className="card">
           <Shdr title="Yield por Ticker" />
@@ -384,7 +356,7 @@ export function DividendosPage({
                     textAnchor="middle"
                     fontSize={hov ? 11 : 14}
                     fontWeight={700}
-                    fill="#e2e8f0"
+                    fill="var(--text)"
                   >
                     {hov ? hov : "Yield"}
                   </text>
@@ -396,7 +368,7 @@ export function DividendosPage({
                     fontWeight={700}
                     fill="var(--blue)"
                   >
-                    {hov ? ((items.find((x) => x.t === hov)?.yld ?? 0) * 100 || 0).toFixed(1) + "%" : "por Ticker"}
+                    {hov ? ((items.find((x) => x.t === hov)?.yld ?? 0) * 100 || 0).toFixed(1).replace(".", ",") + "%" : "por Ticker"}
                   </text>
                 </svg>
                 <div className="donut-legend">
@@ -419,7 +391,7 @@ export function DividendosPage({
                       <span style={{ fontSize: 12, color: "var(--muted)", whiteSpace: "nowrap" }}>
                         {sl.t}{" "}
                         <span style={{ color: sl.col, fontWeight: 700 }}>
-                          {(sl.pct * 100).toFixed(1) + "%"}
+                          {(sl.pct * 100).toFixed(1).replace(".", ",") + "%"}
                         </span>
                       </span>
                     </div>
@@ -526,7 +498,7 @@ export function DividendosPage({
                       grp={grpUSD}
                       sm="$"
                       label="Acções USD"
-                      headerBg="#18181b"
+                      headerBg="var(--s2)"
                       labelColor="var(--blue)"
                       qualMap={qualMap}
                       income={income}
@@ -540,7 +512,7 @@ export function DividendosPage({
                       grp={grpEUR}
                       sm="€"
                       label="Acções EUR + ETFs"
-                      headerBg="#0a1f16"
+                      headerBg="var(--bg-green)"
                       labelColor="var(--green)"
                       qualMap={qualMap}
                       income={income}
@@ -583,13 +555,13 @@ export function DividendosPage({
                       /* USD sold */
                       soldWithDivUSD.length > 0 && (
                         <tbody>
-                          <tr style={{ background: "#18181b" }}>
+                          <tr style={{ background: "var(--s2)" }}>
                             <td
                               colSpan={DISP_YEARS.length + 2}
                               style={{
                                 fontSize: 12,
                                 fontWeight: 700,
-                                letterSpacing: ".08em",
+                                letterSpacing: ".06em",
                                 textTransform: "uppercase",
                                 color: "var(--blue)",
                               }}
@@ -656,13 +628,13 @@ export function DividendosPage({
                       /* EUR sold */
                       soldWithDivEUR.length > 0 && (
                         <tbody>
-                          <tr style={{ background: "#0a1f16" }}>
+                          <tr style={{ background: "var(--bg-green)" }}>
                             <td
                               colSpan={DISP_YEARS.length + 2}
                               style={{
                                 fontSize: 12,
                                 fontWeight: 700,
-                                letterSpacing: ".08em",
+                                letterSpacing: ".06em",
                                 textTransform: "uppercase",
                                 color: "var(--green)",
                               }}
@@ -945,7 +917,7 @@ export function DividendosPage({
                               {month.name}
                             </div>
                             <div style={{ fontSize: 11, fontFamily: "var(--mono)", color: "var(--muted)" }}>
-                              {(month.annualShare * 100).toFixed(1) + "%"}
+                              {(month.annualShare * 100).toFixed(1).replace(".", ",") + "%"}
                             </div>
                           </div>
                           <div
@@ -1172,7 +1144,7 @@ export function DividendosPage({
                                 textAlign: "right",
                               }}
                             >
-                              {(r.frac * 100).toFixed(0) + "%"}
+                              {(r.frac * 100).toFixed(0).replace(".", ",") + "%"}
                             </span>
                           </div>
                         </div>

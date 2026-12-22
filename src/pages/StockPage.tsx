@@ -1,12 +1,16 @@
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import type { Config, IncomeMap, Position, QualityItem, WhtCountry } from '../types';
+import type { Config, IncomeMap, Position, QualityItem, SetState, Theses, WhtCountry } from '../types';
 import type { FifoSale } from '../lib/fifo';
-import { isBond } from '../lib/assets';
+import { isBond, isStock } from '../lib/assets';
+import { SafetyChecks } from '../components/SafetyChecks';
+import { Fundamentals } from '../components/Fundamentals';
+import { ScoreBreakdown } from '../components/ScoreBreakdown';
+import { bondFlows, interestReceivedTotal, interestToMaturity } from '../lib/bonds';
 import { useEffect } from 'react';
 import { decelTone } from '../components/dividendCards';
 import { MicroLabel, SectionHead } from '../components/ui';
 import { calcHoldingYears } from '../lib/constants';
-import { currencySymbol, estimateBuyLotHoldingYears, estimateDividendsByBuy, fifoEngine, fn, fp, getAv, getSoldDivTotal, holdingTierLabel, positionTotalReturn } from '../lib/fifo';
+import { currencySymbol, estimateBuyLotHoldingYears, estimateDividendsByBuy, fifoEngine, fn, fp, getAv, getSoldIncomeTotal, holdingTierLabel, positionTotalReturn } from '../lib/fifo';
 import { buildQualMap, getIncome, getIncomeYear, getQual, incomeByYear } from '../lib/portfolio';
 import { cgRateForHoldingBase } from '../lib/tax';
 
@@ -66,12 +70,12 @@ export function pnlColor(v: number | null | undefined): string {
 // spirit as scoreColor() but reused for metrics that aren't quality scores
 // (yield, payout, growth, debt, streak). higherIsBetter flips the direction.
 export function factorTier(val: number | null | undefined, goodAt: number, okAt: number, higherIsBetter = true) {
-  if (val == null) return { bg: "#1c1c1f", fg: "#4b5563" };
+  if (val == null) return { bg: "var(--s2)", fg: "var(--faint)" };
   const pass = higherIsBetter ? val >= goodAt : val <= goodAt;
   const mid = higherIsBetter ? val >= okAt : val <= okAt;
-  if (pass) return { bg: "#052e16", fg: "var(--green)" };
-  if (mid) return { bg: "#3d3108", fg: "var(--tier-ok)" };
-  return { bg: "#3b0a0a", fg: "var(--red)" };
+  if (pass) return { bg: "var(--bg-green)", fg: "var(--green)" };
+  if (mid) return { bg: "var(--bg-ok)", fg: "var(--tier-ok)" };
+  return { bg: "var(--bg-red)", fg: "var(--red)" };
 }
 export function FactorCard({
   icon,
@@ -290,6 +294,8 @@ export function StockPage({
   income,
   qual,
   cfg,
+  teses,
+  setTeses,
   onBack,
 }: {
   ticker: string | null;
@@ -298,6 +304,8 @@ export function StockPage({
   income: IncomeMap | null | undefined;
   qual: QualityItem[];
   cfg: Config;
+  teses?: Theses | null;
+  setTeses?: SetState<Theses | null>;
   onBack: () => void;
 }) {
   useEffect(() => {
@@ -354,7 +362,7 @@ export function StockPage({
   const unrealizedPL = (curPrice - avCost) * shares;
   const unrealizedPLp = avCost > 0 ? (curPrice - avCost) / avCost : 0;
   const realizedPL = fifo.sells.reduce((s, sl) => s + sl.realPL, 0);
-  const cumDiv = isSold ? getSoldDivTotal(p) : getIncome(income, p.t);
+  const cumDiv = isSold ? getSoldIncomeTotal(p) : getIncome(income, p.t);
   // Open positions: shares held + shares already sold + dividends, over the cost of every buy.
   const openTR = isSold ? null : positionTotalReturn(p, income);
   const totalReturn = isSold || !openTR ? realizedPL + cumDiv : openTR.total;
@@ -451,7 +459,7 @@ export function StockPage({
                     background: "var(--s2)",
                     color: "var(--muted)",
                     textTransform: "uppercase",
-                    letterSpacing: ".05em",
+                    letterSpacing: ".06em",
                   }}
                 >
                   Fechada
@@ -465,7 +473,7 @@ export function StockPage({
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             {!isEtf && q.sc != null && (
               <div style={{ textAlign: "center" }}>
-                {MicroLabel("Quality Score", { size: 9, spacing: ".05em" })}
+                {MicroLabel("Quality Score")}
                 <div
                   style={{
                     fontSize: 32,
@@ -486,6 +494,13 @@ export function StockPage({
               isEtf && SMRow("TER", pct2((cfg?.etfTer || {})[p.t])),
               isBond(p) && SMRow("Vencimento", p.maturity || "—"),
               isBond(p) && SMRow("Yield na compra", p.ytm != null ? pct2(p.ytm) : "—"),
+              isBond(p) && SMRow("Cupão", p.coupon ? pct2(p.coupon) + " · " + (p.couponFreq || 1) + "×/ano" : "Sem cupão (desconto)"),
+              isBond(p) && !isSold && (() => {
+                const next = bondFlows(p, todayStr, p.maturity || todayStr).find((f) => f.interest > 0);
+                return SMRow("Próximos juros", next ? next.date + " · " + sym + fn(next.interest) : "—");
+              })(),
+              isBond(p) && !isSold && SMRow("Juros até ao vencimento", sym + fn(interestToMaturity(p, todayStr))),
+              isBond(p) && SMRow("Juros recebidos", sym + fn(interestReceivedTotal(p))),
               p.f === "🔴" && SMRow("Flag", "🔴 marcado para revisão"),
               p.note && SMRow("Nota", p.note),
               SectionHead("Posição & Custo"),
@@ -665,9 +680,12 @@ export function StockPage({
           )}
         </div>
       </div>
+      {isStock(p) && <SafetyChecks p={p} q={q} thesis={(teses || {})[p.t]} />}
+      {isStock(p) && q.t && <ScoreBreakdown q={q as QualityItem} />}
+      {isStock(p) && <Fundamentals p={p} thesis={(teses || {})[p.t]} ticker={p.t} setTeses={setTeses} />}
     </div>
   );
 }
 export function pct2(v: number | null | undefined): string {
-  return v != null ? (v * 100).toFixed(2) + "%" : "—";
+  return v != null ? (v * 100).toFixed(2).replace(".", ",") + "%" : "—";
 }

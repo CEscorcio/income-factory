@@ -9,9 +9,9 @@ React + TypeScript app (built with Vite, source in `src/`), installable as a PWA
 | **Dashboard** | Portfolio summary: value, P&L, income, XIRR/CAGR returns (1Y, 3Y, 5Y), goals and **Próximos eventos**. Shown first. |
 | **Holdings** | Active positions grouped by Stocks / ETFs / Bonds (bonds: `kind: "bond"`, see data-schema.md). Includes the **Quality Score** table, the **Income** tab and editable holdings. |
 | **Dividends** | Yield per ticker, **Dividendos por Posição**, income per position, closed-position dividends, dividend calendar, **DRIP**, **Chowder Rule** and **Desaceleração** (slowdown) tables. |
-| **Transactions** | Full buy/sell log, with a Broker column. This is the source of truth for shares and average cost. **+ Nova posição** (Holdings — Transacções) adds a stock, ETF or bond with its first buy; for a bond, quantity is lots of 100 face and price is % of face. |
-| **Analytics** | Allocation pies (asset, stock/ETF/bond, currency, country, sector, broker), benchmarks and the **Dividend Snowball Projection**. |
-| **Teses** | Written investment thesis per active position, plus Factores / Sinais / Qualidade do Dividendo / Fundamentais blocks. The thesis text is shown as bullet points (one per sentence); list points that start with "Label:" show the label in bold. |
+| **Transactions** | Full buy/sell log, with a Broker column and filters by type, year, status, broker and asset type (Acções / ETFs / Bonds). This is the source of truth for shares and average cost. **+ Nova posição** (Holdings — Transacções) adds a stock, ETF or bond with its first buy; for a bond, quantity is lots of 100 face and price is % of face. |
+| **Analytics** | Allocation pies (asset, stock/ETF/bond, currency, country, sector, broker, all on one row of tabs), benchmarks, the **Dividend Snowball Projection** and **Imposto Pago por Ano** (moved from the Tax page). |
+| **Teses** | The decision hub: written investment thesis per active position, plus Factores / Sinais / Qualidade do Dividendo / Fundamentais blocks. For stocks it also shows the same decision cards as the stock page: Verificações antes de comprar (2.6a2), the **Quality Score** criterion by criterion (value, points, Auto or Manual) and the Fundamentais cards (2.6a2b) with **Colar dados**. The thesis text is shown as bullet points (one per sentence); list points that start with "Label:" show the label in bold. A **Notas** card at the end holds free-text notes per ticker (`theses.<t>.notes`), edited with Editar / Guardar. |
 | **Calculadoras** (`analise`) | Fair value of one stock (chosen in a dropdown; ETFs are not listed) with four methods: DCF, Gordon (dividends in two stages), forward P/E and Graham, chosen by stock type. A margin-of-safety gauge sits in the header; a Resumo tab shows the method cards, the ranges on one chart and warnings; one tab per method shows the calculation year by year with a chart and its inputs. The central value is the forecast, saved per ticker with the date in the data file's `analysis` section and shown in the Dashboard's **Previsão** column. See 2.6f. |
 | **Net Worth** (`patrimonio`) | PPR, Certificados de Aforro, term deposits, interest and the investments held outside the portfolio (`<owner>Investimentos` sections), by owner. |
 | **Tax** | Capital Gains (FIFO), Dividend Tax, Juros, Tax Harvesting, double-taxation refund, holding-period reduction, withholding by country, tax paid per year. |
@@ -95,6 +95,13 @@ Sum of 12 metrics from the `quality` section. A missing value scores **0**. Valu
 Score colour bands (proportional to 103): **< 21** red · **< 42** orange · **< 62** yellow · **< 83** green · **≥ 83** dark green.
 The score is recalculated on every import; any stored `sc` or `yoc` is ignored.
 
+**Automatic inputs.** Where the thesis has the data, these inputs come from it instead of the `quality` section (`lib/autoQuality.ts`); the stored values stay as typed and are used where there is no data:
+- `dy`, `buyback`, `debt`, `roic`, `fcf`, `opmar`, `py`: latest year of `fundamentals.history` (`dividendYield`, `buybackYield`, `netDebtEbitda`, `roic`, `fcfYield`, `operatingMargin`, `payout`). REITs (Real Estate) keep the typed `py` (AFFO payout).
+- `eps`, `revgr`: median of the last up-to-5 yearly values of `epsGrowth` and `revenueGrowth` (needs 3 years), so one abnormal year does not decide the score.
+- `g1`, `g3`, `g5`, `g10`: dividend per share growth per year from `dividends.history`, latest full year vs n years before (rows with `partial: true` left out).
+- `str`: consecutive years of DPS increases in the history, only when longer than the typed streak.
+In the Quality Score table these values have a dashed border and are read-only.
+
 Notes:
 - `fcf` is scored higher-is-better but is labelled "FCF %" in the table and "FCF Payout" in the Teses block. Treat it as an FCF-based ratio.
 - Scoring is a fixed ruleset in `calcScore`, so changing a band means editing the code.
@@ -104,12 +111,49 @@ Notes:
 - **Sinais (signal)**: DGR 1Y ≤ 0 → "Corte / Congelamento"; DGR 1Y < 50% of DGR 5Y (both > 0) → "Desaceleração"; otherwise "Crescimento saudável".
 - **Factores tiles** (Teses): Yield (green ≥ 3%, yellow ≥ 1.5%), DGR 5Y (≥ 5% / ≥ 0), Chowder (≥ 12% / ≥ 10%), Payout (≤ 60% / ≤ 92%), Streak (≥ 10 years / ≥ 1), Debt/EBITDA (≤ 3 / ≤ 5).
 
+### 2.6 Holdings P/L cards
+- **Unrealized P/L**: value − FIFO cost of the shares held, USD converted at today's rate.
+- **Realized Gains**: FIFO P&L of every recorded sell (closed positions from the file, partial exits of active positions and positions sold in full in the app, `realizedSellsPL`), plus all dividends and bond interest received. The same sells are the capital gains on the Tax page.
+- A position sold in full in the app stays in the active list with 0 shares (where its transactions are edited) and is also listed under **Vendidas** (`closedInApp`).
+
 ### 2.6a Total return (stock page)
 Every ticker in the app is a link to that stock's own page (`#acao/<ticker>`): position and cost, P&L, income, quality, fundamentals, tax and the transactions. **← Voltar**, Esc or the browser's back button return to the list where it was.
 
 "Retorno total" for an open position (`positionTotalReturn`):
 `(unrealized P&L of the shares held + realized P&L of the shares sold + all dividends) ÷ cost of every buy` (FIFO, buy fees included).
 Using every buy as the base keeps it right after a sale or a sell-and-buy-back (tax-loss harvesting): those restart the average cost, but the dividends and the realized loss of the earlier shares still belong to the position.
+
+### 2.6a2 Verificações antes de comprar (stock page)
+Shown for stocks (not ETFs or bonds). Four safety checks ask whether the dividend is safe; a separate price test asks whether now is a good moment. Each check is **Passa**, **Falha**, **Não se aplica** or **Sem dados**, with the evidence in a sentence. Inputs: the thesis `safety` numbers (`data-schema.md`), the thesis dividend history and `quality`.
+1. **Sem cortes**: the annual dividend (`dividends.history`, full years) did not fall in 2008, 2009 or 2020 versus the year before. Without history back to 2007, a `quality.str` streak reaching 2008 also passes.
+2. **Payout**: `dps ÷ eps` (else `quality.py`, else the last history payout) below 70%, and `dividendsPaid ÷ fcf` below 100%. REITs (Real Estate): only the cash cover counts.
+3. **Dívida**: `longTermDebt ÷ equity` below 70%; negative equity fails. Banks and insurers (Financials): not applicable.
+4. **Crescimento**: free cash flow and EPS higher in the latest year than about 5 years before (`fcfHistory`, `epsHistory`).
+When only half of a check is known, the known half decides and the evidence names the missing half.
+**Teste de preço** (not a safety check): P/E = position price ÷ `eps` below 18, and free cash flow yield = `fcf ÷ marketCap` above 6%. Both pass → **Interessante**.
+
+### 2.6a2b Fundamentais (stock page)
+Twenty cards after the checks, for stocks, from the thesis `fundamentals` plus `safety` and `dividends.history` (amounts in their `currency`; price ratios only when it matches the quote's). The header counts the cards with data (the price card always has the quote and is not counted).
+- **Growth** (Receita, Lucro): yearly rate over 10, 5 and 1 years, latest year of the history vs n years before (both positive).
+- **Margens**: net margin = net income ÷ revenue; gross and operating as given. **Eficiência**: ROE, ROA, ROCE, ROIC as given.
+- **Endividamento**: (total debt − cash) ÷ EBITDA; debt ÷ equity; debt ÷ FCF in years. **Dívida líquida** is red when positive.
+- **Fluxo de caixa / Free cash flow**: FCF = `safety.fcf`, else OCF − CAPEX; history from `fcfHistory`, else OCF − CAPEX per year.
+- **Dividendos**: yield = dps ÷ price; payout = dps ÷ eps (amber above 75%). **Múltiplos**: P/E = price ÷ eps; FCF yield = FCF ÷ market cap.
+- **Altman Z**: above 2.99 safe, 1.81–2.99 grey, below 1.81 distress. **Piotroski**: 8–9 strong, 5–7 average, 0–4 weak.
+- **Acções em circulação**: `sharesChange` below −0.5% = buyback, above +0.5% = dilution. **Consenso**: target vs price and the ratings bar. **Perfil de mercado**: beta below 0.8 low volatility, above 1.2 high. **Avaliação de preço**: quote, 52-week range and distance to the high.
+- The chart button (cards with a history) opens the yearly bars (OCF vs CAPEX together), with hover values and a table view. Yearly metrics in `fundamentals.history` add charts to their card (e.g. ROIC to Eficiência, payout and yield to Dividendos, buyback yield to Acções em circulação); a card with several charts shows them as tabs. When a card has no LTM number, net debt/EBITDA, operating margin and ROIC show the latest full year.
+
+**Colar dados** (Fundamentais card, Teses and stock page): paste a yearly metrics table copied from a data site (header row with LTM and the period columns, e.g. `Dec '25`, `Jun '26`; one row per metric, tab-separated or one cell per line). Known labels (payout ratio, buyback yield, EPS %chg, net debt/EBITDA, ROIC, FCF yield, revenue growth, margins, dividend yield, DPS…) map to `fundamentals.history`; unknown rows are listed and ignored. Columns ending in January count as the previous year; the most common month is saved as `fyEnd`. Percentages become decimals. LTM goes to `fundamentals.ltm` (shown, not used by the score). A preview lists each metric with its years, latest value and LTM, with a checkbox to leave out metrics that make no sense for the company (e.g. IFRS 17 revenue at insurers). DPS only fills years missing in `dividends.history`; differing years are listed and replaced only when ticked. Nothing is saved until **Gravar**.
+
+### 2.6a3 Bond interest
+Bonds (`kind: "bond"`) pay interest, not dividends, and are kept out of every dividend total. Face value = quantity × 100.
+- **Zero-coupon (T-bills)**: interest = face − cost (FIFO, fees included), on the maturity date.
+- **Coupon bonds**: each coupon = face × `coupon` ÷ `couponFreq`, on the coupon dates up to maturity; at maturity face − cost is a capital gain or loss.
+- **Próximos eventos** (Dashboard): coupons (*Cupão*) and maturities (*Vencimento*, with the redemption and the interest) inside the 45-day window, and a red *Venceu* line for an open bond past maturity. The *Juros* chip filters them.
+- **Registar reembolso** (Transacções → Activas, open bond past maturity): adds a sell of the whole position at 100 on the maturity date (broker of the last transaction) and, for coupon bonds, the coupons paid since the first buy into `interestByYear` (years not recorded yet).
+- **Juros de Obrigações** (Dividends page): received (closed bonds' `interestByYear`; a redeemed zero-coupon bond's realized gain), next 12 months and to maturity, in € at today's rate, with a row per bond.
+- Closed positions count interest with dividends in *Div./Juros*, the realized income and the total return (`getSoldIncomeTotal`), and in the Dashboard's performance cash flows.
+- Not yet in the Tax page.
 
 ### 2.6b Annual dividend bars (Dividends page)
 One chart per currency (USD; EUR + ETF), from 2023 to the current year, including closed positions.
@@ -129,7 +173,7 @@ Positions with a `dy`, shares and price.
 - Finnhub's free plan covers US listings only, so ETFs and European shares have no earnings dates. Requests run one at a time (Finnhub pace), only when the cache is older than 24 h or on **↻ Resultados** (Config → Dados). The cache is in localStorage (`if_fh`), not in the data file.
 
 ### 2.6e Dividendos por Posição (Dividends page)
-One row per ticker: open positions that pay dividends, and tickers sold in full that paid some. Filters Todas / Abertas / Fechadas, search by ticker or name, every column sortable, a row opens the stock detail. "Net" means each dividend minus `max(WHT of the country, cfg.taxRate)`, as in the Avg Yield card.
+One row per ticker: open positions that pay dividends, and tickers sold in full that paid some. Filters Todas / Abertas / Fechadas (opens on Abertas), search by ticker or name, every column sortable, a row opens the stock page; the row shows only the ticker and the Aberta/Fechada badge. "Net" means each dividend minus `max(WHT of the country, cfg.taxRate)`, as in the Avg Yield card.
 - **Líquido**: all dividends received (`divByYear`), net, in €; USD converted at each year's average ECB rate (as on the Tax page).
 - **Yield sobre o custo**: `dy × price ÷ average cost`. **Yield**: `dy`. Both gross.
 - **Recup.**: net dividends received ÷ total spent on buys (all FIFO lots, fees included), in the position's currency.
@@ -165,6 +209,7 @@ Fair value of one stock with four methods. Money is per share in the position's 
 - **Pressupostos do valor** (DCF and Gordon tabs): the past values from the thesis as bars (DCF: FFO/AFFO per share, else free cash flow ÷ that year's shares = net income ÷ EPS; Gordon: the thesis dividend history when it is in the position's currency, partial years left out), today's value as the starting point, then the projected path with a bracket over each growth phase (DCF: years 1–5 and 6–10; Gordon: the explicit years and 5 years of the perpetual growth) and the end value with the method's value. Without a thesis history only the projection is drawn.
 - **Margin of safety gauge** (header, and smaller in each method tab): a half circle from *Subavaliada* (price at half the value or less) to *Sobreavaliada* (price at 1.5 × the value or more), fair value at the top. It fills to price ÷ value and shows today's margin `1 − price ÷ value`: green when it reaches the margin asked for, amber when positive but short of it, red when negative. The white tick is the margin asked for, set with the *Margem pedida* slider under the gauge (0–50% in steps of 5%, 20% to start) and saved with the forecast (`mos`); the buy price, central value × (1 − margin), is shown below.
 - **Guardar previsão** saves the result with today's date in the `analysis` section. **Dashboard → Cotações da carteira → Previsão** shows it, green above the current price and red below; the tooltip gives the date, the range and the upside.
+- **Simulações guardadas** (card at the bottom of the page): every saved forecast, newest first, 8 per page: date, type, price when saved, forecast and range, current price, upside (forecast ÷ current price − 1) and the margin of safety. **Abrir** loads that stock in the calculators; a ticker no longer held shows "Fora da carteira".
 - These are calculations from the inputs given, not recommendations.
 
 ### 2.6g PADI projection (Dashboard)
@@ -174,7 +219,7 @@ Projected annual dividend income for Y+1, 3, 5, 10 and 15: `income(y+1) = income
 For each active position: `estimated annual dividend = dy × shares × price`; `DRIP units = dividend ÷ price`. The progress bar shows the fractional part (progress toward the next whole share).
 
 ### 2.8 Dividend Snowball (Analytics)
-Three sliders: **monthly contribution** (starts at `cfg.monthlyCapital`), **dividend growth**, **stock price growth**, plus inflation and an income goal. Horizon 30 years.
+Three sliders: **monthly contribution**, **dividend growth**, **stock price growth**, plus inflation and an income goal. Horizon 30 years. The goal and the contribution start at the saved defaults `cfg.snowGoal` / `cfg.snowMonthly` (else 1200 and `cfg.monthlyCapital`); **Guardar como predefinição** appears when the sliders differ and saves them.
 
 ```
 base      = dividends received last year (falls back to dy × value, then to the annual contribution)
@@ -182,6 +227,9 @@ nominal(y)= base·(1+dg)^y + C·yield·(1+dg)^y · Σ_{j=0}^{y-1} 1/(1+sg)^j
 real(y)   = nominal(y) / (1+inflation)^y
 ```
 `C` = 12 × monthly contribution, `yield` = `cfg.targetYield` on new capital, `dg` = dividend growth, `sg` = stock growth. It reports the year the nominal line crosses the goal, and the goal net of `cfg.taxRate`.
+
+### 2.9 Headline numbers
+Every page's top cards use one type scale (`.kpi-label`, `.kpi-val`, `.kpi-sub` in `styles.css`): label 12px uppercase, value 22px bold (19px on phones), note 12px. Amounts in two currencies ("$… · €…") wrap as two values. The stylesheet carries a pre-built Tailwind subset: a utility class that is not in it (e.g. `text-[22px]`) does nothing, so new sizes go in `styles.css`.
 
 ## 3. Practical notes
 - **Quote refresh**: three ways to update prices (`cv`):

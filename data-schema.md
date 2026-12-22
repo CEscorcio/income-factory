@@ -5,7 +5,7 @@ All app data lives in **one file, `income-factory.json`** (Config → Importar /
 ```jsonc
 {
   "app": "income-factory",           // required, identifies the file
-  "schemaVersion": 2,                // required, see "Versions" below
+  "schemaVersion": 4,                // required, see "Versions" below
   "exportedAt": "2026-11-25T12:00:00.000Z",
   "portfolio": { "positions": [ Position, ... ] },   // active and closed positions
   "quality":   [ QualityItem, ... ],                 // fundamentals for the Quality Score
@@ -14,15 +14,30 @@ All app data lives in **one file, `income-factory.json`** (Config → Importar /
   "theses":    { "<TICKER>": Thesis, ... } | null,   // one written thesis per ticker
   "analysis":  { "<TICKER>": Analysis, ... } | null, // saved forecast per ticker (Análise page), optional
   "history":   { "valuations": [ Valuation, ... ] }, // daily portfolio value snapshots
+  "cache":     { ... },                              // data fetched from price/FX APIs (section 3b), optional
   "secrets":   { "priceKeys": { "twelvedata": "…", "alphavantage": "…" } }  // optional
 }
 ```
 
 Importing this file **replaces all data** in the app. Any section left out is imported empty (or with defaults, for `config`).
 
+**One place for each value.** The file holds only what the app cannot work out. Values it can compute are left out on export and filled in on import, but only when they match what is stored, so nothing is lost:
+
+| Left out | Computed from |
+|---|---|
+| `n` of a position | its `transactions` (bought − sold; for a closed position, total bought) |
+| `div` | the sum of `divByYear` |
+| `sv`, `entry`, `exit` of a closed position | its last sell (price, date) and first buy (date) |
+| `config.posCountry[t]` | the position's own `country` |
+
+A file that still has these values (older files, or written by hand) imports the same. The app writes the file with short objects on one line (one transaction, one year of history per line).
+
 ## Versions
 
-`schemaVersion` is the version of this layout. When a future release changes the shape of a section, the version goes up and the app converts older files on import, step by step (`DATA_MIGRATIONS` in `index.html`). A file with a version newer than the app is refused with a message asking to update the app.
+`schemaVersion` is the version of this layout. When a future release changes the shape of a section, the version goes up and the app converts older files on import, step by step (`DATA_MIGRATIONS` in `src/lib/dataFile.ts`). A file with a version newer than the app is refused with a message asking to update the app.
+
+- **3** (December 2026): a bond's interest moves from `divByYear`/`div` to `interestByYear`, so it no longer counts as dividends. Version 2 files are converted on import.
+- **4** (December 2026): data fetched from APIs moves from `config` to `cache`; computed values are left out (table above); the yearly dividend yield and payout belong in `theses.<t>.fundamentals.history` (`dividendYield`, `payout`). On import, a full year's `yield`/`payout` on a `dividends.history` row moves there when that metric already exists and the year is not after its latest year (so the Quality Score does not change); on a year present in both, `fundamentals.history` wins. Other values stay on their row and the dividend table still shows them.
 
 ## Old files
 
@@ -53,12 +68,16 @@ One list with every position. Closed positions carry `"status": "sold"`; anythin
 | `kind` | `"bond"` | no | Marks a bond or T-bill. `cat` is then its currency (`USD` or `EUR`, never `ETF`). Quantity is in lots of 100 face value and prices are in % of face, so `n × price` is the cost. Bonds are priced by hand and left out of the price APIs, dividends, quality and calculators. |
 | `maturity` | `"YYYY-MM-DD"` | no | Bonds: maturity date. |
 | `ytm` | number | no | Bonds: yield to maturity at purchase, as a decimal (`0.0451` = 4.51%). |
+| `coupon` | number | no | Bonds: annual coupon rate, decimal (`0.034` = 3.4%). Missing or 0 = zero-coupon (T-bill): the interest is the discount, face − cost, received at maturity. |
+| `couponFreq` | `1` \| `2` \| `4` \| `12` | no | Bonds: coupon payments per year (default 1). |
+| `couponDate` | `"MM-DD"` | no | Bonds: one coupon date; the others follow every 12 ÷ `couponFreq` months. Default: the maturity's day and month. |
+| `interestByYear` | `{ "YYYY": number }` | no | Bonds: interest (coupons) received per year, in the position's currency. Kept apart from `divByYear`. |
 | `cv` | number ≥ 0 | yes | Current price per share, in the position's own currency. |
-| `n` | number ≥ 0 | – | Shares. **Recomputed from `transactions`** (FIFO) when transactions exist. |
+| `n` | number ≥ 0 | – | Shares. **Computed from `transactions`** when they exist (left out of the file then). |
 | `transactions` | Transaction[] | yes in practice | Source of truth for shares and average cost. |
 | `country` | string (flag emoji) | – | e.g. `🇺🇸`, `🇬🇧`, `🇵🇹`. Drives withholding tax and the country pie. Must match a key in `cfg.whtByCountry`. |
 | `divByYear` | `{ "YYYY": number }` | – | Dividends actually received per year, in the position's currency. |
-| `div` | number ≥ 0 | – | Total dividends received. Equal to the sum of `divByYear`. |
+| `div` | number ≥ 0 | – | Total dividends received: the sum of `divByYear` (left out of the file when it is). |
 | `divMonths` | integer[] (1–12) | – | Payment months, used by the dividend calendar. |
 | `av` | number ≥ 0 | – | Legacy average cost. Ignored when transactions exist. |
 | `cvAsOf` | date | – | Date of the price in `cv`. |
@@ -83,9 +102,9 @@ A position with `"status": "sold"`. Same fields as an active position (`t`, `cat
 |---|---|---|
 | `name` | string | Display name. |
 | `sec` | string | Sector (same values as in section 2). |
-| `n` | number | Shares sold in total. |
-| `sv` | number | Sale price per share (legacy; used when there are no transactions). |
-| `entry`, `exit` | date | First buy and final sell dates. |
+| `n` | number | Shares sold in total (computed from `transactions`; only needed without them). |
+| `sv` | number | Sale price per share (the last sell's price; only needed without transactions). |
+| `entry`, `exit` | date | First buy and final sell dates (computed from `transactions`; only needed without them). |
 | `note` | string | Free text. |
 | `f` | string | Optional emoji marker for the UI. |
 | `cv` | number | Optional last price. |
@@ -133,13 +152,14 @@ Keys written by the price and exchange-rate updates:
 
 | Key | Notes |
 |---|---|
-| `portfolioOwner` | Name shown on Net Worth for the main portfolio (stocks + ETFs) and for interest without an owner. Set in Config → Dono da carteira. Default `Eu`. |
+| `portfolioOwner` | No longer used: the main portfolio is always shown as "Carteira Principal". Ignored when present in old files. |
 | `fxEurUsd`, `fxEurUsdAsOf` | EUR/USD rate and its date. The **BCE** button fills them with the European Central Bank reference rate and also adds that day to `fxHistory.rates`. |
+| `snowGoal`, `snowMonthly` | Optional. Saved defaults of Analytics → Dividend Snowball Projection: annual income goal (gross €) and monthly contribution (€). |
 | `priceProvider` | Last provider used in "Cotações online": `twelvedata`, `alphavantage` or `finnhub`. |
 | `priceFallback` | Provider tried for the tickers the main one can't price (same values, or `""` for none). Default `alphavantage`. |
 | `priceFallback2` | Provider tried last, for the tickers still without a price (same values, or `""` for none). Default `finnhub`. |
 | `priceSymbols` | `{ "<ticker>": "<symbol>" }` overrides for tickers the provider knows by another symbol, e.g. `{ "LGEN": "LGEN.L" }`. Format `TICKER` (US) or `TICKER.EXCHANGE` with `L`, `AS`, `LS`, `MI`, `DE`, `F`, `BE`, `PA`, `MC`, `CO`. |
-| `quotesImportedAt`, `quotesSource` | When prices were last updated, and from where. |
+| `quotesImportedAt`, `quotesSource` | When prices were last updated, and from where. *(In the `cache` section of the file, see 3b.)* |
 | `refPrices` | `{ "<ticker>": { "cv": number, "asOf": date, "source": string } }`: prices for tickers held outside the portfolio (e.g. an ETF in a `wealth.<owner>Investimentos` section), in EUR. Used when no active position has that ticker; updated by Cotações online. |
 | `fxHistory` | `{ unit, source, asOf, rates: { "YYYY-MM-DD": USD per 1 EUR } }`. Filled by the **BCE** button with ECB reference rates from the first transaction to today. The Tax page converts each sale at its date and each lot's cost at its purchase date; dividends at the year's average rate. |
 | `benchmarkCache` | `{ sp500:{byYear,source}, msciWorld:{byYear,source}, asOf }`. Yearly total returns (`"2026 YTD"` for the current year). **Actualizar (SPY, URTH)** computes them from Alpha Vantage monthly adjusted closes. |
@@ -149,6 +169,10 @@ Keys written by the price and exchange-rate updates:
 API keys are **not** part of `config`. They live in the browser and go into the file only in the optional `secrets` section below.
 
 ---
+
+## 3b. `cache` (optional)
+
+Data the app fetched from price and FX APIs, kept so it does not have to fetch it again: `fxHistory`, `dividendEvents`, `benchmarkCache`, `benchmarkCheckedAt`, `refPrices`, `quotesImportedAt`, `quotesSource` (same shapes as described in section 3). The app holds them with the config; the file keeps them apart. A version 3 file with them inside `config` still imports.
 
 ## 4. `wealth`
 
@@ -241,10 +265,58 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
     "currency": "USD",                  // or "GBp" for pence (LGEN)
     "source": "TradingView",             // short source note
     "periodLabel": "Ano",                // optional column label
-    "history": [ { "year": 2013, "dps": 1.52, "yield": 0.0181, "payout": 0.3897 } ]   // yield/payout may be null
-  }
+    "basis": "fiscal",                   // optional: "fiscal" (year the dividend belongs to) or "payment" (year paid)
+    "history": [ { "year": 2013, "dps": 1.52 }, { "year": 2026, "dps": 0.5, "partial": true } ]   // DPS per year; yield/payout per year go in fundamentals.history
+  },
+
+  // optional — numbers for the "Verificações antes de comprar" card on the stock page (all fields optional)
+  "safety": {
+    "asOf": "2026-12-05", "source": "EODHD",
+    "currency": "USD",                   // currency of every amount below; must match the position's for P/E
+    "dps": 2.04, "eps": 2.95,            // annual dividend and trailing-12-month EPS, per share
+    "fcf": 9750000000, "fcfYear": 2025,  // free cash flow of the last full year
+    "dividendsPaid": 8800000000,         // dividends paid in that year
+    "longTermDebt": 42000000000, "equity": 26000000000,
+    "marketCap": 300000000000,
+    "fcfHistory": { "2020": 8670000000, "2025": 9750000000 },   // year → value, at least 5 years apart
+    "epsHistory": { "2020": 1.79, "2025": 2.95 }
+  },
+
+  // optional — numbers for the "Fundamentais" cards on the stock page (all fields optional;
+  // amounts in full, ratios and percentages as decimals; currency defaults to safety.currency)
+  "fundamentals": {
+    "asOf": "2026-12-05", "source": "…", "currency": "USD",
+    "revenue": 46000000000, "netIncome": 10500000000,          // last twelve months
+    "revenueHistory": { "2015": 44000000000, "2025": 46000000000 },   // year → value, 10+ years for growth and charts
+    "netIncomeHistory": { "2015": 7300000000, "2025": 10500000000 },
+    "grossMargin": 0.60, "operatingMargin": 0.29,
+    "roe": 0.39, "roa": 0.12, "roce": 0.17, "roic": 0.21,
+    "ebitda": 15000000000, "totalDebt": 42000000000, "cash": 12000000000,
+    "interestCoverage": 9.5, "equityRatio": 0.33, "currentRatio": 1.1, "quickRatio": 0.9,
+    "ocf": 12000000000, "capex": 2000000000,                     // LTM; capex as a positive amount
+    "ocfHistory": { "2025": 12000000000 }, "capexHistory": { "2025": 2000000000 },
+    "epsSurprise": 0.031,                                         // last quarter vs estimate
+    "sharesOutstanding": 4300000000, "sharesChange": -0.05,      // change over the history (negative = buybacks)
+    "altmanZ": 3.4, "piotroski": 7,
+    "evEbitda": 22.5, "peg": 3.1,
+    "analystTarget": 66, "analystRatings": { "strongBuy": 6, "buy": 12, "hold": 5, "sell": 1, "strongSell": 0 },
+    "institutionalPct": 0.70, "insiderPct": 0.006, "beta": 0.6, "week52High": 65, "week52Low": 52,
+    "history": {                                                  // optional: year → value per metric, for the card charts
+      "payout": { "2024": 0.2078, "2025": 0.2029 },               // ratios as decimals; full years only (no LTM)
+      "netDebtEbitda": { "2024": 3.71, "2025": 3.42 }             // multiples as plain numbers
+    },
+    "ltm": { "payout": 0.2029, "netDebtEbitda": 3.48 },          // optional: last-twelve-months value per metric (not scored)
+    "fyEnd": 6                                                   // optional: month the fiscal year ends (1–12)
+  },
+
+  // optional — free-text notes (what to monitor, reminders), edited in the Notas card on the Teses page
+  "notes": "Acompanhar: 1. …\n2. …"
 }
 ```
+
+**`fundamentals`** feeds the Fundamentais cards on the stock page (see `app-guide.md` 2.6a2b); they also read `safety` (`dps`, `eps`, `fcf`, `equity`, `marketCap`, `fcfHistory`, `epsHistory`) and `dividends.history`. Nothing is estimated: a missing number shows "—". `history` keys: `revenueGrowth`, `netIncomeGrowth`, `grossMargin`, `operatingMargin`, `netMargin`, `roe`, `roa`, `roce`, `roic`, `netDebtEbitda`, `debtEquity`, `interestCoverage`, `currentRatio`, `epsGrowth`, `buybackYield`, `dividendYield`, `payout`, `pe`, `evEbitda`, `fcfYield` (ratios as decimals, multiples as numbers). Unknown keys are ignored. `dividendYield` and `payout` are where the yearly yield and payout belong: the Teses dividend table, the safety checks and the Quality Score read them from here first. Older theses may still have `yield`/`payout` on `dividends.history` rows (see version 4 above); the dividend table and the safety payout check use those when this history has no value for the year. These histories also feed the Quality Score inputs (`app-guide.md` 2.5); mark a year still in progress in `dividends.history` with `"partial": true`, or the dividend growth will read it as a cut.
+
+**`safety`** feeds the four safety checks and the price test on the stock page (see `app-guide.md` 2.6a2). Amounts are plain numbers (not strings). A missing field leaves that check "Sem dados"; the no-cut check also uses `dividends.history` and the payout check falls back to `quality.py`.
 
 **ETF theses.** A distributing ETF (`cat: "ETF"`) appears on the Teses page only when it has a thesis, and its page shows just one card: the amount paid per year, the yield and the growth versus the previous year (plus the 3- and 5-year average growth). Only `name`, `meta.date` and `dividends` are used:
 
@@ -253,13 +325,14 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
   "name": "VanEck Morningstar Developed Markets Dividend Leaders UCITS ETF",
   "meta": { "date": "1 dezembro 2026" },
   "dividends": { "currency": "EUR", "source": "justETF · …",
-    "history": [ { "year": 2025, "dps": 1.72, "yield": 0.0428 }, { "year": 2026, "dps": 1.42, "yield": null, "partial": true } ] }
+    "history": [ { "year": 2025, "dps": 1.72 }, { "year": 2026, "dps": 1.42, "partial": true } ] },
+  "fundamentals": { "history": { "dividendYield": { "2025": 0.0428 } } }
 }
 ```
 
 `partial: true` marks an incomplete year (first year held, or the current year before its last payment); growth is not computed for or against it.
 
-Section order on the Teses page: 1 Tese · 2 Moat · 3 Bull Case and 4 Bear Case (side by side; the bear case also lists what would break the thesis). Older files may still carry `meta.rating`, `meta.fairValue`, `meta.conviction`, `finalDecision`, `keyPhrase` and `followUpQuestion`; they import but are no longer shown. `financials` (with `financialsYears`) is shown as a **Financial Quality** table under the Qualidade do Dividendo card. The `scorecard` (with `scorecardTotal`) is shown inside the **Fundamentais & Scorecard** card near the top, each score coloured by its share of the maximum (≥80% green, ≥60% blue, ≥40% yellow, ≥20% orange, below red). The Factores, Sinais, Qualidade do Dividendo and Fundamentais blocks above them come from `quality`, not from the thesis.
+Section order on the Teses page: 1 Tese · 2 Moat · 3 Bull Case and 4 Bear Case (side by side; the bear case also lists what would break the thesis) · Notas (`notes`, editable in the app; also shown for ETFs). Older files may still carry `meta.rating`, `meta.fairValue`, `meta.conviction`, `finalDecision`, `keyPhrase` and `followUpQuestion`; they import but are no longer shown. `financials` (with `financialsYears`) is shown as a **Financial Quality** table under the Qualidade do Dividendo card. The `scorecard` (with `scorecardTotal`) is shown inside the **Fundamentais & Scorecard** card near the top, each score coloured by its share of the maximum (≥80% green, ≥60% blue, ≥40% yellow, ≥20% orange, below red). The Factores, Sinais, Qualidade do Dividendo and Fundamentais blocks above them come from `quality`, not from the thesis.
 
 Conventions used so far:
 - Text is in European Portuguese. Numbers in strings use a decimal comma (`$2,12`, `2,41%`). Numeric fields (`price`, `yield`, `history`) use JSON numbers with a decimal point.
