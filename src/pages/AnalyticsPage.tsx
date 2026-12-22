@@ -1,4 +1,5 @@
 import type { AppData, Config, SetState } from '../types';
+import { MONEY2 } from '../lib/fifo';
 import { TaxPaidByYear } from './TaxPage';
 import { useState, useMemo } from 'react';
 import { DonutChart } from '../components/DonutChart';
@@ -330,7 +331,7 @@ export function AnalyticsPage({
                   Total / mês
                 </span>
                 <span style={{ fontSize: 13, color: "var(--text)", fontWeight: 700 }}>
-                  {"€" + cum.toFixed(2)}
+                  {"€" + cum.toLocaleString("pt-PT", MONEY2)}
                 </span>
               </div>
             </div>
@@ -734,33 +735,14 @@ export function AnalyticsPage({
                     const mult = baseInc > 0 ? nom / baseInc : 0;
                     const isGoal = nom >= GOAL_ANN;
                     return (
-                      <div
-                        key={yr}
-                        style={{
-                          background: "var(--s2)",
-                          borderRadius: 6,
-                          padding: "8px 6px",
-                          textAlign: "center",
-                          border: "1px solid " + (isGoal ? "var(--green)" : "var(--border)"),
-                        }}
-                      >
-                        <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 3 }}>
-                          {yr + "a · " + (new Date().getFullYear() + yr)}
+                      <div key={yr} className="tile">
+                        <div className="micro-label">{yr + (yr === 1 ? " ano" : " anos") + " · " + (new Date().getFullYear() + yr)}</div>
+                        <div className="tile-v" style={isGoal ? { color: "var(--green)" } : undefined}>
+                          {"€" + fn(nom, 0)}
                         </div>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: "var(--gold)" }}>
-                          {"€" + nom.toFixed(0)}
-                        </div>
-                        <div style={{ fontSize: 11, color: "var(--red)", marginTop: 1 }}>
-                          {"€" + real.toFixed(0) + " real"}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 11,
-                            color: isGoal ? "var(--green)" : "var(--muted)",
-                            marginTop: 1,
-                          }}
-                        >
-                          {isGoal ? "✅ meta" : "×" + mult.toFixed(1)}
+                        <div className="kpi-sub" style={{ marginTop: 0 }}>{"€" + fn(real, 0) + " a preços de hoje"}</div>
+                        <div className="kpi-sub" style={{ marginTop: 0, ...(isGoal ? { color: "var(--green)" } : {}) }}>
+                          {isGoal ? "Meta atingida" : "×" + mult.toFixed(1)}
                         </div>
                       </div>
                     );
@@ -916,7 +898,7 @@ export function AnalyticsPage({
         /* ── Portfolio Value Goal 💼 ── */
         (() => {
           const HORIZON = 30;
-          const MILESTONES = [3, 5, 10, 15, 20, 25, 30];
+          const MILESTONES = [3, 5, 10, 15, 20, 25];
           const monthlySav = portMonthlySav;
           const annRet = portAnnRet / 100;
           const ig = portInfl / 100;
@@ -1121,33 +1103,14 @@ export function AnalyticsPage({
                     const real = realVal(yr);
                     const isGoal = nom >= GOAL;
                     return (
-                      <div
-                        key={yr}
-                        style={{
-                          background: "var(--s2)",
-                          borderRadius: 6,
-                          padding: "8px 4px",
-                          textAlign: "center",
-                          border: "1px solid " + (isGoal ? "var(--blue)" : "var(--border)"),
-                        }}
-                      >
-                        <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 3 }}>
-                          {yr + "a · " + (new Date().getFullYear() + yr)}
-                        </div>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: "var(--blue)" }}>
+                      <div key={yr} className="tile">
+                        <div className="micro-label">{yr + (yr === 1 ? " ano" : " anos") + " · " + (new Date().getFullYear() + yr)}</div>
+                        <div className="tile-v" style={isGoal ? { color: "var(--green)" } : undefined}>
                           {"€" + Math.round(nom / 1000) + "k"}
                         </div>
-                        <div style={{ fontSize: 11, color: "var(--red)", marginTop: 1 }}>
-                          {"€" + Math.round(real / 1000) + "k real"}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 11,
-                            color: isGoal ? "var(--blue)" : "var(--muted)",
-                            marginTop: 1,
-                          }}
-                        >
-                          {isGoal ? "✅ meta" : ((nom / GOAL) * 100).toFixed(0).replace(".", ",") + "%"}
+                        <div className="kpi-sub" style={{ marginTop: 0 }}>{"€" + Math.round(real / 1000) + "k a preços de hoje"}</div>
+                        <div className="kpi-sub" style={{ marginTop: 0, ...(isGoal ? { color: "var(--green)" } : {}) }}>
+                          {isGoal ? "Meta atingida" : ((nom / GOAL) * 100).toFixed(0).replace(".", ",") + "%"}
                         </div>
                       </div>
                     );

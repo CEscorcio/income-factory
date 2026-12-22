@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { MONEY2 } from '../lib/fifo';
 import type { AppData, Config, Position, SetState, Transaction } from '../types';
 import { errMessage } from '../lib/utils';
 
@@ -386,7 +387,7 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
                       color: "var(--muted)",
                     }}
                   >
-                    {r.sym + r.price.toFixed(2)}
+                    {r.sym + r.price.toLocaleString("pt-PT", MONEY2)}
                   </td>
                   <td
                     style={{
@@ -397,7 +398,7 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
                       color: isBuy ? "var(--red)" : "var(--green)",
                     }}
                   >
-                    {(isBuy ? "-" : "+") + r.sym + r.total.toFixed(2)}
+                    {(isBuy ? "-" : "+") + r.sym + r.total.toLocaleString("pt-PT", MONEY2)}
                   </td>
                   <td
                     style={{
@@ -408,7 +409,7 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
                       fontSize: 12,
                     }}
                   >
-                    {r.fee > 0 ? r.sym + r.fee.toFixed(2) : "—"}
+                    {r.fee > 0 ? r.sym + r.fee.toLocaleString("pt-PT", MONEY2) : "—"}
                   </td>
                   <td
                     style={{
@@ -500,13 +501,13 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
         <div style={{ fontSize: 12, color: "var(--muted)" }}>
           {"🟢 Total comprado: "}
           <span style={{ color: "var(--text)", fontFamily: "var(--mono)", fontWeight: 700 }}>
-            {"€" + totalBuys.toFixed(2)}
+            {"€" + totalBuys.toLocaleString("pt-PT", MONEY2)}
           </span>
         </div>
         <div style={{ fontSize: 12, color: "var(--muted)" }}>
           {"🔴 Total vendido: "}
           <span style={{ color: "var(--text)", fontFamily: "var(--mono)", fontWeight: 700 }}>
-            {"€" + totalSells.toFixed(2)}
+            {"€" + totalSells.toLocaleString("pt-PT", MONEY2)}
           </span>
         </div>
         <div style={{ fontSize: 12, color: "var(--muted)" }}>
@@ -518,7 +519,7 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
               fontWeight: 700,
             }}
           >
-            {(totalSells - totalBuys >= 0 ? "+" : "") + "€" + (totalSells - totalBuys).toFixed(2)}
+            {(totalSells - totalBuys >= 0 ? "+" : "") + "€" + (totalSells - totalBuys).toLocaleString("pt-PT", MONEY2)}
           </span>
         </div>
       </div>

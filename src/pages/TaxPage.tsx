@@ -1,4 +1,5 @@
 import type { AppData, Cat, JurosRow, Position, Transaction } from '../types';
+import { MONEY2 } from '../lib/fifo';
 
 const notNull = <T,>(v: T | null | undefined): v is T => v != null;
 // Per-year amount from a year-keyed record (income byYear, divByYear or a juros row).
@@ -565,10 +566,10 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
       }, 0),
     [wealthJuros, year, cfg, TAX_RATE],
   );
-  const fe = (v: number) => "\u20ac" + Math.abs(v).toFixed(2);
+  const fe = (v: number) => "\u20ac" + Math.abs(v).toLocaleString("pt-PT", MONEY2);
   const fp = (v: number) => {
     const s = v >= 0 ? "+" : "-";
-    return s + "\u20ac" + Math.abs(v).toFixed(2);
+    return s + "\u20ac" + Math.abs(v).toLocaleString("pt-PT", MONEY2);
   };
   const fpc = (v: number) => (v * 100).toFixed(1).replace(".", ",") + "%";
   const plCol = (v: number) => (v >= 0 ? "var(--green)" : "var(--red)");
@@ -631,40 +632,40 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
       </div>
       <div className="summary-grid-6" style={{ marginBottom: 28 }}>
         <SummaryCard
-          label="Reembolso Dupla Tributação"
+          label="Reembolso dupla tributação"
           icon={null}
           accent="green"
-          value={"+\u20ac" + divTotal.withheld.toFixed(2)}
+          value={"+\u20ac" + divTotal.withheld.toLocaleString("pt-PT", MONEY2)}
           sub="Imposto retido no estrangeiro"
         />
         <SummaryCard
-          label="Imposto Líquido a Pagar"
+          label="Imposto líquido a pagar"
           icon={null}
           accent="red"
-          value={"-\u20ac" + Math.max(0, cgTotals.tax + divTotal.taxLocal).toFixed(2)}
-          sub={"already Tax withhold (\u20ac" + divTotal.withheld.toFixed(2) + ")"}
+          value={"-\u20ac" + Math.max(0, cgTotals.tax + divTotal.taxLocal).toLocaleString("pt-PT", MONEY2)}
+          sub={"já retido no estrangeiro: \u20ac" + divTotal.withheld.toLocaleString("pt-PT", MONEY2)}
         />
         <SummaryCard
-          label="Capital Gains Tax"
+          label="Imposto sobre mais-valias"
           icon={null}
           accent="red"
           tooltip={
             'Usa a escala de redução por tempo de detenção (Lei 31/2024): 28% até 2 anos, 25,2% dos 2-5, 22,4% dos 5-8, 19,6% acima de 8 anos. Diferente da taxa fixa 28% usada no card "Tax Harvesting" abaixo. Valores em USD convertidos à taxa de referência do BCE do dia de cada venda (receita) e de cada compra (custo), por isso o resultado inclui o ganho ou perda cambial. Actualiza o histórico com o botão BCE em Config.'
           }
-          value={"-\u20ac" + cgTotals.tax.toFixed(2)}
+          value={"-\u20ac" + cgTotals.tax.toLocaleString("pt-PT", MONEY2)}
           sub={
             cgRows.length +
-            " sale event" +
+            " venda" +
             (cgRows.length !== 1 ? "s" : "") +
             " · total €" +
-            cgTotals.pl.toFixed(2)
+            cgTotals.pl.toLocaleString("pt-PT", MONEY2)
           }
         />
         <SummaryCard
           label="Comissões Pagas"
           icon={null}
           accent="red"
-          value={"-\u20ac" + cgTotals.fee.toFixed(2)}
+          value={"-\u20ac" + cgTotals.fee.toLocaleString("pt-PT", MONEY2)}
           sub={
             cgRows.filter((r) => r.fee > 0).length +
             " venda" +
@@ -673,25 +674,25 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
           }
         />
         <SummaryCard
-          label="Dividend Tax"
+          label="Imposto sobre dividendos"
           icon={null}
           accent="red"
-          value={"-\u20ac" + divTotal.taxLocal.toFixed(2)}
+          value={"-\u20ac" + divTotal.taxLocal.toLocaleString("pt-PT", MONEY2)}
           sub={
             divRows.length +
-            " dividend event" +
+            " dividendo" +
             (divRows.length !== 1 ? "s" : "") +
             " · total €" +
-            divTotal.gross.toFixed(2) +
+            divTotal.gross.toLocaleString("pt-PT", MONEY2) +
             " · retido: €" +
-            divTotal.withheld.toFixed(2)
+            divTotal.withheld.toLocaleString("pt-PT", MONEY2)
           }
         />
         <SummaryCard
-          label="Juros Tax"
+          label="Imposto sobre juros"
           icon={null}
           accent="red"
-          value={"-\u20ac" + jurosTaxTotal.toFixed(2)}
+          value={"-\u20ac" + jurosTaxTotal.toLocaleString("pt-PT", MONEY2)}
           sub={(() => {
             const jr = (wealthJuros || []).filter((r) => yearVal(r, year) > 0);
             const jg = jr.reduce((s, r) => s + yearVal(r, year), 0);
@@ -701,12 +702,12 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
             }, 0);
             return (
               jr.length +
-              " juros event" +
-              (jr.length !== 1 ? "s" : "") +
+              (jr.length !== 1 ? " pagamentos" : " pagamento") +
+              " de juros" +
               " · total €" +
-              jg.toFixed(2) +
+              jg.toLocaleString("pt-PT", MONEY2) +
               " · retido: €" +
-              jw.toFixed(2)
+              jw.toLocaleString("pt-PT", MONEY2)
             );
           })()}
         />
@@ -725,22 +726,22 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
               <Kpi
                 label="Mais-Valias"
                 accent="gr"
-                value={"\u20ac" + maisValias.toFixed(2)}
+                value={"\u20ac" + maisValias.toLocaleString("pt-PT", MONEY2)}
                 sub={wins.length + " operações"}
               />
               <Kpi
                 label="Menos-Valias"
                 accent="re"
-                value={"\u20ac" + menosValias.toFixed(2)}
+                value={"\u20ac" + menosValias.toLocaleString("pt-PT", MONEY2)}
                 sub={losses.length + " operações"}
               />
               <Kpi
                 label="Dividendos"
                 accent="gr"
-                value={"\u20ac" + dividendos.toFixed(2)}
-                sub={"retido: \u20ac" + withheld.toFixed(2)}
+                value={"\u20ac" + dividendos.toLocaleString("pt-PT", MONEY2)}
+                sub={"retido: \u20ac" + withheld.toLocaleString("pt-PT", MONEY2)}
               />
-              <Kpi label="Juros" accent="gr" value={"\u20ac" + juros.toFixed(2)} sub="retido: €0,00" />
+              <Kpi label="Juros" accent="gr" value={"\u20ac" + juros.toLocaleString("pt-PT", MONEY2)} sub="retido: €0,00" />
             </div>
           </div>
         );
@@ -881,7 +882,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                                   color: "var(--text)",
                                 }}
                               >
-                                {(l.date ? l.date + " · " : "") + l.n + "×" + r.sym + l.price.toFixed(2)}
+                                {(l.date ? l.date + " · " : "") + l.n + "×" + r.sym + l.price.toLocaleString("pt-PT", MONEY2)}
                               </span>
                             ))}
                           </td>
@@ -1006,15 +1007,15 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                                   </span>
                                 )}
                               </td>
-                              <td className="text-right">{r.sym + r.gross.toFixed(2)}</td>
+                              <td className="text-right">{r.sym + r.gross.toLocaleString("pt-PT", MONEY2)}</td>
                               <td className="text-right text-[var(--red)]">
-                                {"-" + r.sym + r.withheld.toFixed(2) + " "}
+                                {"-" + r.sym + r.withheld.toLocaleString("pt-PT", MONEY2) + " "}
                                 <span style={{ color: "var(--muted)", fontSize: 12 }}>
                                   {"(" + fpc(r.whtRate) + ")"}
                                 </span>
                               </td>
                               <td className="text-right text-[var(--red)]">
-                                {r.sym + r.taxLocal.toFixed(2)}
+                                {r.sym + r.taxLocal.toLocaleString("pt-PT", MONEY2)}
                               </td>
                             </tr>
                           ))
@@ -1031,7 +1032,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                                 const t = filteredRows
                                   .filter((r) => r.sym === sym)
                                   .reduce((s, r) => s + r.gross, 0);
-                                return <div key={sym}>{sym + t.toFixed(2)}</div>;
+                                return <div key={sym}>{sym + t.toLocaleString("pt-PT", MONEY2)}</div>;
                               })}
                           </td>
                           <td className="text-right text-[var(--red)]">
@@ -1041,7 +1042,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                                 const t = filteredRows
                                   .filter((r) => r.sym === sym)
                                   .reduce((s, r) => s + r.withheld, 0);
-                                return <div key={sym}>{"-" + sym + t.toFixed(2)}</div>;
+                                return <div key={sym}>{"-" + sym + t.toLocaleString("pt-PT", MONEY2)}</div>;
                               })}
                           </td>
                           <td className="text-right text-[var(--red)]">
@@ -1051,7 +1052,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                                 const t = filteredRows
                                   .filter((r) => r.sym === sym)
                                   .reduce((s, r) => s + r.taxLocal, 0);
-                                return <div key={sym}>{sym + t.toFixed(2)}</div>;
+                                return <div key={sym}>{sym + t.toLocaleString("pt-PT", MONEY2)}</div>;
                               })}
                           </td>
                         </tr>
@@ -1130,7 +1131,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                               </td>
                               <td style={{ padding: "8px 8px", color: "var(--muted)" }}>{flag}</td>
                               <td className="text-right" style={{ padding: "8px 8px" }}>
-                                {"€" + bruto.toFixed(2)}
+                                {"€" + bruto.toLocaleString("pt-PT", MONEY2)}
                               </td>
                               <td
                                 style={{
@@ -1139,12 +1140,12 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                                   color: retido > 0 ? "var(--red)" : "var(--muted)",
                                 }}
                               >
-                                {retido > 0 ? "-€" + retido.toFixed(2) : "—"}
+                                {retido > 0 ? "-€" + retido.toLocaleString("pt-PT", MONEY2) : "—"}
                               </td>
                               <td
                                 style={{ textAlign: "right", padding: "8px 8px", color: "var(--tier-warn)" }}
                               >
-                                {irs > 0 ? "-€" + irs.toFixed(2) : "—"}
+                                {irs > 0 ? "-€" + irs.toLocaleString("pt-PT", MONEY2) : "—"}
                               </td>
                               <td
                                 style={{
@@ -1154,7 +1155,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                                   color: "var(--red)",
                                 }}
                               >
-                                {taxTotal > 0 ? "-€" + taxTotal.toFixed(2) : "—"}
+                                {taxTotal > 0 ? "-€" + taxTotal.toLocaleString("pt-PT", MONEY2) : "—"}
                               </td>
                               <td
                                 style={{
@@ -1164,7 +1165,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                                   fontWeight: 600,
                                 }}
                               >
-                                {"€" + liq.toFixed(2)}
+                                {"€" + liq.toLocaleString("pt-PT", MONEY2)}
                               </td>
                             </tr>
                           );
@@ -1175,13 +1176,13 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                           </td>
                           <td />
                           <td style={{ textAlign: "right", padding: "8px 8px" }}>
-                            {"€" + tot("bruto").toFixed(2)}
+                            {"€" + tot("bruto").toLocaleString("pt-PT", MONEY2)}
                           </td>
                           <td style={{ textAlign: "right", padding: "8px 8px", color: "var(--red)" }}>
-                            {tot("retido") > 0 ? "-€" + tot("retido").toFixed(2) : "—"}
+                            {tot("retido") > 0 ? "-€" + tot("retido").toLocaleString("pt-PT", MONEY2) : "—"}
                           </td>
                           <td style={{ textAlign: "right", padding: "8px 8px", color: "var(--tier-warn)" }}>
-                            {tot("irs") > 0 ? "-€" + tot("irs").toFixed(2) : "—"}
+                            {tot("irs") > 0 ? "-€" + tot("irs").toLocaleString("pt-PT", MONEY2) : "—"}
                           </td>
                           <td
                             style={{
@@ -1191,7 +1192,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                               color: "var(--red)",
                             }}
                           >
-                            {"-€" + tot("taxTotal").toFixed(2)}
+                            {"-€" + tot("taxTotal").toLocaleString("pt-PT", MONEY2)}
                           </td>
                           <td
                             style={{
@@ -1201,7 +1202,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                               fontWeight: 700,
                             }}
                           >
-                            {"€" + tot("liq").toFixed(2)}
+                            {"€" + tot("liq").toLocaleString("pt-PT", MONEY2)}
                           </td>
                         </tr>,
                       ];
@@ -1517,22 +1518,22 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                                   </span>
                                 </td>
                                 <td className="text-right" style={{ color: "var(--green)" }}>
-                                  {d.gain > 0 ? "€" + d.gain.toFixed(2) : "—"}
+                                  {d.gain > 0 ? "€" + d.gain.toLocaleString("pt-PT", MONEY2) : "—"}
                                 </td>
                                 <td className="text-right" style={{ color: "var(--red)" }}>
-                                  {d.loss < 0 ? "-€" + Math.abs(d.loss).toFixed(2) : "—"}
+                                  {d.loss < 0 ? "-€" + Math.abs(d.loss).toLocaleString("pt-PT", MONEY2) : "—"}
                                 </td>
                                 <td
                                   className="text-right"
                                   style={{ fontWeight: 700, color: net >= 0 ? "var(--green)" : "var(--red)" }}
                                 >
-                                  {(net >= 0 ? "€" : "-€") + Math.abs(net).toFixed(2)}
+                                  {(net >= 0 ? "€" : "-€") + Math.abs(net).toLocaleString("pt-PT", MONEY2)}
                                 </td>
                                 <td
                                   className="text-right"
                                   style={{ color: d.tax > 0.005 ? "var(--red)" : "var(--muted)" }}
                                 >
-                                  {d.tax > 0.005 ? "-€" + d.tax.toFixed(2) : "—"}
+                                  {d.tax > 0.005 ? "-€" + d.tax.toLocaleString("pt-PT", MONEY2) : "—"}
                                 </td>
                               </tr>
                             );
@@ -1542,20 +1543,20 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                           <tr className="total-row">
                             <td className="total-label">TOTAL</td>
                             <td className="text-right" style={{ color: "var(--green)" }}>
-                              {"€" + cgGrandGain.toFixed(2)}
+                              {"€" + cgGrandGain.toLocaleString("pt-PT", MONEY2)}
                             </td>
                             <td className="text-right" style={{ color: "var(--red)" }}>
-                              {"-€" + Math.abs(cgGrandLoss).toFixed(2)}
+                              {"-€" + Math.abs(cgGrandLoss).toLocaleString("pt-PT", MONEY2)}
                             </td>
                             <td className="text-right">
                               {(cgGrandGain + cgGrandLoss >= 0 ? "€" : "-€") +
-                                Math.abs(cgGrandGain + cgGrandLoss).toFixed(2)}
+                                Math.abs(cgGrandGain + cgGrandLoss).toLocaleString("pt-PT", MONEY2)}
                             </td>
                             <td
                               className="text-right"
                               style={{ color: cgGrandTax > 0.005 ? "var(--red)" : "var(--muted)" }}
                             >
-                              {cgGrandTax > 0.005 ? "-€" + cgGrandTax.toFixed(2) : "—"}
+                              {cgGrandTax > 0.005 ? "-€" + cgGrandTax.toLocaleString("pt-PT", MONEY2) : "—"}
                             </td>
                           </tr>
                         </tfoot>
@@ -1594,15 +1595,15 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                                     {d.count + " evento" + (d.count !== 1 ? "s" : "")}
                                   </span>
                                 </td>
-                                <td className="text-right">{"€" + d.gross.toFixed(2)}</td>
+                                <td className="text-right">{"€" + d.gross.toLocaleString("pt-PT", MONEY2)}</td>
                                 <td className="text-right" style={{ color: "var(--red)" }}>
-                                  {"-€" + d.withheld.toFixed(2)}
+                                  {"-€" + d.withheld.toLocaleString("pt-PT", MONEY2)}
                                 </td>
                                 <td className="text-right" style={{ color: "var(--red)" }}>
-                                  {"-€" + d.taxLocal.toFixed(2)}
+                                  {"-€" + d.taxLocal.toLocaleString("pt-PT", MONEY2)}
                                 </td>
                                 <td className="text-right" style={{ fontWeight: 700, color: "var(--red)" }}>
-                                  {"-€" + (d.withheld + d.taxLocal).toFixed(2)}
+                                  {"-€" + (d.withheld + d.taxLocal).toLocaleString("pt-PT", MONEY2)}
                                 </td>
                               </tr>
                             );
@@ -1611,15 +1612,15 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                         <tfoot>
                           <tr className="total-row">
                             <td className="total-label">TOTAL</td>
-                            <td className="text-right">{"€" + divGrandGross.toFixed(2)}</td>
+                            <td className="text-right">{"€" + divGrandGross.toLocaleString("pt-PT", MONEY2)}</td>
                             <td className="text-right" style={{ color: "var(--red)" }}>
-                              {"-€" + divGrandWithheld.toFixed(2)}
+                              {"-€" + divGrandWithheld.toLocaleString("pt-PT", MONEY2)}
                             </td>
                             <td className="text-right" style={{ color: "var(--red)" }}>
-                              {"-€" + divGrandTaxLocal.toFixed(2)}
+                              {"-€" + divGrandTaxLocal.toLocaleString("pt-PT", MONEY2)}
                             </td>
                             <td className="text-right" style={{ color: "var(--red)" }}>
-                              {"-€" + (divGrandWithheld + divGrandTaxLocal).toFixed(2)}
+                              {"-€" + (divGrandWithheld + divGrandTaxLocal).toLocaleString("pt-PT", MONEY2)}
                             </td>
                           </tr>
                         </tfoot>
