@@ -971,9 +971,9 @@ export function Dash({
                             "% DGR) + 12 × €" +
                             MONTHLY_CAP +
                             " × " +
-                            (YIELD * 100).toFixed(1) +
+                            (YIELD * 100).toFixed(1).replace(".", ",") +
                             "% yield · DGR = dividend growth rate · " +
-                            (YIELD * 100).toFixed(1) +
+                            (YIELD * 100).toFixed(1).replace(".", ",") +
                             "% = yield alvo sobre novos reforços"
                           }
                           side="right"

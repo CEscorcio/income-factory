@@ -7,7 +7,7 @@ import { bigMoney, dec, money, pct } from '../lib/safety';
 import { InfoTooltip } from './ui';
 
 // Series colours: validated pair for the dark surface (CVD-safe); one series uses the first.
-const SERIES = ["#10b981", "#8b5cf6"];
+const SERIES = ["var(--green)", "#8b5cf6"];
 const toneClass = (t: Tone) => (t ? " fd-" + t : "");
 
 /** Stock page: fundamentals cards (template; numbers come from theses[t].fundamentals and .safety). */
