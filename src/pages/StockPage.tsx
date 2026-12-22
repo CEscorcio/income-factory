@@ -7,7 +7,7 @@ import { SafetyChecks } from '../components/SafetyChecks';
 import { Fundamentals } from '../components/Fundamentals';
 import { ScoreBreakdown } from '../components/ScoreBreakdown';
 import { bondFlows, interestReceivedTotal, interestToMaturity } from '../lib/bonds';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { decelTone } from '../components/dividendCards';
 import { MicroLabel, SectionHead } from '../components/ui';
 import { calcHoldingYears } from '../lib/constants';
@@ -62,6 +62,45 @@ export function SMRow(label: ReactNode, value: ReactNode, color?: string) {
         {value}
       </span>
     </div>
+  );
+}
+/** Transactions grouped by year: a clickable header row per year (latest open), its rows below. */
+function TxYearGroups({
+  groups,
+  cols,
+}: {
+  groups: { year: string; summary: string; pl: number | null; plText: string; rows: ReactNode[] }[];
+  cols: number;
+}) {
+  const [open, setOpen] = useState<Set<string>>(() => new Set(groups.length ? [groups[0].year] : []));
+  const toggle = (y: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(y)) next.delete(y);
+      else next.add(y);
+      return next;
+    });
+  return (
+    <>
+      {groups.map((g) => {
+        const isOpen = open.has(g.year);
+        return (
+          <tbody key={g.year} className="tx-year">
+            <tr className="tx-year-head">
+              <td colSpan={cols}>
+                <button type="button" className="tx-year-btn" aria-expanded={isOpen} onClick={() => toggle(g.year)}>
+                  <span className="tx-year-chev" aria-hidden="true">{isOpen ? "▼" : "▶"}</span>
+                  <span className="tx-year-y">{g.year}</span>
+                  <span className="tx-year-sum">{g.summary}</span>
+                  {g.pl != null && <span className="tx-year-pl" style={{ color: pnlColor(g.pl) }}>{"P&L " + g.plText}</span>}
+                </button>
+              </td>
+            </tr>
+            {isOpen && g.rows}
+          </tbody>
+        );
+      })}
+    </>
   );
 }
 export function pnlColor(v: number | null | undefined): string {
@@ -619,12 +658,16 @@ export function StockPage({
                     <th className="text-right">{"P&L Realizado"}</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {sortedTx.map(({ tx, index }) => {
-                    const sl = tx.type === "sell" ? sellsByDate[tx.date] : null;
+
+                  {(() => {
+                    // FIFO gives one realized P&L per sell date: show it on that day's first sell only.
+                    const plShown = new Set<string>();
+                    const row = ({ tx, index }: { tx: (typeof sortedTx)[number]["tx"]; index: number }) => {
+                    const sl = tx.type === "sell" && !plShown.has(tx.date) ? sellsByDate[tx.date] : null;
+                    if (sl) plShown.add(tx.date);
                     return (
                       <tr key={index} style={{ borderBottom: "1px solid var(--s2)" }}>
-                        <td style={{ padding: "6px 8px", fontFamily: "var(--mono)" }}>{tx.date}</td>
+                        <td style={{ padding: "6px 8px", fontFamily: "var(--mono)", whiteSpace: "nowrap" }}>{tx.date}</td>
                         <td style={{ textAlign: "center" }}>
                           <span
                             style={{
@@ -652,7 +695,7 @@ export function StockPage({
                         </td>
                         <td style={{ textAlign: "right", fontFamily: "var(--mono)", whiteSpace: "nowrap" }}>
                           {tx.type === "buy" && holdingYearsByBuy[index] != null
-                            ? holdingYearsByBuy[index].toFixed(2) +
+                            ? fn(holdingYearsByBuy[index], 2) +
                               " anos " +
                               holdingTierLabel(holdingYearsByBuy[index])
                             : "—"}
@@ -670,12 +713,38 @@ export function StockPage({
                             color: pnlColor(sl?.realPL),
                           }}
                         >
-                          {sl ? sym + fn(sl.realPL) : "—"}
+                          {sl ? (sl.realPL < 0 ? "−" : "+") + sym + fn(Math.abs(sl.realPL)) : "—"}
                         </td>
                       </tr>
                     );
-                  })}
-                </tbody>
+                    };
+                    const years = [...new Set(sortedTx.map((x) => x.tx.date.slice(0, 4)))];
+                    return (
+                      <TxYearGroups
+                        cols={9}
+                        groups={years.map((y) => {
+                          const list = sortedTx.filter((x) => x.tx.date.slice(0, 4) === y);
+                          const buys = list.filter((x) => x.tx.type === "buy").reduce((t, x) => t + x.tx.n * x.tx.price, 0);
+                          const sells = list.filter((x) => x.tx.type === "sell").reduce((t, x) => t + x.tx.n * x.tx.price, 0);
+                          const pl = [...new Set(list.filter((x) => x.tx.type === "sell").map((x) => x.tx.date))]
+                            .reduce((t, d) => t + (sellsByDate[d]?.realPL || 0), 0);
+                          const hasSell = sells > 0;
+                          return {
+                            year: y,
+                            summary: [
+                              list.length + (list.length === 1 ? " transacção" : " transacções"),
+                              buys > 0 ? "compras " + sym + fn(buys) : null,
+                              hasSell ? "vendas " + sym + fn(sells) : null,
+                            ].filter(Boolean).join(" · "),
+                            pl: hasSell ? pl : null,
+                            plText: hasSell ? (pl < 0 ? "−" : "+") + sym + fn(Math.abs(pl)) : "",
+                            rows: list.map(row),
+                          };
+                        })}
+                      />
+                    );
+                  })()}
+
               </table>
             </div>
           )}

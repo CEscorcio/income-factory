@@ -117,7 +117,7 @@ Notes:
 - A position sold in full in the app stays in the active list with 0 shares (where its transactions are edited) and is also listed under **Vendidas** (`closedInApp`).
 
 ### 2.6a Total return (stock page)
-Every ticker in the app is a link to that stock's own page (`#acao/<ticker>`): position and cost, P&L, income, quality, fundamentals, tax and the transactions. **← Voltar**, Esc or the browser's back button return to the list where it was.
+Every ticker in the app is a link to that stock's own page (`#acao/<ticker>`): position and cost, P&L, income, quality, fundamentals, tax and the transactions. **← Voltar**, Esc or the browser's back button return to the list where it was. The transactions are grouped by year (one clickable row per year with the number of transactions, amounts bought and sold and that year's realized P&L; the latest year starts open). FIFO gives one realized P&L per sell date, shown on that day's first sell.
 
 "Retorno total" for an open position (`positionTotalReturn`):
 `(unrealized P&L of the shares held + realized P&L of the shares sold + all dividends) ÷ cost of every buy` (FIFO, buy fees included).
@@ -154,7 +154,7 @@ Bonds (`kind: "bond"`) pay interest, not dividends, and are kept out of every di
 - **Coupon bonds**: each coupon = face × `coupon` ÷ `couponFreq`, on the coupon dates up to maturity; at maturity face − cost is a capital gain or loss.
 - **Próximos eventos** (Dashboard): coupons (*Cupão*) and maturities (*Vencimento*, with the redemption and the interest) inside the 45-day window, and a red *Venceu* line for an open bond past maturity. The *Juros* chip filters them.
 - **Registar reembolso** (Transacções → Activas, open bond past maturity): adds a sell of the whole position at 100 on the maturity date (broker of the last transaction) and, for coupon bonds, the coupons paid since the first buy into `interestByYear` (years not recorded yet).
-- **Juros de Obrigações** (Dividends page): only bonds still held. Received so far (`interestByYear`), next 12 months and to maturity, in € at today's rate, with a row per bond; closed bonds are in Vendidas. Bond interest never counts as dividends: it is left out of dividend totals and forecasts.
+- **Juros de Obrigações** (Dividends page): only bonds still held. Received so far (`interestByYear`), next 12 months and to maturity, in € at today's rate, with a row per bond; closed bonds are in Vendidas. Shown after Dividendos por Posição. Bond interest never counts as dividends: it is left out of dividend totals and forecasts (received coupons only enter the portfolio return, XIRR, as cash received).
 - Closed positions count interest with dividends in *Div./Juros*, the realized income and the total return (`getSoldIncomeTotal`), and in the Dashboard's performance cash flows.
 - Not yet in the Tax page.
 

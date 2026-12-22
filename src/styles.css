@@ -704,3 +704,13 @@ tr.total-row>td{border-top:2px solid var(--border);}
 @media(max-width:640px){.padi{grid-template-columns:minmax(0,1fr);}.padi-tiles{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .sim-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px;}
 @media(max-width:640px){.sim-tiles{grid-template-columns:repeat(2,minmax(0,1fr));}}
+/* Stock page: transactions grouped by year (accordion header row). */
+.tx-year-head td{padding:0;border-top:1px solid var(--border);}
+.tx-year:first-of-type .tx-year-head td{border-top:none;}
+.tx-year-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 8px;background:transparent;border:0;color:var(--text);font-family:inherit;font-size:13px;cursor:pointer;text-align:left;flex-wrap:wrap;}
+.tx-year-btn:hover{background:var(--s2);}
+.tx-year-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+.tx-year-chev{color:var(--muted);font-size:11px;width:14px;}
+.tx-year-y{font-weight:700;font-family:var(--mono);}
+.tx-year-sum{color:var(--muted);font-size:12px;}
+.tx-year-pl{margin-left:auto;font-family:var(--mono);font-weight:700;font-size:12px;}
