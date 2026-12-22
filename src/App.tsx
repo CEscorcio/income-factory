@@ -1642,6 +1642,7 @@ export function App() {
                 sold={safeSold}
                 cfg={cfgLoaded}
                 wealth={wealth}
+                setCfg={setCfgLoaded}
               />
             )}
             {tab === "teses" && <TesesPage pos={safePos} teses={teses} qual={safeQual} setTeses={setTeses} />}

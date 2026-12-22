@@ -945,7 +945,7 @@ export function Port({
                   </span>
                   <span style={{ fontSize: 13 }}>{icon}</span>
                 </div>
-                <div style={{ fontSize: 22, fontWeight: 700, color: col }}>
+                <div className="kpi-val" style={{ color: col }}>
                   {sign +
                     "€" +
                     Math.abs(value).toLocaleString("en", {
@@ -953,7 +953,7 @@ export function Port({
                       maximumFractionDigits: 2,
                     })}
                 </div>
-                <div className="text-[10px] text-[var(--muted)] mt-1">{sub}</div>
+                <div className="kpi-sub">{sub}</div>
               </div>
             );
           })
@@ -993,8 +993,8 @@ export function Port({
                     </span>
                     <span style={{ fontSize: 13 }}>{""}</span>
                   </div>
-                  <div style={{ fontSize: 22, fontWeight: 700, color: "var(--blue)" }}>{activeCount}</div>
-                  <div className="text-[10px] text-[var(--muted)] mt-1">
+                  <div className="kpi-val" style={{ color: "var(--blue)" }}>{activeCount}</div>
+                  <div className="kpi-sub">
                     {(pos || []).filter((p) => p.n > 0 && isStock(p) && !(p.sec || "").startsWith("ETF"))
                       .length +
                       " Stocks · " +
@@ -1068,7 +1068,7 @@ export function Port({
                         {tots.all > 0 ? ((t.v / tots.all) * 100).toFixed(1) + "%" : "—"}
                       </span>
                     </div>
-                    <div style={{ fontSize: 22, fontWeight: 700 }}>{s + fn(t.v)}</div>
+                    <div className="kpi-val">{s + fn(t.v)}</div>
                     <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
                       <span style={{ fontSize: 14, fontWeight: 700, color: col }}>{fp(plp)}</span>
                       <span className="text-[10px] text-[var(--muted)]">

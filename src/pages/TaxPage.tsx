@@ -14,7 +14,7 @@ import { applyAnnualCapitalGainsTax, buildCapitalGainsEvents, whtRateForCountry 
 import { domesticWhtRate } from './IncomeTab';
 import { SummaryCard } from './NetWorthPage';
 
-// ── Imposto Pago por Ano (dividendos + juros + mais-valias), shown on the Tax page ──
+// ── Imposto Pago por Ano (dividendos + juros + mais-valias), shown on the Analytics page ──
 export function TaxPaidByYear({ pos, sold, income, wealth, cfg }: Pick<AppData, 'pos' | 'sold' | 'income' | 'wealth' | 'cfg'>) {
   const pc = cfg?.posCountry || {};
   // M2 FIX: derive start year from actual data, not hardcoded >= 2023
@@ -1844,9 +1844,6 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
             })()}
           </div>
         </div>
-      </div>
-      <div className="mt-6">
-        <TaxPaidByYear pos={pos} sold={sold} income={income} wealth={wealth} cfg={cfg} />
       </div>
     </div>
   );

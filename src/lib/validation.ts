@@ -141,6 +141,10 @@ export function validateImportedConfig(value: any): Partial<Config> {
   });
   if (!Object.keys(DCFG).some((key) => Object.prototype.hasOwnProperty.call(value, key)))
     throw new Error("Não foram encontrados campos de configuração.");
+  ["snowGoal", "snowMonthly"].forEach((key) => {
+    if (value[key] !== undefined && (!Number.isFinite(value[key]) || value[key] < 0))
+      throw new Error(`${key} deve ser um número ≥ 0.`);
+  });
   return value;
 }
 export function validateImportedWealth(value: any): Wealth {

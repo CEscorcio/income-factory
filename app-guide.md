@@ -10,7 +10,7 @@ React + TypeScript app (built with Vite, source in `src/`), installable as a PWA
 | **Holdings** | Active positions grouped by Stocks / ETFs / Bonds (bonds: `kind: "bond"`, see data-schema.md). Includes the **Quality Score** table, the **Income** tab and editable holdings. |
 | **Dividends** | Yield per ticker, **Dividendos por Posição**, income per position, closed-position dividends, dividend calendar, **DRIP**, **Chowder Rule** and **Desaceleração** (slowdown) tables. |
 | **Transactions** | Full buy/sell log, with a Broker column and filters by type, year, status, broker and asset type (Acções / ETFs / Bonds). This is the source of truth for shares and average cost. **+ Nova posição** (Holdings — Transacções) adds a stock, ETF or bond with its first buy; for a bond, quantity is lots of 100 face and price is % of face. |
-| **Analytics** | Allocation pies (asset, stock/ETF/bond, currency, country, sector, broker), benchmarks and the **Dividend Snowball Projection**. |
+| **Analytics** | Allocation pies (asset, stock/ETF/bond, currency, country, sector, broker, all on one row of tabs), benchmarks, the **Dividend Snowball Projection** and **Imposto Pago por Ano** (moved from the Tax page). |
 | **Teses** | Written investment thesis per active position, plus Factores / Sinais / Qualidade do Dividendo / Fundamentais blocks. The thesis text is shown as bullet points (one per sentence); list points that start with "Label:" show the label in bold. A **Notas** card at the end holds free-text notes per ticker (`theses.<t>.notes`), edited with Editar / Guardar. |
 | **Calculadoras** (`analise`) | Fair value of one stock (chosen in a dropdown; ETFs are not listed) with four methods: DCF, Gordon (dividends in two stages), forward P/E and Graham, chosen by stock type. A margin-of-safety gauge sits in the header; a Resumo tab shows the method cards, the ranges on one chart and warnings; one tab per method shows the calculation year by year with a chart and its inputs. The central value is the forecast, saved per ticker with the date in the data file's `analysis` section and shown in the Dashboard's **Previsão** column. See 2.6f. |
 | **Net Worth** (`patrimonio`) | PPR, Certificados de Aforro, term deposits, interest and the investments held outside the portfolio (`<owner>Investimentos` sections), by owner. |
@@ -148,7 +148,7 @@ Positions with a `dy`, shares and price.
 - Finnhub's free plan covers US listings only, so ETFs and European shares have no earnings dates. Requests run one at a time (Finnhub pace), only when the cache is older than 24 h or on **↻ Resultados** (Config → Dados). The cache is in localStorage (`if_fh`), not in the data file.
 
 ### 2.6e Dividendos por Posição (Dividends page)
-One row per ticker: open positions that pay dividends, and tickers sold in full that paid some. Filters Todas / Abertas / Fechadas, search by ticker or name, every column sortable, a row opens the stock page; the row shows only the ticker and the Aberta/Fechada badge. "Net" means each dividend minus `max(WHT of the country, cfg.taxRate)`, as in the Avg Yield card.
+One row per ticker: open positions that pay dividends, and tickers sold in full that paid some. Filters Todas / Abertas / Fechadas (opens on Abertas), search by ticker or name, every column sortable, a row opens the stock page; the row shows only the ticker and the Aberta/Fechada badge. "Net" means each dividend minus `max(WHT of the country, cfg.taxRate)`, as in the Avg Yield card.
 - **Líquido**: all dividends received (`divByYear`), net, in €; USD converted at each year's average ECB rate (as on the Tax page).
 - **Yield sobre o custo**: `dy × price ÷ average cost`. **Yield**: `dy`. Both gross.
 - **Recup.**: net dividends received ÷ total spent on buys (all FIFO lots, fees included), in the position's currency.
@@ -193,7 +193,7 @@ Projected annual dividend income for Y+1, 3, 5, 10 and 15: `income(y+1) = income
 For each active position: `estimated annual dividend = dy × shares × price`; `DRIP units = dividend ÷ price`. The progress bar shows the fractional part (progress toward the next whole share).
 
 ### 2.8 Dividend Snowball (Analytics)
-Three sliders: **monthly contribution** (starts at `cfg.monthlyCapital`), **dividend growth**, **stock price growth**, plus inflation and an income goal. Horizon 30 years.
+Three sliders: **monthly contribution**, **dividend growth**, **stock price growth**, plus inflation and an income goal. Horizon 30 years. The goal and the contribution start at the saved defaults `cfg.snowGoal` / `cfg.snowMonthly` (else 1200 and `cfg.monthlyCapital`); **Guardar como predefinição** appears when the sliders differ and saves them.
 
 ```
 base      = dividends received last year (falls back to dy × value, then to the annual contribution)
@@ -201,6 +201,9 @@ nominal(y)= base·(1+dg)^y + C·yield·(1+dg)^y · Σ_{j=0}^{y-1} 1/(1+sg)^j
 real(y)   = nominal(y) / (1+inflation)^y
 ```
 `C` = 12 × monthly contribution, `yield` = `cfg.targetYield` on new capital, `dg` = dividend growth, `sg` = stock growth. It reports the year the nominal line crosses the goal, and the goal net of `cfg.taxRate`.
+
+### 2.9 Headline numbers
+Every page's top cards use one type scale (`.kpi-label`, `.kpi-val`, `.kpi-sub` in `styles.css`): label 12px uppercase, value 22px bold (19px on phones), note 12px. Amounts in two currencies ("$… · €…") wrap as two values. The stylesheet carries a pre-built Tailwind subset: a utility class that is not in it (e.g. `text-[22px]`) does nothing, so new sizes go in `styles.css`.
 
 ## 3. Practical notes
 - **Quote refresh**: three ways to update prices (`cv`):

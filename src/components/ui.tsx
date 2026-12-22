@@ -193,14 +193,17 @@ export const InfoTooltip = memo(function InfoTooltip({ text, side = "right" }: {
   );
 });
 export const Kpi = memo(function Kpi({ label, value, accent, sub }: { label: ReactNode; value: string; accent?: string; sub?: ReactNode }) {
-  const vc =
-    "font-mono text-[22px] font-medium tracking-tight text-slate-200" +
-    (value[0] === "+" ? " pos" : value[0] === "-" ? " neg" : accent === "go" ? " go" : "");
+  const vc = "kpi-val" + (value[0] === "+" ? " pos" : value[0] === "-" ? " neg" : accent === "go" ? " go" : "");
+  // "$1 · €2" shows as two amounts that wrap instead of overflowing the card.
   return (
     <div className={"kpi kpi-" + accent}>
-      <div className="text-[10px] font-bold tracking-[.06em] uppercase text-slate-500 mb-2">{label}</div>
-      <div className={vc}>{value}</div>
-      {sub && <div className="font-mono text-[10px] text-slate-500 mt-1">{sub}</div>}
+      <div className="kpi-label">{label}</div>
+      <div className={vc}>
+        {value.split(" · ").map((part, i) => (
+          <span key={i}>{part}</span>
+        ))}
+      </div>
+      {sub && <div className="kpi-sub">{sub}</div>}
     </div>
   );
 });

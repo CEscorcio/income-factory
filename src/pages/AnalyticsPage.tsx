@@ -1,4 +1,5 @@
-import type { AppData } from '../types';
+import type { AppData, Config, SetState } from '../types';
+import { TaxPaidByYear } from './TaxPage';
 import { useState, useMemo } from 'react';
 import { DonutChart } from '../components/DonutChart';
 import { PortDistTabs } from '../components/distribution';
@@ -17,12 +18,14 @@ export function AnalyticsPage({
   sold,
   cfg,
   wealth,
-}: Pick<AppData, 'pos' | 'qual' | 'income' | 'sold' | 'cfg' | 'wealth'>) {
+  setCfg,
+}: Pick<AppData, 'pos' | 'qual' | 'income' | 'sold' | 'cfg' | 'wealth'> & { setCfg?: SetState<Config> }) {
   const [snowDivGr, setSnowDivGr] = useState(4.0);
   const [snowStkGr, setSnowStkGr] = useState(3.0);
   const [snowInfl, setSnowInfl] = useState(3.0);
-  const [snowGoal, setSnowGoal] = useState(1200);
-  const [snowMonthly, setSnowMonthly] = useState(() => cfg?.monthlyCapital || 1200);
+  // Saved defaults (Config snowGoal/snowMonthly) win over the generic monthly capital.
+  const [snowGoal, setSnowGoal] = useState(() => cfg?.snowGoal || 1200);
+  const [snowMonthly, setSnowMonthly] = useState(() => cfg?.snowMonthly ?? (cfg?.monthlyCapital || 1200));
   const [portMonthlySav, setPortMonthlySav] = useState(500);
   const [portAnnRet, setPortAnnRet] = useState(7.0);
   const [portInfl, setPortInfl] = useState(3.0);
@@ -450,7 +453,9 @@ export function AnalyticsPage({
       {
         /* ── Dividend Snowball Projection ── */
         (() => {
-          const CFG_MONTHLY = cfg?.monthlyCapital || 1200;
+          const CFG_MONTHLY = cfg?.snowMonthly ?? (cfg?.monthlyCapital || 1200);
+          const savedGoal = cfg?.snowGoal || 1200;
+          const isSaved = snowGoal === savedGoal && snowMonthly === CFG_MONTHLY;
           const ANNUAL_INJECTION = snowMonthly * 12; // simulated via the slider; starts at cfg.monthlyCapital
           const YIELD = cfg?.targetYield || 0.045; // yield on new capital at purchase
           const GOAL_ANN = snowGoal;
@@ -525,11 +530,22 @@ export function AnalyticsPage({
                 }}
               >
                 <Shdr title="Dividend Snowball Projection" />
-                {crossYear && (
-                  <span style={{ fontSize: 12, color: "var(--green)", fontWeight: 700 }}>
-                    {"meta em " + crossYear + " anos (" + (new Date().getFullYear() + crossYear) + ")"}
-                  </span>
-                )}
+                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  {crossYear && (
+                    <span style={{ fontSize: 12, color: "var(--green)", fontWeight: 700 }}>
+                      {"meta em " + crossYear + " anos (" + (new Date().getFullYear() + crossYear) + ")"}
+                    </span>
+                  )}
+                  {setCfg && !isSaved && (
+                    <button
+                      className="btn-secondary"
+                      title="Guarda a meta anual e o aporte mensal como valores iniciais desta projecção"
+                      onClick={() => setCfg((c) => ({ ...c, snowGoal, snowMonthly }))}
+                    >
+                      Guardar como predefinição
+                    </button>
+                  )}
+                </div>
               </div>
               <div
                 className="grid grid-cols-1 gap-3 sm:grid-cols-3"
@@ -653,7 +669,7 @@ export function AnalyticsPage({
                   </span>
                   {snowMonthly !== CFG_MONTHLY && (
                     <button
-                      title={"Repor o valor da Config (€" + CFG_MONTHLY + "/mês)"}
+                      title={"Repor o valor guardado (€" + CFG_MONTHLY + "/mês)"}
                       onClick={() => setSnowMonthly(CFG_MONTHLY)}
                       style={{
                         background: "none",
@@ -1293,6 +1309,9 @@ export function AnalyticsPage({
           );
         })()
       }
+      <div className="mt-4">
+        <TaxPaidByYear pos={pos} sold={sold} income={income} wealth={wealth} cfg={cfg} />
+      </div>
     </div>
   );
 }

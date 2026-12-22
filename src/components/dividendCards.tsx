@@ -778,7 +778,7 @@ export function DividendSummaryTable({
   cfg: Config;
   teses: Theses | null;
 }) {
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState("open");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ k: string; dir: 'asc' | 'desc' }>({ k: "net", dir: "desc" });
   const openTicker = useContext(TickerCtx);

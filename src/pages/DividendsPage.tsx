@@ -222,13 +222,9 @@ export function DividendosPage({
                   >
                     Total Dividends Received
                   </div>
-                  <div style={{ display: "flex", gap: 20, alignItems: "baseline", flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 26, fontWeight: 800, color: "var(--gold)" }}>
-                      {"$" + fn(grandTotalUSD)}
-                    </span>
-                    <span style={{ fontSize: 26, fontWeight: 800, color: "var(--gold)" }}>
-                      {"€" + fn(grandTotalEUR)}
-                    </span>
+                  <div className="kpi-val go">
+                    <span>{"$" + fn(grandTotalUSD)}</span>
+                    <span>{"€" + fn(grandTotalEUR)}</span>
                   </div>
                 </div>
               </div>
