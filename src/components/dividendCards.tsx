@@ -894,12 +894,13 @@ export function DividendSummaryTable({
             {shown.map((r) => (
               <tr key={r.t} className="dst-row" onClick={() => openTicker(r.t)}>
                 <td style={{ textAlign: "left" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ fontWeight: 700, color: "var(--text)" }}>{r.t}</span>
-                    <span className={"dst-badge" + (r.open ? " open" : "")}>
-                      {r.open ? "Aberta" : "Fechada"}
-                    </span>
-                  </div>
+                  {/* No status badge: the filter above says open/closed; closed rows only show the ticker muted. */}
+                  <span
+                    style={{ fontWeight: 700, color: r.open ? "var(--text)" : "var(--muted)" }}
+                    title={r.open ? undefined : "Posição fechada"}
+                  >
+                    {r.t}
+                  </span>
                 </td>
                 <td style={{ color: "var(--green)", fontWeight: 700 }}>
                   {r.net > 0 ? "+€" + fn(r.net) : "—"}
