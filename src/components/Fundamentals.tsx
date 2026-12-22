@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Config, Position, SetState, Thesis, Theses } from '../types';
-import { fetchFinnhubFundamentals, finnhubSymbol, mergeFinnhubMetrics } from '../lib/finnhubFundamentals';
+import { fetchFinnhubEarnings, fetchFinnhubFundamentals, fetchFinnhubReported, finnhubSymbol, mergeFinnhubMetrics, mergeFinnhubReported } from '../lib/finnhubFundamentals';
 import { readPriceKey } from '../lib/priceApi';
 import { isoDay } from '../lib/dates';
 import { errMessage } from '../lib/utils';
@@ -38,23 +38,50 @@ export function Fundamentals({
     if (!key) return setFh({ msg: "Falta a chave do Finnhub (Config → Cotações).", bad: true });
     if (!fhSymbol) return setFh({ msg: "O plano grátis do Finnhub só tem acções cotadas nos EUA.", bad: true });
     setFh({ busy: true, msg: "A pedir ao Finnhub…" });
-    try {
-      const json = await fetchFinnhubFundamentals(fhSymbol, key);
-      const r = mergeFinnhubMetrics(thesis, json, isoDay(new Date()));
-      if (r.filled.length) setTeses((prev) => ({ ...(prev || {}), [ticker]: r.thesis }));
-      setFh({ msg: r.filled.length ? `Finnhub: ${r.filled.length} métricas preenchidas (só as que faltavam).` : "Finnhub: nada novo, a tese já tem estes dados." });
-    } catch (e) {
-      setFh({ msg: errMessage(e), bad: true });
+    // Three free endpoints, one after the other; one failing does not stop the others.
+    const today = isoDay(new Date());
+    const errors: string[] = [];
+    const get = async (fn: () => Promise<any>) => {
+      try {
+        return await fn();
+      } catch (e) {
+        errors.push(errMessage(e));
+        return null;
+      }
+    };
+    const metric = await get(() => fetchFinnhubFundamentals(fhSymbol, key));
+    const reported = await get(() => fetchFinnhubReported(fhSymbol, key));
+    const earnings = await get(() => fetchFinnhubEarnings(fhSymbol, key));
+    let next = thesis;
+    let count = 0;
+    if (metric) {
+      const r = mergeFinnhubMetrics(next, metric, today);
+      next = r.thesis;
+      count += r.filled.length;
     }
+    if (reported || earnings) {
+      const r = mergeFinnhubReported(next, reported, earnings, today);
+      next = r.thesis;
+      count += r.filled.length;
+    }
+    if (count && next) {
+      const done = next;
+      setTeses((prev) => ({ ...(prev || {}), [ticker]: done }));
+    }
+    const noReports = reported && !(Array.isArray(reported.data) && reported.data.some((r: any) => /^10-K/.test(String(r?.form || ""))));
+    const msg =
+      (count ? `Finnhub: ${count} campos preenchidos (só os que faltavam).` : "Finnhub: nada novo, a tese já tem estes dados.") +
+      (noReports ? " Sem contas anuais 10-K na SEC para esta empresa." : "") +
+      (errors.length ? " Falhou: " + errors[0] : "");
+    setFh({ msg, bad: !count && errors.length > 0 });
   }
   const [charts, setCharts] = useState<FundChart[] | null>(null);
   const cur = thesis?.fundamentals?.currency || thesis?.safety?.currency;
-  // The price card always has the quote, so it does not count as thesis data.
-  const counted = cards.filter((c) => c.key !== "price");
+  const counted = cards;
   const filled = counted.filter((c) => c.value != null || c.charts?.length).length;
   const meta = thesis?.fundamentals;
   return (
-    <div className="card fd-card">
+    <div className="card fd-card mb-4">
       <div className="fd-head" style={{ position: "relative", paddingRight: setTeses && ticker ? 230 : 0 }}>
         <div className="sf-title">Fundamentais</div>
         {setTeses && ticker && (

@@ -300,6 +300,11 @@ a{color:var(--blue);text-decoration:none;}
   background:#1a2a1a;border:1px solid var(--green);color:var(--green);
 }
 .btn-quaternary:hover{background:#1f3a1f;}
+/* Quiet delete in table rows; red only on hover and on the confirming "Sim". */
+.btn-del{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;background:transparent;border:1px solid var(--border);color:var(--muted);transition:color .15s,border-color .15s;}
+.btn-del:hover,.btn-del:focus-visible{color:var(--red);border-color:var(--red);}
+.btn-del-yes{color:var(--red);border-color:var(--red);}
+.sim-ask{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);}
 
 /* ── Responsive handled by Tailwind responsive prefixes ── */
 
@@ -507,6 +512,11 @@ tr.total-row>td{border-top:2px solid var(--border);}
 @media (max-width:700px){.an-sumtop{grid-template-columns:minmax(0,1fr);}}
 .an-hub-g{margin-top:12px;}
 .an-hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:6px;}
+/* Both method groups side by side: the four methods on one line on wide screens. */
+.an-hub-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.an-hub-row .an-hub{grid-template-columns:repeat(2,minmax(0,1fr));}
+@media(max-width:900px){.an-hub-row{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:480px){.an-hub-row .an-hub{grid-template-columns:minmax(0,1fr);}}
 .an-mc{position:relative;display:flex;flex-direction:column;background:var(--s2);border:1px solid var(--border);border-radius:10px;opacity:.7;}
 .an-mc.on{opacity:1;border-color:rgba(16,185,129,.45);}
 .an-mc-open{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px 12px 10px;color:var(--text);cursor:pointer;flex:1;}
@@ -681,15 +691,26 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .fd-paste-in{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12px;padding:10px;resize:vertical}
 
 /* ── PADI card: value, goal and a thin bar on the left; four projection tiles on the right ── */
-.padi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px 24px;align-items:center;}
+.padi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px 24px;align-items:center;}
 .padi-bar{height:6px;border-radius:3px;background:var(--s2);overflow:hidden;margin-top:14px;}
 .padi-bar>i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .6s ease;}
 .padi-bar-l{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:6px;}
 .padi-bar-l b{color:var(--text);font-weight:700;}
-.padi-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.padi-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+.padi-tiles .micro-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 /* Tile: a small number inside a card (design-rules.md §2). No line, no border. */
 .tile{background:var(--s2);border-radius:8px;padding:10px 12px;min-width:0;}
 .tile-v{font-size:16px;font-weight:700;margin:2px 0;}
-@media(max-width:640px){.padi{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:640px){.padi{grid-template-columns:minmax(0,1fr);}.padi-tiles{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .sim-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px;}
 @media(max-width:640px){.sim-tiles{grid-template-columns:repeat(2,minmax(0,1fr));}}
+/* Stock page: transactions grouped by year (accordion header row). */
+.tx-year-head td{padding:0;border-top:1px solid var(--border);}
+.tx-year:first-of-type .tx-year-head td{border-top:none;}
+.tx-year-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 8px;background:transparent;border:0;color:var(--text);font-family:inherit;font-size:13px;cursor:pointer;text-align:left;flex-wrap:wrap;}
+.tx-year-btn:hover{background:var(--s2);}
+.tx-year-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+.tx-year-chev{color:var(--muted);font-size:11px;width:14px;}
+.tx-year-y{font-weight:700;font-family:var(--mono);}
+.tx-year-sum{color:var(--muted);font-size:12px;}
+.tx-year-pl{margin-left:auto;font-family:var(--mono);font-weight:700;font-size:12px;}

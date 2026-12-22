@@ -23,7 +23,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { StaleDot } from '../components/StaleDot';
 import { nextDividendOf } from '../components/dividendCards';
 import { InfoTooltip, Kpi, MicroLabel, Shdr, TickerLink } from '../components/ui';
-import { CUR_YEAR, PORT_LABEL, monthlyExpensesTotal } from '../lib/constants';
+import { CUR_YEAR, portfolioLabel, monthlyExpensesTotal } from '../lib/constants';
 import { MONTH_ABBR_PT, addDays, isoDay, whenLabel } from '../lib/dates';
 import { paymentMonthsFor } from '../lib/dividendEvents';
 import { currencySymbol, cx, fn, fp, getAv, getSoldDivTotal, positionTotalReturn } from '../lib/fifo';
@@ -388,7 +388,7 @@ export function Dash({
   wealth,
   analysis,
 }: Pick<AppData, 'pos' | 'qual' | 'income' | 'sold' | 'cfg' | 'setCfg' | 'wealth' | 'analysis'>) {
-  const portLabel = PORT_LABEL;
+  const portLabel = portfolioLabel(cfg);
   /* ── Valuation snapshot history ──────────────────────────────────────────
        Blocker documented in the Performance Metrics tooltip: a true chain-linked
        TWR and historical-rate FX conversion both need a time series of portfolio
@@ -976,7 +976,7 @@ export function Dash({
                       const fv = incomeAt(y); // already EUR-equivalent total (USD converted @ cfg.fxEurUsd)
                       return (
                         <div key={y} className="tile">
-                          <div className="micro-label">{"Daqui a " + y + (y === 1 ? " ano" : " anos")}</div>
+                          <div className="micro-label">{y + (y === 1 ? " ano" : " anos")}</div>
                           <div className="tile-v" style={fv >= GOAL ? { color: "var(--green)" } : undefined}>
                             {"€" + fn(fv, 0)}
                           </div>

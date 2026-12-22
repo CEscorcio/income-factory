@@ -463,13 +463,17 @@ function SavedSimulations({
   pos,
   current,
   onOpen,
+  onDelete,
 }: {
   analysis: AnalysisMap | null;
   pos: Position[];
   current: string;
   onOpen: (t: string) => void;
+  onDelete: (t: string) => void;
 }) {
   const [page, setPage] = useState(1);
+  // Ticker waiting for the in-row "Apagar?" confirmation.
+  const [asking, setAsking] = useState<string | null>(null);
   const rows = useMemo(
     () =>
       Object.entries(analysis || {})
@@ -513,7 +517,6 @@ function SavedSimulations({
                 <tr>
                   <th style={{ textAlign: "left" }}>Acção</th>
                   <th style={{ textAlign: "left" }}>Data</th>
-                  <th style={{ textAlign: "left" }}>Tipo</th>
                   <th>Preço na altura</th>
                   <th>Previsão</th>
                   <th>Intervalo</th>
@@ -528,7 +531,6 @@ function SavedSimulations({
                   <tr key={t} style={t === current ? { background: "var(--s2)" } : undefined}>
                     <td style={{ textAlign: "left", fontWeight: 700 }}>{t}</td>
                     <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>{a.date || "—"}</td>
-                    <td style={{ textAlign: "left" }}>{(a.type && ANALYSIS_TYPES[a.type]?.n) || "—"}</td>
                     <td>{m(a.priceAtAnalysis, a.currency)}</td>
                     <td style={{ fontWeight: 700 }}>{m(a.forecast, a.currency)}</td>
                     <td>{isNum(a.low) && isNum(a.high) ? m(a.low, a.currency) + " – " + m(a.high, a.currency) : "—"}</td>
@@ -537,7 +539,15 @@ function SavedSimulations({
                       {up == null ? "—" : (up >= 0 ? "+" : "") + fn(up * 100, 1) + "%"}
                     </td>
                     <td>{isNum(a.mos) ? fn(a.mos * 100, 0) + "%" : "—"}</td>
-                    <td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {asking === t ? (
+                        <span className="sim-ask">
+                          <span>Apagar?</span>
+                          <button className="btn-del btn-del-yes" onClick={() => { setAsking(null); onDelete(t); }}>Sim</button>
+                          <button className="btn-del" onClick={() => setAsking(null)}>Não</button>
+                        </span>
+                      ) : (
+                      <span className="sim-ask">
                       {open ? (
                         t === current ? (
                           <span style={{ fontSize: 12, color: "var(--muted)" }}>Aberta</span>
@@ -550,6 +560,11 @@ function SavedSimulations({
                         <span style={{ fontSize: 12, color: "var(--muted)" }} title="Já não está na carteira">
                           Fora da carteira
                         </span>
+                      )}
+                      <button className="btn-del" onClick={() => setAsking(t)} title={"Apagar a simulação de " + t} aria-label={"Apagar a simulação de " + t}>
+                        Apagar
+                      </button>
+                      </span>
                       )}
                     </td>
                   </tr>
@@ -677,6 +692,14 @@ export function AnalysisPage({
       onOpen={(t) => {
         setTicker(t);
         window.scrollTo({ top: 0, behavior: "smooth" });
+      }}
+      onDelete={(t) => {
+        setAnalysis((prev) => {
+          const next = { ...(prev || {}) };
+          delete next[t];
+          return next;
+        });
+        setMsg("Simulação de " + t + " apagada.");
       }}
     />
   );
@@ -1225,36 +1248,38 @@ export function AnalysisPage({
             {"Ex.: " + T.ex + ". Melhor aqui: " + T.use.map((k) => ANALYSIS_METHODS[k]).join(", ") + ". " + T.t}
           </p>
         </div>
-        {METHOD_GROUPS.map((g) => (
-          <div key={g.n} className="an-hub-g">
-            <div className="an-lbl">{g.n}</div>
-            <div className="an-hub">
-              {g.ks.map((k) => {
-                const x = R.m[k];
-                return (
-                  <div key={k} className={"an-mc" + (S.use[k] ? " on" : "")}>
-                    <button type="button" className="an-mc-open" onClick={() => setTab(k)}>
-                      <span className="an-mc-n">{TAB_NAME[k]}</span>
-                      <span className="an-mc-d">{METHOD_DESC[k]}</span>
-                      <span className="an-mc-v">
-                        <b className="an-num">{x ? money(x.c) : "sem leitura"}</b> <UpsideTag value={x?.c} price={price} />
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={"an-pill" + (S.use[k] ? " on" : "")}
-                      aria-pressed={!!S.use[k]}
-                      aria-label={(S.use[k] ? "Tirar do total: " : "Contar no total: ") + TAB_NAME[k]}
-                      onClick={() => toggle(k)}
-                    >
-                      {S.use[k] ? "No total" : "Fora"}
-                    </button>
-                  </div>
-                );
-              })}
+        <div className="an-hub-row">
+          {METHOD_GROUPS.map((g) => (
+            <div key={g.n} className="an-hub-g">
+              <div className="an-lbl">{g.n}</div>
+              <div className="an-hub">
+                {g.ks.map((k) => {
+                  const x = R.m[k];
+                  return (
+                    <div key={k} className={"an-mc" + (S.use[k] ? " on" : "")}>
+                      <button type="button" className="an-mc-open" onClick={() => setTab(k)}>
+                        <span className="an-mc-n">{TAB_NAME[k]}</span>
+                        <span className="an-mc-d">{METHOD_DESC[k]}</span>
+                        <span className="an-mc-v">
+                          <b className="an-num">{x ? money(x.c) : "sem leitura"}</b> <UpsideTag value={x?.c} price={price} />
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={"an-pill" + (S.use[k] ? " on" : "")}
+                        aria-pressed={!!S.use[k]}
+                        aria-label={(S.use[k] ? "Tirar do total: " : "Contar no total: ") + TAB_NAME[k]}
+                        onClick={() => toggle(k)}
+                      >
+                        {S.use[k] ? "No total" : "Fora"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
         <p className="an-hint">Clica num método para ver a conta e mudar as hipóteses. Ficam sempre pelo menos dois ligados.</p>
       </div>
       <div className="card mb-4">
@@ -1301,63 +1326,6 @@ export function AnalysisPage({
         )}
         <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 10 }}>
           É uma ferramenta de cálculo com as hipóteses acima, não uma recomendação de investimento.
-        </div>
-      </div>
-      <div className="card">
-        <Shdr title="Que métodos usar em cada tipo de acção" />
-        <p className="an-hint" style={{ margin: "-6px 0 10px" }}>
-          As acções da tua carteira por tipo (clica numa para a abrir). Usa sempre pelo menos dois métodos:
-          quando concordam, o resultado é mais fiável; quando discordam muito, alguma hipótese está errada.
-        </p>
-        <div style={{ overflowX: "auto" }}>
-          <table className="an-tbl an-types">
-            <thead>
-              <tr>
-                <th>Tipo de acção</th>
-                {Object.values(ANALYSIS_METHODS).map((n) => (
-                  <th key={n}>{n}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(ANALYSIS_TYPES).map(([k, t]) => (
-                <tr key={k} className={k === S.type ? "cur" : ""}>
-                  <td>
-                    <b>{t.n}</b>
-                    <br />
-                    {(byType[k as AnalysisType] || []).length ? (
-                      <span className="an-tks">
-                        {byType[k as AnalysisType].map((tk) => (
-                          <button
-                            key={tk}
-                            type="button"
-                            className={"an-tk" + (tk === ticker ? " on" : "")}
-                            onClick={() => setTicker(tk)}
-                            title={"Abrir " + tk}
-                          >
-                            {tk}
-                          </button>
-                        ))}
-                      </span>
-                    ) : (
-                      <span style={{ color: "var(--muted)" }}>Nenhuma na carteira</span>
-                    )}
-                  </td>
-                  {ANALYSIS_METHOD_KEYS.map((mk) =>
-                    t.use.includes(mk) ? (
-                      <td key={mk} className="y">
-                        ✓
-                      </td>
-                    ) : (
-                      <td key={mk} className="n">
-                        –
-                      </td>
-                    ),
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       </div>
     </>

@@ -106,7 +106,7 @@ export function expandPosition(p: Position): Position {
 }
 function compactConfig(cfg: Config, positions: Position[]): { config: Record<string, unknown>; cache: Record<string, unknown> } {
   const config: Record<string, unknown> = { ...cfg };
-  delete config.portfolioOwner;
+  if (!config.portfolioOwner) delete config.portfolioOwner;
   const cache: Record<string, unknown> = {};
   for (const k of CACHE_KEYS) if (config[k] !== undefined) { cache[k] = config[k]; delete config[k]; }
   // A country stored on the position is not repeated in posCountry.

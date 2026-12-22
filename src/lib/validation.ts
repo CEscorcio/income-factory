@@ -142,6 +142,8 @@ export function validateImportedConfig(value: any): Partial<Config> {
   });
   if (!Object.keys(DCFG).some((key) => Object.prototype.hasOwnProperty.call(value, key)))
     throw new Error("Não foram encontrados campos de configuração.");
+  if (value.portfolioOwner !== undefined && typeof value.portfolioOwner !== "string")
+    throw new Error("portfolioOwner deve ser texto.");
   ["snowGoal", "snowMonthly"].forEach((key) => {
     if (value[key] !== undefined && (!Number.isFinite(value[key]) || value[key] < 0))
       throw new Error(`${key} deve ser um número ≥ 0.`);

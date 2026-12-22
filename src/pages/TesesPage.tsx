@@ -228,7 +228,7 @@ export function TesesPage({
                 </div>
               )}
             </div>
-            <div className={"tese-top" + (showSigT ? " with-sig" : "")}>
+            <div className={"tese-top" + (!isEtfT && factorsQ ? " with-sig" : "")}>
               <div style={{ minWidth: 0 }}>
                 <div className="tese-tiles">
                   {[
@@ -260,32 +260,10 @@ export function TesesPage({
                   </div>
                 )}
               </div>
-              {(showSigT || (!isEtfT && factorsQ)) && (
+              {!isEtfT && factorsQ && (
                 <div className="tese-sig">
-                  {showSigT && (<>
-                  <div className="tese-sub">
-                    Sinais
-                    <span
-                      style={{
-                        fontWeight: 400,
-                        letterSpacing: 0,
-                        textTransform: "none",
-                        fontFamily: "var(--mono)",
-                        fontSize: 11,
-                        marginLeft: 8,
-                      }}
-                    >
-                      DGR 1Y vs 5Y
-                    </span>
-                  </div>
-                  <StockSignals q={factorsQ} />
-                  </>)}
-                  {!isEtfT && factorsQ && (
-                    <div style={showSigT ? { marginTop: 18, paddingTop: 14, borderTop: "1px dashed var(--border)" } : undefined}>
-                      <div className="tese-sub">Qualidade do dividendo</div>
-                      <StockDividendQuality q={factorsQ} />
-                    </div>
-                  )}
+                  <div className="tese-sub">Qualidade do dividendo</div>
+                  <StockDividendQuality q={factorsQ} />
                 </div>
               )}
             </div>
@@ -299,7 +277,9 @@ export function TesesPage({
             </>
           )}
           {ticker && (() => {
-            const hasFin = (t.financials || []).length > 0;
+            const hasTable = (t.financials || []).length > 0;
+            // Qualidade financeira: the yearly table and the DGR 1Y vs 5Y signals.
+            const hasFin = hasTable || showSigT;
             const hasFund = !isEtfT || (t.scorecard || []).length > 0;
             if (!hasFin && !hasFund) return null;
             return (
@@ -307,7 +287,18 @@ export function TesesPage({
               {hasFin && (
                 <div className="card">
                   <Shdr title="Qualidade financeira" />
-                  <TesesFinancials years={t.financialsYears} rows={t.financials} />
+                  {hasTable && <TesesFinancials years={t.financialsYears} rows={t.financials} />}
+                  {showSigT && (
+                    <div style={hasTable ? { marginTop: 18, paddingTop: 14, borderTop: "1px dashed var(--border)" } : { marginTop: 8 }}>
+                      <div className="tese-sub">
+                        Sinais
+                        <span style={{ fontWeight: 400, letterSpacing: 0, textTransform: "none", fontFamily: "var(--mono)", fontSize: 11, marginLeft: 8 }}>
+                          DGR 1Y vs 5Y
+                        </span>
+                      </div>
+                      <StockSignals q={factorsQ} />
+                    </div>
+                  )}
                 </div>
               )}
               {hasFund && (

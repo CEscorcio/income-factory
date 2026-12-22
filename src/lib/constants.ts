@@ -94,3 +94,9 @@ export function monthlyExpensesTotal(cfg: Pick<Config, 'despesasItems'> | null |
 
 /** Name of the main portfolio (stocks + ETFs) on Net Worth and the Dashboard. */
 export const PORT_LABEL = "Carteira Principal";
+/** Name the stock portfolio goes by in Net Worth: config.portfolioOwner (set in the data file,
+ *  e.g. an owner from wealth.owners) or "Carteira Principal". */
+export function portfolioLabel(cfg: { portfolioOwner?: string } | null | undefined): string {
+  const o = typeof cfg?.portfolioOwner === "string" ? cfg.portfolioOwner.trim() : "";
+  return o || PORT_LABEL;
+}

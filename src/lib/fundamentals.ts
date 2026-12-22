@@ -122,8 +122,8 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
   const netDebt = totalDebt != null && cash != null ? totalDebt - cash : null;
   const ebitda = num(f.ebitda);
   const equity = num(s.equity);
-  const ocf = num(f.ocf);
-  const capex = num(f.capex);
+  const ocf = num(f.ocf) ?? lastOf(f.ocfHistory);
+  const capex = num(f.capex) ?? lastOf(f.capexHistory);
   const fcf = num(s.fcf) ?? (ocf != null && capex != null ? ocf - Math.abs(capex) : null);
   const mcap = num(s.marketCap);
   const eps = num(s.eps);
@@ -138,9 +138,6 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
   const dpsHist = Object.fromEntries(
     (th?.dividends?.history || []).filter((h) => !h.partial && num(h.dps) != null).map((h) => [String(h.year), h.dps as number]),
   );
-  const beta = num(f.beta);
-  const hi = num(f.week52High);
-  const lo = num(f.week52Low);
   const shChg = num(f.sharesChange);
   const H = f.history || {};
   const metricHist = (k: string): Record<string, number> | undefined => {
@@ -354,32 +351,6 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
         { label: "EV/EBITDA", value: X(pick(f.evEbitda, "evEbitda"), 2) },
         { label: "PEG", value: X(f.peg, 2) },
         { label: "FCF yield", value: P(fcfYield, 2) },
-      ],
-    },
-    {
-      key: "holders",
-      title: "Detenção accionista",
-      value: P(f.institutionalPct),
-      caption: "Institucional",
-      subs: [{ label: "Insiders", value: P(f.insiderPct, 2) }],
-    },
-    {
-      key: "market",
-      title: "Perfil de mercado",
-      value: beta != null ? dec(beta, 2) : null,
-      caption: "Beta (risco)",
-      info: "Quanto a acção se move com o mercado: 1 igual ao mercado, abaixo de 1 menos volátil, acima de 1 mais.",
-      subs: [{ label: "Volatilidade", value: beta == null ? null : beta < 0.8 ? "Baixa" : beta <= 1.2 ? "Média" : "Alta", tone: beta == null ? undefined : beta < 0.8 ? "pos" : beta > 1.2 ? "warn" : undefined }],
-    },
-    {
-      key: "price",
-      title: "Avaliação de preço",
-      value: num(p.cv) != null && p.cv > 0 ? money(p.cv, posCur) : null,
-      caption: "Preço actual",
-      subs: [
-        { label: "Máx. 52 sem.", value: share(hi) },
-        { label: "Mín. 52 sem.", value: share(lo) },
-        { label: "Do máximo", value: hi && price ? signedPct(price / hi - 1) : null, tone: hi && price ? (price / hi - 1 < -0.2 ? "pos" : undefined) : undefined },
       ],
     },
   ];
