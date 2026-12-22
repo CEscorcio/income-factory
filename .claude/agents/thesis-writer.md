@@ -39,6 +39,8 @@ For a distributing ETF, write only `name`, `meta.date` and `dividends` (yearly t
 - **Dividend history:** `dividends.history` holds yearly `{year, dps, yield, payout}`. Give `yield` and `payout` as decimals, or `null`. Use `currency` `"GBp"` for pence-quoted stocks such as LGEN.
 - **Don't duplicate fundamentals:** the Factores, Sinais, Qualidade do Dividendo and Fundamentais blocks come from the `quality` section, not from the thesis.
 
+- **Safety numbers:** when the data is available, also fill `safety` (see the template in `data-schema.md`): `currency`, `dps`, `eps` (trailing 12 months), `fcf` with `fcfYear`, `dividendsPaid`, `longTermDebt`, `equity`, `marketCap`, and `fcfHistory`/`epsHistory` covering at least 5 years. Plain JSON numbers, full amounts (no "B"/"M"), with `source` and `asOf`. For a full no-cut check, `dividends.history` should reach back to 2007.
+
 ## Rigour
 
 - Every financial figure needs a source (company filings and investor relations first, then reputable financial press or data providers) and a date. Put sources in your report to the user, not inside the thesis text.

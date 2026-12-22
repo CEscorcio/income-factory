@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import type { Config, IncomeMap, Position, QualityItem, WhtCountry } from '../types';
+import type { Config, IncomeMap, Position, QualityItem, Theses, WhtCountry } from '../types';
 import type { FifoSale } from '../lib/fifo';
-import { isBond } from '../lib/assets';
+import { isBond, isStock } from '../lib/assets';
+import { SafetyChecks } from '../components/SafetyChecks';
 import { useEffect } from 'react';
 import { decelTone } from '../components/dividendCards';
 import { MicroLabel, SectionHead } from '../components/ui';
@@ -290,6 +291,7 @@ export function StockPage({
   income,
   qual,
   cfg,
+  teses,
   onBack,
 }: {
   ticker: string | null;
@@ -298,6 +300,7 @@ export function StockPage({
   income: IncomeMap | null | undefined;
   qual: QualityItem[];
   cfg: Config;
+  teses?: Theses | null;
   onBack: () => void;
 }) {
   useEffect(() => {
@@ -665,6 +668,7 @@ export function StockPage({
           )}
         </div>
       </div>
+      {isStock(p) && <SafetyChecks p={p} q={q} thesis={(teses || {})[p.t]} />}
     </div>
   );
 }

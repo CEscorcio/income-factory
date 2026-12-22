@@ -242,9 +242,24 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
     "source": "TradingView",             // short source note
     "periodLabel": "Ano",                // optional column label
     "history": [ { "year": 2013, "dps": 1.52, "yield": 0.0181, "payout": 0.3897 } ]   // yield/payout may be null
+  },
+
+  // optional — numbers for the "Verificações antes de comprar" card on the stock page (all fields optional)
+  "safety": {
+    "asOf": "2026-12-05", "source": "EODHD",
+    "currency": "USD",                   // currency of every amount below; must match the position's for P/E
+    "dps": 2.04, "eps": 2.95,            // annual dividend and trailing-12-month EPS, per share
+    "fcf": 9750000000, "fcfYear": 2025,  // free cash flow of the last full year
+    "dividendsPaid": 8800000000,         // dividends paid in that year
+    "longTermDebt": 42000000000, "equity": 26000000000,
+    "marketCap": 300000000000,
+    "fcfHistory": { "2020": 8670000000, "2025": 9750000000 },   // year → value, at least 5 years apart
+    "epsHistory": { "2020": 1.79, "2025": 2.95 }
   }
 }
 ```
+
+**`safety`** feeds the four safety checks and the price test on the stock page (see `app-guide.md` 2.6a2). Amounts are plain numbers (not strings). A missing field leaves that check "Sem dados"; the no-cut check also uses `dividends.history` and the payout check falls back to `quality.py`.
 
 **ETF theses.** A distributing ETF (`cat: "ETF"`) appears on the Teses page only when it has a thesis, and its page shows just one card: the amount paid per year, the yield and the growth versus the previous year (plus the 3- and 5-year average growth). Only `name`, `meta.date` and `dividends` are used:
 

@@ -1562,6 +1562,7 @@ export function App() {
                 income={safeInc}
                 qual={safeQual}
                 cfg={cfgLoaded}
+                teses={teses}
                 onBack={closeTicker}
               />
             </PageErrorBoundary>
