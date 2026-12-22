@@ -580,3 +580,32 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .pref-cell>:last-child{margin-left:auto;flex-shrink:0;}
 .stock-page{max-width:1100px;margin:0 auto;}
 .stock-back{padding:6px 14px;font-size:13px;}
+/* Checks before buying (stock page) */
+.sf-card{padding:18px 20px;margin-top:12px;}
+.sf-title{font-size:16px;font-weight:700;}
+.sf-sub{font-size:12px;color:var(--muted);margin-top:4px;}
+.sf-table{margin-top:12px;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.sf-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 120px;gap:16px;padding:12px 14px;border-top:1px solid var(--border);align-items:start;}
+.sf-row:first-child{border-top:none;}
+.sf-th{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;background:var(--s2);}
+.sf-th>:last-child,.sf-res{text-align:right;}
+.sf-name{font-size:15px;font-weight:700;}
+.sf-n{color:var(--muted);font-size:12px;margin-right:4px;}
+.sf-q{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4;}
+.sf-ev{font-size:13px;line-height:1.45;}
+.sf-badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:6px;border:1px solid var(--border);white-space:nowrap;font-family:"IBM Plex Mono",monospace;}
+.sf-pass{color:var(--green);border-color:var(--green);}
+.sf-fail{color:var(--red);border-color:var(--red);border-style:dashed;}
+.sf-na,.sf-nodata{color:var(--muted);}
+.sf-sum{font-size:13px;margin-top:12px;line-height:1.5;}
+.sf-price{margin-top:14px;border:1px dashed var(--border);border-radius:10px;padding:14px;}
+.sf-price-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;}
+.sf-kick{font-size:11px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;}
+.sf-price-t{font-size:15px;font-weight:700;margin-top:4px;}
+.sf-src{font-size:11px;color:var(--muted);margin-top:10px;}
+@media (max-width:640px){
+  .sf-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;}
+  .sf-row>.sf-ev{grid-column:1/-1;grid-row:2;}
+  .sf-row>.sf-res{grid-column:2;grid-row:1;}
+  .sf-th>:nth-child(2){display:none;}
+}

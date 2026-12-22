@@ -111,6 +111,15 @@ Every ticker in the app is a link to that stock's own page (`#acao/<ticker>`): p
 `(unrealized P&L of the shares held + realized P&L of the shares sold + all dividends) ÷ cost of every buy` (FIFO, buy fees included).
 Using every buy as the base keeps it right after a sale or a sell-and-buy-back (tax-loss harvesting): those restart the average cost, but the dividends and the realized loss of the earlier shares still belong to the position.
 
+### 2.6a2 Verificações antes de comprar (stock page)
+Shown for stocks (not ETFs or bonds). Four safety checks ask whether the dividend is safe; a separate price test asks whether now is a good moment. Each check is **Passa**, **Falha**, **Não se aplica** or **Sem dados**, with the evidence in a sentence. Inputs: the thesis `safety` numbers (`data-schema.md`), the thesis dividend history and `quality`.
+1. **Sem cortes**: the annual dividend (`dividends.history`, full years) did not fall in 2008, 2009 or 2020 versus the year before. Without history back to 2007, a `quality.str` streak reaching 2008 also passes.
+2. **Payout**: `dps ÷ eps` (else `quality.py`, else the last history payout) below 70%, and `dividendsPaid ÷ fcf` below 100%. REITs (Real Estate): only the cash cover counts.
+3. **Dívida**: `longTermDebt ÷ equity` below 70%; negative equity fails. Banks and insurers (Financials): not applicable.
+4. **Crescimento**: free cash flow and EPS higher in the latest year than about 5 years before (`fcfHistory`, `epsHistory`).
+When only half of a check is known, the known half decides and the evidence names the missing half.
+**Teste de preço** (not a safety check): P/E = position price ÷ `eps` below 18, and free cash flow yield = `fcf ÷ marketCap` above 6%. Both pass → **Interessante**.
+
 ### 2.6b Annual dividend bars (Dividends page)
 One chart per currency (USD; EUR + ETF), from 2023 to the current year, including closed positions.
 - **Current year**: solid part = received so far; hatched part = rest of the year's estimate (`dy × shares × price` per position).

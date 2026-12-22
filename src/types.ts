@@ -248,6 +248,28 @@ export interface ThesisMoatItem {
   text?: string;
   [key: string]: unknown;
 }
+/** Numbers for the checks before buying (stock page). All optional; amounts in `currency`. */
+export interface ThesisSafety {
+  asOf?: string;
+  source?: string;
+  /** Currency of the amounts: EUR, USD, GBP… (the price test needs it to match the position's). */
+  currency?: string;
+  /** Annual dividend per share. */
+  dps?: number;
+  /** Earnings per share, trailing 12 months. */
+  eps?: number;
+  /** Free cash flow of the last full year, and that year. */
+  fcf?: number;
+  fcfYear?: number;
+  /** Dividends paid in the same year as `fcf`. */
+  dividendsPaid?: number;
+  longTermDebt?: number;
+  equity?: number;
+  marketCap?: number;
+  /** Year → value, at least the last 5 years. */
+  fcfHistory?: Record<string, number>;
+  epsHistory?: Record<string, number>;
+}
 export interface Thesis {
   name?: string;
   meta?: ThesisMeta;
@@ -264,6 +286,7 @@ export interface Thesis {
   keyPhrase?: string;
   finalDecision?: string;
   swot?: Record<string, ThesisSwotItem[] | undefined>;
+  safety?: ThesisSafety;
   [key: string]: unknown;
 }
 export type Theses = Record<string, Thesis>;
