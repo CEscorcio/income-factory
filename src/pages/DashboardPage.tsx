@@ -976,7 +976,7 @@ export function Dash({
                       const fv = incomeAt(y); // already EUR-equivalent total (USD converted @ cfg.fxEurUsd)
                       return (
                         <div key={y} className="tile">
-                          <div className="micro-label">{"Daqui a " + y + (y === 1 ? " ano" : " anos")}</div>
+                          <div className="micro-label">{y + (y === 1 ? " ano" : " anos")}</div>
                           <div className="tile-v" style={fv >= GOAL ? { color: "var(--green)" } : undefined}>
                             {"€" + fn(fv, 0)}
                           </div>

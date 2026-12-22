@@ -331,11 +331,6 @@ export interface ThesisFundamentals {
   peg?: number;
   analystTarget?: number;
   analystRatings?: { strongBuy?: number; buy?: number; hold?: number; sell?: number; strongSell?: number };
-  institutionalPct?: number;
-  insiderPct?: number;
-  beta?: number;
-  week52High?: number;
-  week52Low?: number;
   /** Year → value per metric, for the card charts. Ratios as decimals (0.2029 = 20.29%), multiples as numbers.
    *  Known keys: see FUND_METRICS in lib/fundamentals.ts. */
   history?: Record<string, Record<string, number>>;

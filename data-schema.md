@@ -298,7 +298,6 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
     "epsSurprise": 0.031,                                         // last quarter vs estimate
     "sharesOutstanding": 4300000000, "sharesChange": -0.05,      // change over the history (negative = buybacks)
     "evEbitda": 22.5, "peg": 3.1,
-    "institutionalPct": 0.70, "insiderPct": 0.006, "beta": 0.6, "week52High": 65, "week52Low": 52,
     "history": {                                                  // optional: year → value per metric, for the card charts
       "payout": { "2024": 0.2078, "2025": 0.2029 },               // ratios as decimals; full years only (no LTM)
       "netDebtEbitda": { "2024": 3.71, "2025": 3.42 }             // multiples as plain numbers

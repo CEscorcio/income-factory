@@ -25,9 +25,6 @@ const TTM: { field: keyof ThesisFundamentals; keys: string[]; pct?: boolean }[] 
   { field: "quickRatio", keys: ["quickRatioQuarterly", "quickRatioAnnual"] },
   { field: "evEbitda", keys: ["evEbitdaTTM"] },
   { field: "peg", keys: ["pegTTM"] },
-  { field: "beta", keys: ["beta"] },
-  { field: "week52High", keys: ["52WeekHigh"] },
-  { field: "week52Low", keys: ["52WeekLow"] },
 ];
 // Yearly series → fundamentals.history metric (names as in FUND_METRICS).
 const SERIES: Record<string, string> = {

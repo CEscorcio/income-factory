@@ -49,8 +49,7 @@ export function Fundamentals({
   }
   const [charts, setCharts] = useState<FundChart[] | null>(null);
   const cur = thesis?.fundamentals?.currency || thesis?.safety?.currency;
-  // The price card always has the quote, so it does not count as thesis data.
-  const counted = cards.filter((c) => c.key !== "price");
+  const counted = cards;
   const filled = counted.filter((c) => c.value != null || c.charts?.length).length;
   const meta = thesis?.fundamentals;
   return (
