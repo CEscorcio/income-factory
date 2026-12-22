@@ -683,7 +683,7 @@ export function StockPage({
       </div>
       {isStock(p) && <SafetyChecks p={p} q={q} thesis={(teses || {})[p.t]} />}
       {isStock(p) && q.t && <ScoreBreakdown q={q as QualityItem} />}
-      {isStock(p) && <Fundamentals p={p} thesis={(teses || {})[p.t]} ticker={p.t} setTeses={setTeses} />}
+      {isStock(p) && <Fundamentals p={p} thesis={(teses || {})[p.t]} ticker={p.t} setTeses={setTeses} cfg={cfg} />}
     </div>
   );
 }

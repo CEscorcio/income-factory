@@ -182,7 +182,7 @@ export function Income({
   // Values taken from the thesis data are read-only here (lib/autoQuality).
   const autoIn = (q: QualityItem, field: string) =>
     q.auto?.includes(field)
-      ? { className: "ed ed-auto", readOnly: true, title: "Automático: calculado a partir dos dados da tese" }
+      ? { className: "ed ed-auto", readOnly: true, disabled: true, tabIndex: -1, title: "Automático: calculado a partir dos dados da tese" }
       : { className: "ed" };
   const qualSorted = useMemo(() => [...qual].sort((a, b) => (b.sc || 0) - (a.sc || 0)), [qual]);
   const activeTickers = useMemo(
@@ -551,7 +551,7 @@ export function Income({
               hint={qualLastUpdate ? "Última actualização: " + qualLastUpdate : ""}
             />
             <div className="kpi-sub" style={{ margin: "-4px 0 10px" }}>
-              Caixas tracejadas: valores automáticos, calculados a partir dos dados da tese (último ano; crescimento do EPS e da receita: mediana dos últimos 5 anos; crescimento do dividendo pelo histórico). As restantes editam-se à mão.
+              Valores sem caixa são automáticos, calculados a partir dos dados da tese (último ano; crescimento do EPS e da receita: mediana dos últimos 5 anos; crescimento do dividendo pelo histórico) e não se editam aqui: mudam-se na tese. Os campos com caixa editam-se à mão.
             </div>
             <div className="card-table sticky-head">
               <table>

@@ -100,7 +100,7 @@ The score is recalculated on every import; any stored `sc` or `yoc` is ignored.
 - `eps`, `revgr`: median of the last up-to-5 yearly values of `epsGrowth` and `revenueGrowth` (needs 3 years), so one abnormal year does not decide the score.
 - `g1`, `g3`, `g5`, `g10`: dividend per share growth per year from `dividends.history`, latest full year vs n years before (rows with `partial: true` left out).
 - `str`: consecutive years of DPS increases in the history, only when longer than the typed streak.
-In the Quality Score table these values have a dashed border and are read-only.
+In the Quality Score table these values are shown as plain text with no box and cannot be edited (the inputs are disabled); they change only in the thesis. Fields with a box are manual.
 
 Notes:
 - `fcf` is scored higher-is-better but is labelled "FCF %" in the table and "FCF Payout" in the Teses block. Treat it as an FCF-based ratio.
@@ -141,6 +141,8 @@ Seventeen cards after the checks, for stocks, from the thesis `fundamentals` plu
 - **Dividendos**: yield = dps ÷ price; payout = dps ÷ eps (amber above 75%). **Múltiplos**: P/E = price ÷ eps; FCF yield = FCF ÷ market cap.
 - **Acções em circulação**: `sharesChange` below −0.5% = buyback, above +0.5% = dilution. **Perfil de mercado**: beta below 0.8 low volatility, above 1.2 high. **Avaliação de preço**: quote, 52-week range and distance to the high.
 - The chart button (cards with a history) opens the yearly bars (OCF vs CAPEX together), with hover values and a table view. Yearly metrics in `fundamentals.history` add charts to their card (e.g. ROIC to Eficiência, payout and yield to Dividendos, buyback yield to Acções em circulação); a card with several charts shows them as tabs. When a card has no LTM number it shows the latest full year of `fundamentals.history`: margins (operating margin as the headline when there is no net margin), ROE/ROIC (ROIC as the headline when there is no ROE), net debt/EBITDA, debt/equity, interest coverage, current ratio, P/E, EV/EBITDA, FCF yield, dividend yield and payout (DPS from `dividends.history`). EPS without an amount shows last year's EPS growth, and 5-year growth from `epsGrowth` compounded; Acções em circulação shows the buyback yield, and a buyback yield above 0.5% reads as "Recompra"; Free cash flow takes its state from the FCF yield sign.
+
+**Completar (Finnhub)**: for a US-listed stock with a Finnhub key, fetches `/stock/metric` (free plan) and writes into the thesis only what is missing: TTM margins, ROE/ROA/ROIC, interest coverage, current and quick ratio, EV/EBITDA, PEG, beta, 52-week high/low (Finnhub's percentages divided by 100), and up to 15 years of `fundamentals.history` for gross/operating/net margin, ROE, ROA, ROIC, current ratio, debt/equity, payout, P/E and EV/EBITDA. Numbers already in the thesis are never replaced; `source` gets "+ Finnhub". Finnhub's free plan returns 403 for non-US listings, so the button is disabled for them.
 
 **Simulação guardada** (Teses, after Notas): the forecast saved in Calculadoras for that stock, with the range, price when saved, current price, upside, margin of safety and each method's low/central/high (methods left out of the forecast in grey).
 

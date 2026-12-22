@@ -662,7 +662,7 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .fd-tip{position:absolute;top:8px;transform:translateX(-50%);background:#1c1c1f;border:1px solid var(--border);border-radius:6px;padding:6px 9px;font-size:12px;pointer-events:none;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.5);}
 
 /* Quality table: values calculated from the thesis data (read-only) */
-.ed.ed-auto{border-style:dashed;cursor:default;}
+.ed.ed-auto,.ed.ed-auto:disabled{border-color:transparent;background:transparent !important;cursor:default;pointer-events:none;opacity:1;-webkit-text-fill-color:currentColor;}
 .ed.ed-auto:focus{outline:none;}
 /* Quality Score breakdown (Teses and stock page) */
 .sb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;margin-top:12px}
@@ -676,7 +676,8 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .sb-src.on{color:#10b981;border-color:rgba(16,185,129,.4)}
 @media (max-width:900px){.sb-grid{grid-template-columns:1fr}}
 @media (max-width:480px){.sb-row{grid-template-columns:minmax(0,1fr) 58px 34px 54px}.sb-bar{display:none}}
-.fd-paste{position:absolute;right:0;top:0}
+.fd-paste{position:absolute;right:0;top:0;display:flex;gap:6px}
+@media(max-width:600px){.fd-head{padding-right:0 !important}.fd-paste{position:static;margin-top:8px;flex-wrap:wrap}}
 .fd-paste-in{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12px;padding:10px;resize:vertical}
 
 /* ── PADI card: value, goal and a thin bar on the left; four projection tiles on the right ── */

@@ -161,6 +161,8 @@ export function DgIn({
       <input
         className={"ed" + (q.auto?.includes(field) ? " ed-auto" : "")}
         readOnly={q.auto?.includes(field)}
+        disabled={q.auto?.includes(field)}
+        tabIndex={q.auto?.includes(field) ? -1 : undefined}
         title={q.auto?.includes(field) ? "Automático: calculado a partir dos dados da tese" : undefined}
         style={{
           width: 64,
