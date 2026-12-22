@@ -1,5 +1,4 @@
 import { validateImportedAnalysis } from './analysis';
-import { autoQualityItem } from './autoQuality';
 import { moveBondInterest } from './assets';
 import { DCFG } from './constants';
 import { fifoEngine } from './fifo';
@@ -128,14 +127,6 @@ function compactTheses(teses: Theses | null): Theses | null {
     }),
   );
 }
-// Quality values that the app computes from the thesis are not stored by hand.
-function compactQuality(q: QualityItem, teses: Theses | null): QualityItem {
-  const clean = cleanQuality(q);
-  const auto = autoQualityItem(clean, teses?.[q.t]).auto || [];
-  const out: Record<string, unknown> = { ...clean };
-  auto.forEach((k) => delete out[k]);
-  return out as unknown as QualityItem;
-}
 
 export function emptyDataset(): Dataset {
   return {
@@ -189,7 +180,8 @@ export function buildDataFile({
     schemaVersion: DATA_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     portfolio: { positions: positions.map(compactPosition) },
-    quality: (qual || []).map((q) => compactQuality(q, teses)),
+    // Hand-typed values stay even where the thesis data replaces them: they are the fallback.
+    quality: (qual || []).map(cleanQuality),
     config,
     wealth: wealth || null,
     theses: compactTheses(teses),

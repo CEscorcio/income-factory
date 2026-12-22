@@ -57,9 +57,14 @@ export function parseCell(raw: string): { v: number | null; isPct: boolean } {
   const isPct = t.endsWith("%");
   t = t.replace(/%$/, "").replace(/^[$€£]/, "");
   if (!t || /^-+$|^—$|^n\/?a$/i.test(t)) return { v: null, isPct };
-  if (t.includes(",") && t.includes(".")) t = t.replace(/,/g, "");
-  else if (/^-?\d+,\d{1,3}$/.test(t) && !/^-?\d{1,3},\d{3}$/.test(t)) t = t.replace(",", ".");
-  else t = t.replace(/,/g, "");
+  if (t.includes(",") && t.includes(".")) {
+    // Both separators: the last one is the decimal mark ("1,234.56" or "1.234,56").
+    t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
+  } else if (t.includes(",")) {
+    // Comma only: thousands when grouped in threes and not starting with 0 ("1,087", "12,345,678");
+    // otherwise a decimal comma ("0,125", "66,98", "1,5").
+    t = /^-?[1-9]\d{0,2}(,\d{3})+$/.test(t) ? t.replace(/,/g, "") : t.replace(",", ".");
+  } else if (/^-?\d{1,3}(\.\d{3}){2,}$/.test(t)) t = t.replace(/\./g, ""); // "1.234.567"
   const v = Number(t);
   return { v: Number.isFinite(v) ? v : null, isPct };
 }
