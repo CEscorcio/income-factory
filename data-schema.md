@@ -297,9 +297,7 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
     "ocfHistory": { "2025": 12000000000 }, "capexHistory": { "2025": 2000000000 },
     "epsSurprise": 0.031,                                         // last quarter vs estimate
     "sharesOutstanding": 4300000000, "sharesChange": -0.05,      // change over the history (negative = buybacks)
-    "altmanZ": 3.4, "piotroski": 7,
     "evEbitda": 22.5, "peg": 3.1,
-    "analystTarget": 66, "analystRatings": { "strongBuy": 6, "buy": 12, "hold": 5, "sell": 1, "strongSell": 0 },
     "institutionalPct": 0.70, "insiderPct": 0.006, "beta": 0.6, "week52High": 65, "week52Low": 52,
     "history": {                                                  // optional: year → value per metric, for the card charts
       "payout": { "2024": 0.2078, "2025": 0.2029 },               // ratios as decimals; full years only (no LTM)

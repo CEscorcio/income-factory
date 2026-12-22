@@ -1,4 +1,5 @@
-import type { Position, QualityItem, SetState, Thesis, ThesisMeta, Theses } from '../types';
+import type { AnalysisMap, Position, QualityItem, SetState, Thesis, ThesisMeta, Theses } from '../types';
+import { SavedSimulation } from '../components/SavedSimulation';
 import { useState, useEffect, useMemo } from 'react';
 import { StockDividendQuality, StockFactors, StockFundamentals, StockSignals } from './StockPage';
 import { dividendRows, scorecardTotalText } from '../lib/thesisData';
@@ -82,11 +83,13 @@ export function TesesPage({
   teses,
   qual,
   setTeses,
+  analysis,
 }: {
   pos: Position[];
   teses: Theses | null;
   qual: QualityItem[];
   setTeses?: SetState<Theses | null>;
+  analysis?: AnalysisMap | null;
 }) {
   const allTickers = useMemo(() => {
     // Stocks always; ETFs only when they have a thesis (their distributions by year).
@@ -157,6 +160,7 @@ export function TesesPage({
         {topBar}
         <TesesEtf t={t} ticker={ticker} />
         <TesesNotes ticker={ticker} notes={typeof t.notes === "string" ? t.notes : undefined} setTeses={setTeses} />
+          <SavedSimulation entry={(analysis || {})[ticker]} p={(pos || []).find((x) => x.t === ticker)} />
       </div>
     );
   return (
@@ -180,17 +184,7 @@ export function TesesPage({
               }}
             >
               <div>
-                <div
-                  style={{
-                    fontSize: 12,
-                    color: "var(--muted)",
-                    textTransform: "uppercase",
-                    letterSpacing: ".06em",
-                  }}
-                >
-                  Tese de Investimento
-                </div>
-                <div style={{ fontSize: 22, fontWeight: 800, marginTop: 2 }}>
+                <div style={{ fontSize: 22, fontWeight: 800 }}>
                   {(t.name || ticker) + " — " + ticker}
                 </div>
                 <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>
@@ -264,8 +258,9 @@ export function TesesPage({
                   </div>
                 )}
               </div>
-              {showSigT && (
+              {(showSigT || (!isEtfT && factorsQ)) && (
                 <div className="tese-sig">
+                  {showSigT && (<>
                   <div className="tese-sub">
                     Sinais
                     <span
@@ -282,6 +277,13 @@ export function TesesPage({
                     </span>
                   </div>
                   <StockSignals q={factorsQ} />
+                  </>)}
+                  {!isEtfT && factorsQ && (
+                    <div style={showSigT ? { marginTop: 18, paddingTop: 14, borderTop: "1px dashed var(--border)" } : undefined}>
+                      <div className="tese-sub">Qualidade do dividendo</div>
+                      <StockDividendQuality q={factorsQ} />
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -294,33 +296,19 @@ export function TesesPage({
               <Fundamentals p={posT} thesis={(teses || {})[ticker]} ticker={ticker} setTeses={setTeses} />
             </>
           )}
-          {ticker && (
-            <div
-              className={
-                isEtfT && !(t.scorecard || []).length ? "mb-4" : "grid grid-cols-1 sm:grid-cols-2 gap-5 mb-4"
-              }
-            >
-              <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {ticker && (() => {
+            const hasFin = (t.financials || []).length > 0;
+            const hasFund = !isEtfT || (t.scorecard || []).length > 0;
+            if (!hasFin && !hasFund) return null;
+            return (
+            <div className={hasFin && hasFund ? "grid grid-cols-1 sm:grid-cols-2 gap-5 mb-4" : "mb-4"}>
+              {hasFin && (
                 <div className="card">
-                  <Shdr title="Qualidade do Dividendo" />
-                  <div style={{ marginTop: 8 }}>
-                    {isEtfT ? (
-                      <div style={{ fontSize: 12, color: "var(--muted)", fontStyle: "italic" }}>
-                        N/A — ETFs não têm métricas de qualidade por empresa.
-                      </div>
-                    ) : (
-                      <StockDividendQuality q={factorsQ || {}} />
-                    )}
-                  </div>
+                  <Shdr title="Qualidade financeira" />
+                  <TesesFinancials years={t.financialsYears} rows={t.financials} />
                 </div>
-                {(t.financials || []).length > 0 && (
-                  <div className="card" style={{ flex: 1 }}>
-                    <Shdr title="Qualidade financeira" />
-                    <TesesFinancials years={t.financialsYears} rows={t.financials} />
-                  </div>
-                )}
-              </div>
-              {(!isEtfT || (t.scorecard || []).length > 0) && (
+              )}
+              {hasFund && (
                 <div className="card" style={{ height: "100%" }}>
                   <Shdr title={(t.scorecard || []).length ? "Fundamentais & Scorecard" : "Fundamentais"} />
                   {!isEtfT && (
@@ -332,7 +320,8 @@ export function TesesPage({
                 </div>
               )}
             </div>
-          )}
+            );
+          })()}
           <TesesSwot swot={t.swot} />
           {t.dividends && <TesesDividends key={ticker} data={{ ...t.dividends, history: dividendRows(t) }} />}
           <div className="card mb-4">
@@ -363,6 +352,7 @@ export function TesesPage({
             </div>
           </div>
           <TesesNotes ticker={ticker} notes={typeof t.notes === "string" ? t.notes : undefined} setTeses={setTeses} />
+          <SavedSimulation entry={(analysis || {})[ticker]} p={(pos || []).find((x) => x.t === ticker)} />
         </div>
       )}
     </div>
