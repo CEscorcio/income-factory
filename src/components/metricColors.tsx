@@ -1,3 +1,4 @@
+import { scoreTier } from '../lib/scoring';
 
 // Threshold/color lookup + cell renderer for dividend-growth-rate table cells
 // (Quality Score table). Hoisted to top level — was previously defined inside
@@ -46,14 +47,10 @@ export function DgCell({
   );
 }
 export function scoreColor(s: number | null | undefined) {
-  // calcScore returns 0-103; color bands are proportional to the maximum.
-  if (!s && s !== 0) return { bg: "var(--s2)", fg: "var(--faint)" };
-  if (s == null) return { bg: "var(--s2)", fg: "var(--faint)" };
-  if (s < 21) return { bg: "var(--bg-red)", fg: "var(--red)" };
-  if (s < 42) return { bg: "var(--bg-warn)", fg: "var(--tier-warn)" };
-  if (s < 62) return { bg: "var(--bg-ok)", fg: "var(--tier-ok)" };
-  if (s < 83) return { bg: "var(--bg-green)", fg: "var(--green)" };
-  return { bg: "var(--bg-green)", fg: "var(--green)" };
+  // Colours of the score levels in lib/scoring (SCORE_TIERS).
+  if (s == null || !Number.isFinite(s)) return { bg: "var(--s2)", fg: "var(--faint)" };
+  const t = scoreTier(s);
+  return { bg: t.bg, fg: t.fg };
 }
 export function payoutMetricColor(value: number | null | undefined) {
   if (value == null) return { bg: "var(--s2)", color: "var(--muted)" };

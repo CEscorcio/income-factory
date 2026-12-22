@@ -1,5 +1,5 @@
 import type { QualityItem } from '../types';
-import { calcScoreParts } from '../lib/scoring';
+import { SCORE_MAX, calcScoreParts, scoreTier } from '../lib/scoring';
 import { dec, pct } from '../lib/safety';
 import { scoreColor } from './metricColors';
 
@@ -14,10 +14,10 @@ export function ScoreBreakdown({ q }: { q: QualityItem }) {
       <div className="fd-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
         <div>
           <div className="sf-title">Quality Score</div>
-          <div className="sf-sub">Pontos por critério. "Auto" vem dos dados da tese; "Manual" é o valor escrito em Config → Quality Score.</div>
+          <div className="sf-sub">{scoreTier(total).label + " · " + scoreTier(total).action + ". "}Pontos por critério. "Auto" vem dos dados da tese; "Manual" é o valor escrito em Config → Quality Score.</div>
         </div>
         <span className="badge" style={{ background: s.bg, color: s.fg, fontFamily: "var(--mono)", fontSize: 16, padding: "4px 12px" }}>
-          {total + " / 103"}
+          {total + " / " + SCORE_MAX}
         </span>
       </div>
       <div className="sb-grid">

@@ -1,4 +1,5 @@
 import type { AppData, Config, Position, QualityItem } from '../types';
+import { SCORE_TIERS, tierRange } from '../lib/scoring';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { DgIn, TableSection } from '../components/BarChart';
 import { payoutMetricColor, scoreColor, yieldMetricColor } from '../components/metricColors';
@@ -821,17 +822,10 @@ export function Income({
           >
             LEGENDA:
           </div>
-          {[
-            ["⭐", "83-103", "Manter / Reforçar", "var(--green)"],
-            ["🟩", "62-82", "Acompanhar", "var(--blue)"],
-            ["🟨", "42-61", "Reavaliar", "var(--tier-ok)"],
-            ["🟧", "21-41", "Candidato a Saída", "var(--tier-warn)"],
-            ["🟥", "0-20", "Vender", "var(--red)"],
-          ].map(([e, r, label, col]) => (
-            <div key={r} style={{ display: "flex", alignItems: "center", gap: 5 }}>
-              <span style={{ fontSize: 13 }}>{e}</span>
-              <span style={{ fontSize: 12, color: col, fontWeight: 700 }}>{r}</span>
-              <span className="mono-xs-muted">{label}</span>
+          {SCORE_TIERS.map((t) => (
+            <div key={t.min} style={{ display: "flex", alignItems: "center", gap: 5 }}>
+              <span style={{ fontSize: 12, color: t.fg, fontWeight: 700 }}>{tierRange(t)}</span>
+              <span className="mono-xs-muted">{t.label + " · " + t.action}</span>
             </div>
           ))}
         </div>
