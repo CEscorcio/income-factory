@@ -1,6 +1,6 @@
-import type { AnalysisInputs, AnalysisMethod, AnalysisRange, AnalysisType, AppData } from '../types';
+import type { AnalysisInputs, AnalysisMap, AnalysisMethod, AnalysisRange, AnalysisType, AppData, Position } from '../types';
 import type { AnalysisResult, AnalysisState } from '../lib/analysis';
-import { useState, useEffect, useMemo, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Shdr } from '../components/ui';
 import {
   ANALYSIS_METHODS,
@@ -456,6 +456,129 @@ const METHOD_DESC: Record<AnalysisMethod, string> = {
   pe: "Lucro por acção previsto vezes o P/E habitual da acção.",
   graham: "√(22,5 × lucro × valor contabilístico): para bancos e empresas com activos físicos.",
 };
+/* ── Simulações guardadas: every saved forecast, newest first, a page at a time ── */
+const SIM_PAGE = 8;
+function SavedSimulations({
+  analysis,
+  pos,
+  current,
+  onOpen,
+}: {
+  analysis: AnalysisMap | null;
+  pos: Position[];
+  current: string;
+  onOpen: (t: string) => void;
+}) {
+  const [page, setPage] = useState(1);
+  const rows = useMemo(
+    () =>
+      Object.entries(analysis || {})
+        .filter(([, a]) => a && isNum(a.forecast))
+        .map(([t, a]) => {
+          const p = pos.find((x) => x.t === t && x.n > 0);
+          const price = p && p.cv > 0 ? p.cv : null;
+          return { t, a, open: !!p && isStock(p), price, up: price ? a.forecast / price - 1 : null };
+        })
+        .sort((x, y) => String(y.a.date || "").localeCompare(String(x.a.date || "")) || x.t.localeCompare(y.t)),
+    [analysis, pos],
+  );
+  const pages = Math.max(1, Math.ceil(rows.length / SIM_PAGE));
+  const pg = Math.min(page, pages);
+  const shown = rows.slice((pg - 1) * SIM_PAGE, pg * SIM_PAGE);
+  const symOf = (c?: string) => (c === "USD" ? "$" : "€");
+  const m = (v: number | null | undefined, c?: string) => (v == null || !isNum(v) ? "—" : symOf(c) + fn(v));
+  const pager = (dis: boolean): CSSProperties => ({
+    padding: "5px 12px",
+    borderRadius: 8,
+    border: "1px solid var(--border)",
+    fontSize: 12,
+    fontWeight: 600,
+    background: "var(--s2)",
+    color: dis ? "var(--muted)" : "var(--text)",
+    cursor: dis ? "default" : "pointer",
+    opacity: dis ? 0.5 : 1,
+  });
+  return (
+    <div className="card" style={{ marginTop: 20 }}>
+      <Shdr title="Simulações guardadas" hint={rows.length ? `${rows.length} · a mais recente primeiro` : null} />
+      {!rows.length ? (
+        <p style={{ fontSize: 14, color: "var(--muted)", marginTop: 8 }}>
+          Ainda não há simulações. Em cada acção, carrega em Guardar previsão para a ver aqui.
+        </p>
+      ) : (
+        <>
+          <div className="card-table overflow-x-auto" style={{ marginTop: 8 }}>
+            <table>
+              <thead>
+                <tr>
+                  <th style={{ textAlign: "left" }}>Acção</th>
+                  <th style={{ textAlign: "left" }}>Data</th>
+                  <th style={{ textAlign: "left" }}>Tipo</th>
+                  <th>Preço na altura</th>
+                  <th>Previsão</th>
+                  <th>Intervalo</th>
+                  <th>Preço actual</th>
+                  <th>Potencial</th>
+                  <th>Margem</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map(({ t, a, open, price, up }) => (
+                  <tr key={t} style={t === current ? { background: "var(--s2)" } : undefined}>
+                    <td style={{ textAlign: "left", fontWeight: 700 }}>{t}</td>
+                    <td style={{ textAlign: "left" }}>{a.date || "—"}</td>
+                    <td style={{ textAlign: "left" }}>{(a.type && ANALYSIS_TYPES[a.type]?.n) || "—"}</td>
+                    <td>{m(a.priceAtAnalysis, a.currency)}</td>
+                    <td style={{ fontWeight: 700 }}>{m(a.forecast, a.currency)}</td>
+                    <td>{isNum(a.low) && isNum(a.high) ? m(a.low, a.currency) + " – " + m(a.high, a.currency) : "—"}</td>
+                    <td>{m(price, a.currency)}</td>
+                    <td style={{ color: up == null ? "var(--muted)" : up >= 0 ? "var(--green)" : "var(--red)", fontWeight: 700 }}>
+                      {up == null ? "—" : (up >= 0 ? "+" : "") + fn(up * 100, 1) + "%"}
+                    </td>
+                    <td>{isNum(a.mos) ? fn(a.mos * 100, 0) + "%" : "—"}</td>
+                    <td>
+                      {open ? (
+                        t === current ? (
+                          <span style={{ fontSize: 12, color: "var(--muted)" }}>Aberta</span>
+                        ) : (
+                          <button className="btn-quaternary" onClick={() => onOpen(t)}>
+                            Abrir
+                          </button>
+                        )
+                      ) : (
+                        <span style={{ fontSize: 12, color: "var(--muted)" }} title="Já não está na carteira">
+                          Fora da carteira
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {pages > 1 && (
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
+              <div style={{ fontSize: 12, color: "var(--muted)" }}>
+                {`A mostrar ${(pg - 1) * SIM_PAGE + 1}–${Math.min(pg * SIM_PAGE, rows.length)} de ${rows.length}`}
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <button onClick={() => setPage(Math.max(1, pg - 1))} disabled={pg <= 1} style={pager(pg <= 1)}>
+                  ‹ Anterior
+                </button>
+                <span style={{ fontSize: 12, color: "var(--muted)", minWidth: 80, textAlign: "center" }}>{`Página ${pg} de ${pages}`}</span>
+                <button onClick={() => setPage(Math.min(pages, pg + 1))} disabled={pg >= pages} style={pager(pg >= pages)}>
+                  Seguinte ›
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AnalysisPage({
   pos,
   qual,
@@ -546,6 +669,17 @@ export function AnalysisPage({
       {select}
     </div>
   );
+  const savedList = (
+    <SavedSimulations
+      analysis={analysis}
+      pos={pos || []}
+      current={ticker}
+      onOpen={(t) => {
+        setTicker(t);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }}
+    />
+  );
   if (!p || !S)
     return (
       <div style={{ padding: "0 0 40px" }}>
@@ -553,6 +687,7 @@ export function AnalysisPage({
         <div className="card" style={{ textAlign: "center", padding: 60, color: "var(--muted)" }}>
           Sem acções activas na carteira para analisar.
         </div>
+        {savedList}
       </div>
     );
   const sym = p.cat === "USD" ? "$" : "€";
@@ -1355,6 +1490,7 @@ export function AnalysisPage({
         ))}
       </div>
       {body}
+      {savedList}
     </div>
   );
 }
