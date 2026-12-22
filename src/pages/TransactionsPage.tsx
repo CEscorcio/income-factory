@@ -18,7 +18,7 @@ import { BROKER_COL } from '../components/distribution';
 import { Shdr, TickerLink, pressable } from '../components/ui';
 import { currencySymbol, fifoEngine, fn, getAv } from '../lib/fifo';
 import { priceFreshness } from '../lib/prices';
-import { isBond, isEtf, isStock } from '../lib/assets';
+import { assetClass, isBond, isEtf, isStock } from '../lib/assets';
 import { parseMarketNumber } from '../lib/utils';
 import { validateTransactionHistory } from '../lib/validation';
 import { Income } from './IncomeTab';
@@ -33,6 +33,7 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
   const [yearFlt, setYearFlt] = useState("all");
   const [statusFlt, setStatusFlt] = useState("all");
   const [brokerFlt, setBrokerFlt] = useState("all");
+  const [assetFlt, setAssetFlt] = useState("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const rows = useMemo(() => {
@@ -62,6 +63,7 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
           type: tx.type || "buy",
           ticker: p.t,
           name: p.name || p.t,
+          asset: assetClass(p),
           broker: (typeof tx.broker === "string" && tx.broker.trim()) || "",
           n: tx.n || 0,
           price: tx.price || 0,
@@ -90,6 +92,7 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
     if (statusFlt !== "all") r = r.filter((x) => x.status === statusFlt);
     if (brokerFlt === "__none") r = r.filter((x) => !x.broker);
     else if (brokerFlt !== "all") r = r.filter((x) => x.broker === brokerFlt);
+    if (assetFlt !== "all") r = r.filter((x) => x.asset === assetFlt);
     if (search.trim())
       r = r.filter(
         (x) =>
@@ -108,12 +111,12 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
       else if (sf === "fee") v = a.fee - b.fee;
       return sd === "asc" ? v : -v;
     });
-  }, [rows, filter, search, sf, sd, yearFlt, statusFlt, brokerFlt]);
+  }, [rows, filter, search, sf, sd, yearFlt, statusFlt, brokerFlt, assetFlt]);
   // Reset to page 1 whenever the result set or page size changes, so we
   // never land on an out-of-range page after filtering/sorting/resizing.
   useEffect(() => {
     setPage(1);
-  }, [filter, search, sf, sd, yearFlt, statusFlt, brokerFlt, pageSize]);
+  }, [filter, search, sf, sd, yearFlt, statusFlt, brokerFlt, assetFlt, pageSize]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pageSafe = Math.min(page, totalPages);
   const paged = useMemo(
@@ -225,6 +228,24 @@ export function AllTransactions({ pos, sold, cfg }: Pick<AppData, 'pos' | 'sold'
             </option>
           ))}
           {hasNoBroker && <option value="__none">Sem corretora</option>}
+        </select>
+        <select
+          value={assetFlt}
+          onChange={(e) => setAssetFlt(e.target.value)}
+          style={{
+            background: "var(--s2)",
+            border: "1px solid var(--border)",
+            borderRadius: 8,
+            color: "var(--text)",
+            padding: "6px 10px",
+            fontSize: 13,
+            cursor: "pointer",
+          }}
+        >
+          <option value="all">Todos os activos</option>
+          <option value="stock">Acções</option>
+          <option value="etf">ETFs</option>
+          <option value="bond">Bonds</option>
         </select>
         <select
           value={pageSize}

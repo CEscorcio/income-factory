@@ -1,4 +1,5 @@
-import { useState, memo, createContext, useContext, createElement } from 'react';
+import { useState, useRef, memo, createContext, useContext, createElement } from 'react';
+import { createPortal } from 'react-dom';
 import type { CSSProperties, KeyboardEvent, ReactNode, SyntheticEvent } from 'react';
 
 // Context providing the "open stock page" function to any ticker
@@ -111,16 +112,32 @@ export function errorText(error: unknown): string {
   return String((error && (error as { message?: string }).message) || error || "Erro desconhecido");
 }
 /* ── Reusable info tooltip: hover/tap a small (i) icon to reveal text ── */
+// The popup is drawn in a portal with fixed position, so a table's nowrap cells or a scrolling
+// container cannot squeeze or clip it; it stays inside the window.
+const TIP_W = 260;
 export const InfoTooltip = memo(function InfoTooltip({ text, side = "right" }: { text: ReactNode; side?: 'left' | 'right' }) {
-  const [show, setShow] = useState(false);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const ref = useRef<HTMLSpanElement>(null);
+  const open = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    const vw = window.innerWidth;
+    const w = Math.min(TIP_W, vw - 16);
+    let left = side === "right" ? r.right + 6 : r.left - 6 - w;
+    if (left + w > vw - 8) left = vw - 8 - w;
+    if (left < 8) left = 8;
+    setPos({ left, top: r.top + r.height / 2 });
+  };
   return (
     <span
+      ref={ref}
       style={{ position: "relative", display: "inline-flex", alignItems: "center", cursor: "help" }}
-      onMouseEnter={() => setShow(true)}
-      onMouseLeave={() => setShow(false)}
+      onMouseEnter={open}
+      onMouseLeave={() => setPos(null)}
       onClick={(e) => {
         e.stopPropagation();
-        setShow((s) => !s);
+        if (pos) setPos(null);
+        else open();
       }}
     >
       <span
@@ -140,32 +157,38 @@ export const InfoTooltip = memo(function InfoTooltip({ text, side = "right" }: {
       >
         i
       </span>
-      {show && (
-        <div
-          style={{
-            position: "absolute",
-            [side === "right" ? "left" : "right"]: "18px",
-            top: "50%",
-            transform: "translateY(-50%)",
-            background: "#1c1c1f",
-            border: "1px solid var(--border)",
-            borderRadius: 6,
-            padding: "8px 10px",
-            fontSize: 12,
-            color: "var(--text)",
-            lineHeight: 1.4,
-            width: 180,
-            zIndex: 50,
-            boxShadow: "0 8px 24px rgba(0,0,0,.5)",
-            textAlign: "left",
-            fontWeight: 400,
-            letterSpacing: "normal",
-            textTransform: "none",
-          }}
-        >
-          {text}
-        </div>
-      )}
+      {pos &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{
+              position: "fixed",
+              left: pos.left,
+              top: pos.top,
+              transform: "translateY(-50%)",
+              width: Math.min(TIP_W, window.innerWidth - 16),
+              background: "#1c1c1f",
+              border: "1px solid var(--border)",
+              borderRadius: 6,
+              padding: "8px 10px",
+              fontSize: 12,
+              color: "var(--text)",
+              lineHeight: 1.45,
+              zIndex: 1000,
+              boxShadow: "0 8px 24px rgba(0,0,0,.5)",
+              textAlign: "left",
+              fontWeight: 400,
+              letterSpacing: "normal",
+              textTransform: "none",
+              whiteSpace: "normal",
+              overflowWrap: "break-word",
+              pointerEvents: "none",
+            }}
+          >
+            {text}
+          </div>,
+          document.body,
+        )}
     </span>
   );
 });
