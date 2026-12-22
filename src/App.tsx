@@ -1567,6 +1567,7 @@ export function App() {
                 qual={safeQual}
                 cfg={cfgLoaded}
                 teses={teses}
+                setTeses={setTeses}
                 onBack={closeTicker}
               />
             </PageErrorBoundary>

@@ -108,18 +108,45 @@ export function calcScore(q: QualityItem): number {
     if (v < 0.08) return 6;
     return 10;
   }
-  return (
-    sPy(q.py) +
-    sShrYield((q.dy || 0) + (q.buyback || 0)) +
-    sChowder(q.dy, q.g5) +
-    sG3(q.g3) +
-    sG5(q.g5) +
-    sG10(q.g10) +
-    sEps(q.eps) +
-    sDebt(q.debt) +
-    sRoic(q.roic) +
-    sFcf(q.fcf) +
-    sRevGr(q.revgr) +
-    sOpMar(q.opmar)
-  );
+  return scoreParts(q, { sPy, sShrYield, sChowder, sG3, sG5, sG10, sEps, sDebt, sRoic, sFcf, sRevGr, sOpMar }).reduce((a, x) => a + x.pts, 0);
+}
+
+type Band = (v: number | null | undefined) => number;
+interface Bands {
+  sPy: Band; sShrYield: Band; sChowder: (dy: number | null | undefined, g5: number | null | undefined) => number;
+  sG3: Band; sG5: Band; sG10: Band; sEps: Band; sDebt: Band; sRoic: Band; sFcf: Band; sRevGr: Band; sOpMar: Band;
+}
+export interface ScorePart {
+  label: string;
+  /** Quality fields this criterion reads (for the "auto" marker). */
+  fields: string[];
+  value: number | null;
+  unit: 'pct' | 'x';
+  pts: number;
+  max: number;
+}
+let bandsRef: Bands | null = null;
+function scoreParts(q: QualityItem, b: Bands): ScorePart[] {
+  bandsRef = b;
+  const sy = q.dy == null && q.buyback == null ? null : (q.dy || 0) + (q.buyback || 0);
+  const ch = q.dy == null || q.g5 == null ? null : q.dy + q.g5;
+  return [
+    { label: "Payout", fields: ["py"], value: q.py ?? null, unit: "pct", pts: b.sPy(q.py), max: 10 },
+    { label: "Shareholder yield (yield + buyback)", fields: ["dy", "buyback"], value: sy, unit: "pct", pts: b.sShrYield(sy), max: 8 },
+    { label: "Chowder (yield + DGR 5A)", fields: ["dy", "g5"], value: ch, unit: "pct", pts: b.sChowder(q.dy, q.g5), max: 6 },
+    { label: "Crescimento do dividendo 3A", fields: ["g3"], value: q.g3 ?? null, unit: "pct", pts: b.sG3(q.g3), max: 10 },
+    { label: "Crescimento do dividendo 5A", fields: ["g5"], value: q.g5 ?? null, unit: "pct", pts: b.sG5(q.g5), max: 10 },
+    { label: "Crescimento do dividendo 10A", fields: ["g10"], value: q.g10 ?? null, unit: "pct", pts: b.sG10(q.g10), max: 3 },
+    { label: "Crescimento do EPS", fields: ["eps"], value: q.eps ?? null, unit: "pct", pts: b.sEps(q.eps), max: 8 },
+    { label: "Dívida líquida / EBITDA", fields: ["debt"], value: q.debt ?? null, unit: "x", pts: b.sDebt(q.debt), max: 6 },
+    { label: "ROIC", fields: ["roic"], value: q.roic ?? null, unit: "pct", pts: b.sRoic(q.roic), max: 14 },
+    { label: "FCF yield", fields: ["fcf"], value: q.fcf ?? null, unit: "pct", pts: b.sFcf(q.fcf), max: 10 },
+    { label: "Crescimento da receita", fields: ["revgr"], value: q.revgr ?? null, unit: "pct", pts: b.sRevGr(q.revgr), max: 10 },
+    { label: "Margem operacional", fields: ["opmar"], value: q.opmar ?? null, unit: "pct", pts: b.sOpMar(q.opmar), max: 8 },
+  ];
+}
+/** Points per criterion (same bands as calcScore). */
+export function calcScoreParts(q: QualityItem): ScorePart[] {
+  if (!bandsRef) calcScore(q);
+  return scoreParts(q, bandsRef as Bands);
 }

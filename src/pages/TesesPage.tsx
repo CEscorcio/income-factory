@@ -5,6 +5,9 @@ import { TesesDividends, TesesEtf, TesesFinancials, TesesList, TesesScorecard, T
 import { Shdr } from '../components/ui';
 import { buildQualMap, getQual } from '../lib/portfolio';
 import { isStock } from '../lib/assets';
+import { SafetyChecks } from '../components/SafetyChecks';
+import { Fundamentals } from '../components/Fundamentals';
+import { ScoreBreakdown } from '../components/ScoreBreakdown';
 
 // Free-text notes per ticker (what to monitor, reminders), edited here and kept in `theses.<t>.notes`.
 function TesesNotes({ ticker, notes, setTeses }: { ticker: string; notes?: string; setTeses?: SetState<Theses | null> }) {
@@ -100,7 +103,8 @@ export function TesesPage({
   const m: ThesisMeta = t.meta || {};
   const qualMapT = useMemo(() => buildQualMap(qual || []), [qual]);
   const factorsQ = getQual(qualMapT, ticker);
-  const isEtfT = (pos || []).find((x) => x.t === ticker)?.cat === "ETF";
+  const posT = (pos || []).find((x) => x.t === ticker);
+  const isEtfT = posT?.cat === "ETF";
   const curSymT =
     (typeof m.currency === "string" && m.currency) ||
     ((pos || []).find((x) => x.t === ticker)?.cat === "USD" ? "$" : "€"); // moeda: meta.currency (ex.: '£') ou a da posição
@@ -281,6 +285,14 @@ export function TesesPage({
               )}
             </div>
           </div>
+          {/* Decision data: the same cards as the stock page (checks, score, fundamentals). */}
+          {posT && isStock(posT) && (
+            <>
+              <SafetyChecks p={posT} q={factorsQ || {}} thesis={(teses || {})[ticker]} />
+              {factorsQ && <ScoreBreakdown q={factorsQ} />}
+              <Fundamentals p={posT} thesis={(teses || {})[ticker]} ticker={ticker} setTeses={setTeses} />
+            </>
+          )}
           {ticker && (
             <div
               className={

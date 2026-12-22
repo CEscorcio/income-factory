@@ -336,6 +336,10 @@ export interface ThesisFundamentals {
   /** Year → value per metric, for the card charts. Ratios as decimals (0.2029 = 20.29%), multiples as numbers.
    *  Known keys: see FUND_METRICS in lib/fundamentals.ts. */
   history?: Record<string, Record<string, number>>;
+  /** Last-twelve-months value per metric (same keys as history), from the pasted table. */
+  ltm?: Record<string, number>;
+  /** Month (1–12) the fiscal year ends; a year ending in the first days of January counts as the previous year. */
+  fyEnd?: number;
 }
 export interface Thesis {
   name?: string;
@@ -343,7 +347,14 @@ export interface Thesis {
   thesis?: string | string[];
   business?: string;
   moat?: { rating?: number; points?: string[]; [key: string]: unknown };
-  dividends?: { currency?: string; source?: string; history?: ThesisDividendYear[] };
+  dividends?: {
+    currency?: string;
+    source?: string;
+    periodLabel?: string;
+    /** How years are counted: by fiscal year the dividend belongs to, or by the year it was paid. */
+    basis?: 'fiscal' | 'payment';
+    history?: ThesisDividendYear[];
+  };
   financialsYears?: string[];
   financials?: ThesisFinancialRow[];
   bullCase?: string[];
