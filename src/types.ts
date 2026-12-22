@@ -137,7 +137,7 @@ export interface Config {
   targetYield: number;
   divGrowth: number;
   portfolioGoal: number;
-  /** No longer used (the main portfolio is always "Carteira Principal"); kept so old files still type-check. */
+  /** Owner the stock portfolio belongs to in Net Worth (e.g. "Ana"); empty → "Carteira Principal". Set in the data file only. */
   portfolioOwner?: string;
   fxEurUsd: number;
   fxEurUsdAsOf?: string;

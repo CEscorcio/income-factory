@@ -1223,9 +1223,7 @@ export function TaxCalcPage({ pos, income, sold, cfg, wealth }: Pick<AppData, 'p
                 // Uses the same fifoEngine as partialRows below — single source of truth for
                 // realized P&L. Previously this used a separate naive n×price calc that
                 // silently ignored the fee field (undercounting cost basis and overstating
-                // gains whenever a commission was recorded on a buy or sell) — caught when
-                // SHELL.AS showed +€9.61 here instead of the correct +€5.36 once its 3€ buy
-                // fee and 1.25€ sell fee were recorded.
+                // gains whenever a commission was recorded on a buy or sell).
                 const closedRows = (sold || [])
                   .filter((p) => {
                     const exitY = p.exit

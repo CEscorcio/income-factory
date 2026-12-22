@@ -152,7 +152,7 @@ Keys written by the price and exchange-rate updates:
 
 | Key | Notes |
 |---|---|
-| `portfolioOwner` | No longer used: the main portfolio is always shown as "Carteira Principal". Ignored when present in old files. |
+| `portfolioOwner` | Optional. Owner the stock portfolio belongs to in Net Worth, usually a name from `wealth.owners` (e.g. "Ana"): the portfolio is then added to that owner. Empty or absent → shown as "Carteira Principal". Only set in the file. |
 | `fxEurUsd`, `fxEurUsdAsOf` | EUR/USD rate and its date. The **BCE** button fills them with the European Central Bank reference rate and also adds that day to `fxHistory.rates`. |
 | `snowGoal`, `snowMonthly` | Optional. Saved defaults of Analytics → Dividend Snowball Projection: annual income goal (gross €) and monthly contribution (€). |
 | `priceProvider` | Last provider used in "Cotações online": `twelvedata`, `alphavantage` or `finnhub`. |
@@ -231,8 +231,6 @@ An object keyed by ticker, or `null` (`KO`, `NN.AS`, `IBE.MC` …). The only enf
 
 **Only the fields in the template below are used.** The app ignores anything else, so don't add extra sections (e.g. valuation models, charts): they make the file bigger without showing anywhere.
 
-Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, MCD, JNJ, VICI, MO, WM, NN.AS, BTI, AD.AS, IBE.MC, LGEN.
-
 ### Template (based on KO)
 ```jsonc
 "KO": {
@@ -260,7 +258,7 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
     "threats":       [ { "title": "…", "note": "…" } ]
   },
 
-  // optional — dividend history chart + table (used by TROW, MCD, JNJ, VICI, MO, WM, NN.AS, BTI, AD.AS, IBE.MC, LGEN, COR.LS, DG.PA, NOV.DE)
+  // optional — dividend history chart + table
   "dividends": {
     "currency": "USD",                  // or "GBp" for pence (LGEN)
     "source": "TradingView",             // short source note
@@ -318,8 +316,8 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
 **ETF theses.** A distributing ETF (`cat: "ETF"`) appears on the Teses page only when it has a thesis, and its page shows just one card: the amount paid per year, the yield and the growth versus the previous year (plus the 3- and 5-year average growth). Only `name`, `meta.date` and `dividends` are used:
 
 ```jsonc
-"TDIV.MI": {
-  "name": "VanEck Morningstar Developed Markets Dividend Leaders UCITS ETF",
+"XYZD.MI": {
+  "name": "Example Global Dividend UCITS ETF",
   "meta": { "date": "1 dezembro 2026" },
   "dividends": { "currency": "EUR", "source": "justETF · …",
     "history": [ { "year": 2025, "dps": 1.72 }, { "year": 2026, "dps": 1.42, "partial": true } ] },

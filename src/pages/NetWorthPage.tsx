@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import { StaleDot } from '../components/StaleDot';
 import { InfoTooltip, Shdr } from '../components/ui';
 import { AFORRO_MATURITY_YEARS, aforroEndDate } from '../lib/aforro';
-import { DATA_YEARS, PORT_LABEL } from '../lib/constants';
+import { DATA_YEARS, portfolioLabel } from '../lib/constants';
 import { cx, fn, fp } from '../lib/fifo';
 import { priceFreshness } from '../lib/prices';
 import { isBond } from '../lib/assets';
@@ -59,6 +59,7 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
     </thead>
   );
   const owners: Record<string, ColorPair> = wealth?.owners || {};
+  const PORT_LABEL = portfolioLabel(cfg);
   // Owner chips take a hue from --own-* by their order, never green or red (those mean
   // gain and loss). Colours saved in wealth.owners are ignored for that reason.
   const ownerNames = [...Object.keys(owners), PORT_LABEL];
@@ -105,7 +106,8 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
     return r.status ? { label: r.status, style: statusStyle(r.status) } : null;
   };
   /* ── Owner filter ───────────────────────────────────────────────────────── */
-  // The main portfolio is its own group, "Carteira Principal"; interest without an owner goes there too.
+  // The stock portfolio is its own group ("Carteira Principal", or config.portfolioOwner);
+  // interest without an owner goes there too.
   const PORT_OWNER = PORT_LABEL;
   const ownerList = ["Todos", ...new Set([...Object.keys(owners), PORT_OWNER])];
   const matchOwner = (o: string | undefined) => ownerFilter === "Todos" || o === ownerFilter;

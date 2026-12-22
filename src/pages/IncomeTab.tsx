@@ -834,7 +834,7 @@ export function Income({
         <div className="card-sm mt-3" style={{ fontSize: 13, lineHeight: 1.7 }}>
           {"Para preencher os dados, consulte "}
           <a
-            href="https://fiscal.ai/company/NYSE-VICI/financials/income-statement/annual/"
+            href="https://fiscal.ai/"
             target="_blank"
             rel="noopener noreferrer"
             style={{ color: "var(--blue)", textDecoration: "underline" }}
