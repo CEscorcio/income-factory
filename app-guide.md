@@ -97,7 +97,7 @@ The score is recalculated on every import; any stored `sc` or `yoc` is ignored.
 
 **Automatic inputs.** Where the thesis has the data, these inputs come from it instead of the `quality` section (`lib/autoQuality.ts`); the stored values stay as typed and are used where there is no data:
 - `dy`, `buyback`, `debt`, `roic`, `fcf`, `opmar`, `py`: latest year of `fundamentals.history` (`dividendYield`, `buybackYield`, `netDebtEbitda`, `roic`, `fcfYield`, `operatingMargin`, `payout`). REITs (Real Estate) keep the typed `py` (AFFO payout).
-- `eps`, `revgr`: average yearly growth (geometric) over the last up-to-5 years of `epsGrowth` and `revenueGrowth` (needs 3 years).
+- `eps`, `revgr`: median of the last up-to-5 yearly values of `epsGrowth` and `revenueGrowth` (needs 3 years), so one abnormal year does not decide the score.
 - `g1`, `g3`, `g5`, `g10`: dividend per share growth per year from `dividends.history`, latest full year vs n years before (rows with `partial: true` left out).
 - `str`: consecutive years of DPS increases in the history, only when longer than the typed streak.
 In the Quality Score table these values have a dashed border and are read-only.
