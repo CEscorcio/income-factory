@@ -1248,36 +1248,38 @@ export function AnalysisPage({
             {"Ex.: " + T.ex + ". Melhor aqui: " + T.use.map((k) => ANALYSIS_METHODS[k]).join(", ") + ". " + T.t}
           </p>
         </div>
-        {METHOD_GROUPS.map((g) => (
-          <div key={g.n} className="an-hub-g">
-            <div className="an-lbl">{g.n}</div>
-            <div className="an-hub">
-              {g.ks.map((k) => {
-                const x = R.m[k];
-                return (
-                  <div key={k} className={"an-mc" + (S.use[k] ? " on" : "")}>
-                    <button type="button" className="an-mc-open" onClick={() => setTab(k)}>
-                      <span className="an-mc-n">{TAB_NAME[k]}</span>
-                      <span className="an-mc-d">{METHOD_DESC[k]}</span>
-                      <span className="an-mc-v">
-                        <b className="an-num">{x ? money(x.c) : "sem leitura"}</b> <UpsideTag value={x?.c} price={price} />
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={"an-pill" + (S.use[k] ? " on" : "")}
-                      aria-pressed={!!S.use[k]}
-                      aria-label={(S.use[k] ? "Tirar do total: " : "Contar no total: ") + TAB_NAME[k]}
-                      onClick={() => toggle(k)}
-                    >
-                      {S.use[k] ? "No total" : "Fora"}
-                    </button>
-                  </div>
-                );
-              })}
+        <div className="an-hub-row">
+          {METHOD_GROUPS.map((g) => (
+            <div key={g.n} className="an-hub-g">
+              <div className="an-lbl">{g.n}</div>
+              <div className="an-hub">
+                {g.ks.map((k) => {
+                  const x = R.m[k];
+                  return (
+                    <div key={k} className={"an-mc" + (S.use[k] ? " on" : "")}>
+                      <button type="button" className="an-mc-open" onClick={() => setTab(k)}>
+                        <span className="an-mc-n">{TAB_NAME[k]}</span>
+                        <span className="an-mc-d">{METHOD_DESC[k]}</span>
+                        <span className="an-mc-v">
+                          <b className="an-num">{x ? money(x.c) : "sem leitura"}</b> <UpsideTag value={x?.c} price={price} />
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={"an-pill" + (S.use[k] ? " on" : "")}
+                        aria-pressed={!!S.use[k]}
+                        aria-label={(S.use[k] ? "Tirar do total: " : "Contar no total: ") + TAB_NAME[k]}
+                        onClick={() => toggle(k)}
+                      >
+                        {S.use[k] ? "No total" : "Fora"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
         <p className="an-hint">Clica num método para ver a conta e mudar as hipóteses. Ficam sempre pelo menos dois ligados.</p>
       </div>
       <div className="card mb-4">

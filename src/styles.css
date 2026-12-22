@@ -512,6 +512,11 @@ tr.total-row>td{border-top:2px solid var(--border);}
 @media (max-width:700px){.an-sumtop{grid-template-columns:minmax(0,1fr);}}
 .an-hub-g{margin-top:12px;}
 .an-hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:6px;}
+/* Both method groups side by side: the four methods on one line on wide screens. */
+.an-hub-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.an-hub-row .an-hub{grid-template-columns:repeat(2,minmax(0,1fr));}
+@media(max-width:900px){.an-hub-row{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:480px){.an-hub-row .an-hub{grid-template-columns:minmax(0,1fr);}}
 .an-mc{position:relative;display:flex;flex-direction:column;background:var(--s2);border:1px solid var(--border);border-radius:10px;opacity:.7;}
 .an-mc.on{opacity:1;border-color:rgba(16,185,129,.45);}
 .an-mc-open{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px 12px 10px;color:var(--text);cursor:pointer;flex:1;}
