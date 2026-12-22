@@ -138,7 +138,7 @@ Positions with a `dy`, shares and price.
 - Finnhub's free plan covers US listings only, so ETFs and European shares have no earnings dates. Requests run one at a time (Finnhub pace), only when the cache is older than 24 h or on **↻ Resultados** (Config → Dados). The cache is in localStorage (`if_fh`), not in the data file.
 
 ### 2.6e Dividendos por Posição (Dividends page)
-One row per ticker: open positions that pay dividends, and tickers sold in full that paid some. Filters Todas / Abertas / Fechadas, search by ticker or name, every column sortable, a row opens the stock detail. "Net" means each dividend minus `max(WHT of the country, cfg.taxRate)`, as in the Avg Yield card.
+One row per ticker: open positions that pay dividends, and tickers sold in full that paid some. Filters Todas / Abertas / Fechadas, search by ticker or name, every column sortable, a row opens the stock page; the row shows only the ticker and the Aberta/Fechada badge. "Net" means each dividend minus `max(WHT of the country, cfg.taxRate)`, as in the Avg Yield card.
 - **Líquido**: all dividends received (`divByYear`), net, in €; USD converted at each year's average ECB rate (as on the Tax page).
 - **Yield sobre o custo**: `dy × price ÷ average cost`. **Yield**: `dy`. Both gross.
 - **Recup.**: net dividends received ÷ total spent on buys (all FIFO lots, fees included), in the position's currency.

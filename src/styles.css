@@ -404,8 +404,6 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .dst-row:hover td{background:var(--s2);}
 .dst-badge{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:1px 6px;border-radius:4px;border:1px solid var(--border);color:var(--muted);}
 .dst-badge.open{color:var(--green);border-color:var(--green);}
-.dst-name{display:flex;align-items:center;font-size:12px;color:var(--muted);margin-top:2px;}
-.dst-name-txt{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .tese-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;}
 .tese-list>li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.55;}
 .tese-dot{flex:0 0 6px;width:6px;height:6px;border-radius:50%;margin-top:.55em;opacity:.85;}
