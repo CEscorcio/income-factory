@@ -108,7 +108,7 @@ Notes:
 
 ### 2.6 Other table metrics
 - **YoC (yield on cost)** = `dy × current price ÷ average cost`. Colour: < 2% red · < 3% orange · < 6% gold · ≥ 6% green.
-- **Sinais (signal)**: DGR 1Y ≤ 0 → "Corte / Congelamento"; DGR 1Y < 50% of DGR 5Y (both > 0) → "Desaceleração"; otherwise "Crescimento saudável".
+- **Sinais (signal)**: DGR 1Y ≤ 0 → "Corte / Congelamento"; DGR 1Y < 50% of DGR 5Y (both > 0) → "Desaceleração"; otherwise "Crescimento saudável". On Teses it sits inside the Qualidade financeira card, under the yearly table (the card shows even without a table when there are signals); Qualidade do dividendo stays beside Factores.
 - **Factores tiles** (Teses): Yield (green ≥ 3%, yellow ≥ 1.5%), DGR 5Y (≥ 5% / ≥ 0), Chowder (≥ 12% / ≥ 10%), Payout (≤ 60% / ≤ 92%), Streak (≥ 10 years / ≥ 1), Debt/EBITDA (≤ 3 / ≤ 5).
 
 ### 2.6 Holdings P/L cards
