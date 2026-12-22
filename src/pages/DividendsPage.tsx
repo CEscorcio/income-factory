@@ -9,6 +9,7 @@ import { Kpi, Shdr, TickerLink } from '../components/ui';
 import { buildSoldByYear, computeDonutSlices } from '../lib/charts';
 import { CUR_YEAR, YEARS } from '../lib/constants';
 import { currencySymbol, fn, fp, getAv, getSoldDivTotal } from '../lib/fifo';
+import { BondInterestCard } from '../components/BondInterest';
 import { CHART_PALETTE, buildDividendCalendarData, buildQualMap, getIncome, getIncomeYear, getQual, hasDividend, mkTotals, normTicker } from '../lib/portfolio';
 import { whtRateForCountry } from '../lib/tax';
 import { IncomeRecovery } from './HoldingsPage';
@@ -337,6 +338,7 @@ export function DividendosPage({
           );
         })()
       }
+      <BondInterestCard pos={pos} sold={sold} cfg={cfg} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <div className="card">
           <Shdr title="Yield por Ticker" />

@@ -12,6 +12,7 @@ import type {
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { PageErrorBoundary } from './components/ErrorBoundary';
 import { StockPage } from './pages/StockPage';
+import { moveBondInterest } from './lib/assets';
 import { TickerCtx } from './components/ui';
 import { benchmarksStale, fetchBenchmarkCache } from './lib/benchmarks';
 import { CUR_YEAR, DATA_YEARS, DCFG, SOLD_DEFAULTS, monthlyExpensesTotal } from './lib/constants';
@@ -212,8 +213,9 @@ export function App() {
               return { ...p, divByYear: filtered, div: Object.values(filtered).reduce((s, v) => s + v, 0) };
             });
           }
-          setPos(migratedPos);
-          setSold(storedSold || SOLD_DEFAULTS);
+          // Bonds stored before schema 3 kept their interest as dividends.
+          setPos(migratedPos.map(moveBondInterest));
+          setSold((storedSold || SOLD_DEFAULTS).map(moveBondInterest));
           if (storedWealth) setWealth(storedWealth);
           if (storedTeses) setTeses(storedTeses);
           if (storedAnalysis) setAnalysis(storedAnalysis);

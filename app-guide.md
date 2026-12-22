@@ -120,6 +120,16 @@ Shown for stocks (not ETFs or bonds). Four safety checks ask whether the dividen
 When only half of a check is known, the known half decides and the evidence names the missing half.
 **Teste de preço** (not a safety check): P/E = position price ÷ `eps` below 18, and free cash flow yield = `fcf ÷ marketCap` above 6%. Both pass → **Interessante**.
 
+### 2.6a3 Bond interest
+Bonds (`kind: "bond"`) pay interest, not dividends, and are kept out of every dividend total. Face value = quantity × 100.
+- **Zero-coupon (T-bills)**: interest = face − cost (FIFO, fees included), on the maturity date.
+- **Coupon bonds**: each coupon = face × `coupon` ÷ `couponFreq`, on the coupon dates up to maturity; at maturity face − cost is a capital gain or loss.
+- **Próximos eventos** (Dashboard): coupons (*Cupão*) and maturities (*Vencimento*, with the redemption and the interest) inside the 45-day window, and a red *Venceu* line for an open bond past maturity. The *Juros* chip filters them.
+- **Registar reembolso** (Transacções → Activas, open bond past maturity): adds a sell of the whole position at 100 on the maturity date (broker of the last transaction) and, for coupon bonds, the coupons paid since the first buy into `interestByYear` (years not recorded yet).
+- **Juros de Obrigações** (Dividends page): received (closed bonds' `interestByYear`; a redeemed zero-coupon bond's realized gain), next 12 months and to maturity, in € at today's rate, with a row per bond.
+- Closed positions count interest with dividends in *Div./Juros*, the realized income and the total return (`getSoldIncomeTotal`), and in the Dashboard's performance cash flows.
+- Not yet in the Tax page.
+
 ### 2.6b Annual dividend bars (Dividends page)
 One chart per currency (USD; EUR + ETF), from 2023 to the current year, including closed positions.
 - **Current year**: solid part = received so far; hatched part = rest of the year's estimate (`dy × shares × price` per position).

@@ -18,7 +18,8 @@ import { BROKER_COL } from '../components/distribution';
 import { Shdr, TickerLink, pressable } from '../components/ui';
 import { currencySymbol, fifoEngine, fn, getAv } from '../lib/fifo';
 import { priceFreshness } from '../lib/prices';
-import { assetClass, isBond, isEtf, isStock } from '../lib/assets';
+import { BOND_FACE_UNIT, assetClass, isBond, isEtf, isStock } from '../lib/assets';
+import { couponDates, isZeroCoupon } from '../lib/bonds';
 import { parseMarketNumber } from '../lib/utils';
 import { validateTransactionHistory } from '../lib/validation';
 import { Income } from './IncomeTab';
@@ -789,6 +790,45 @@ export function TxAccordion({
     setTxError("");
     setPos((prev) => prev.map((x) => ((x.id || x.t) === pid ? { ...x, transactions: txs } : x)));
   };
+  // A bond past its maturity: record the redemption at 100% of face, and the coupons paid while
+  // held (years not yet recorded) as interest.
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const canRedeem = !isSold && isBond(p) && !!p.maturity && p.maturity <= todayIso && n > 1e-9;
+  const redeemBond = () => {
+    if (!p.maturity) return;
+    if (!window.confirm(`Registar o reembolso de ${p.t} a 100% do nominal em ${p.maturity}?`)) return;
+    const lastBroker = [...transactions].reverse().find((t) => t.broker)?.broker;
+    const sell: Transaction = { date: p.maturity, type: "sell", n, price: 100, fee: 0, ...(lastBroker ? { broker: lastBroker } : {}) };
+    const txs = [...transactions, sell];
+    const error = validateTransactionHistory(txs);
+    if (error) {
+      setTxError(error);
+      return;
+    }
+    const interest: Record<string, number> = { ...(p.interestByYear || {}) };
+    if (!isZeroCoupon(p)) {
+      const firstBuy = transactions.filter((t) => t.type === "buy").map((t) => t.date).sort()[0];
+      const freq = [1, 2, 4, 12].includes(p.couponFreq || 0) ? (p.couponFreq as number) : 1;
+      const perCoupon = (n * BOND_FACE_UNIT * (p.coupon || 0)) / freq;
+      const added: Record<string, number> = {};
+      couponDates(p, firstBuy || p.maturity, p.maturity)
+        .filter((d) => !firstBuy || d > firstBuy)
+        .forEach((d) => {
+          const y = d.slice(0, 4);
+          if (p.interestByYear?.[y] != null) return;
+          added[y] = Math.round(((added[y] || 0) + perCoupon) * 100) / 100;
+        });
+      Object.assign(interest, added);
+    }
+    setTxError("");
+    setPos((prev) =>
+      prev.map((x) =>
+        (x.id || x.t) === pid
+          ? { ...x, transactions: txs, ...(Object.keys(interest).length ? { interestByYear: interest } : {}) }
+          : x,
+      ),
+    );
+  };
   const addTx = () => {
     setTxError("");
     setDraftTx({
@@ -1357,6 +1397,11 @@ export function TxAccordion({
                   <button className="btn-quaternary" onClick={addTx}>
                     ＋ Adicionar Transacção
                   </button>
+                  {canRedeem && (
+                    <button className="btn-primary" onClick={redeemBond} title="Venda a 100% do nominal na data de vencimento">
+                      Registar reembolso
+                    </button>
+                  )}
                   <select
                     value=""
                     title="Atribuir a mesma corretora a todas as transacções desta posição"
@@ -1430,6 +1475,8 @@ export function NewPositionForm({
   const [name, setName] = useState("");
   const [maturity, setMaturity] = useState("");
   const [ytm, setYtm] = useState("");
+  const [coupon, setCoupon] = useState("");
+  const [couponFreq, setCouponFreq] = useState("1");
   const [date, setDate] = useState(todayIso());
   const [n, setN] = useState("");
   const [price, setPrice] = useState("");
@@ -1460,12 +1507,14 @@ export function NewPositionForm({
       const error = validateTransactionHistory([tx]);
       if (error) throw new Error(error);
       const y = ytm.trim() ? parseMarketNumber(ytm, "Yield") / 100 : undefined;
+      const cp = coupon.trim() ? parseMarketNumber(coupon, "Cupão") / 100 : 0;
       const np: Position = {
         t: ticker,
         id: ticker,
         cat: kind === "etf" ? "ETF" : cur,
         ...(isB ? { kind: "bond" as const, maturity, sec: "Bonds" } : {}),
         ...(isB && y != null ? { ytm: y } : {}),
+        ...(isB && cp > 0 ? { coupon: cp, couponFreq: Number(couponFreq) } : {}),
         ...(isB && cur === "USD" ? { country: "🇺🇸" } : {}),
         ...(name.trim() ? { name: name.trim() } : {}),
         n: tx.n,
@@ -1520,6 +1569,23 @@ export function NewPositionForm({
         )}
         {isB && (
           <label style={lbl}>
+            Cupão (% ao ano)
+            <input className="ed" inputMode="decimal" value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="0 = T-Bill" />
+          </label>
+        )}
+        {isB && Number((coupon || "0").replace(",", ".")) > 0 && (
+          <label style={lbl}>
+            Pagamentos por ano
+            <select className="ed" value={couponFreq} onChange={(e) => setCouponFreq(e.target.value)}>
+              <option value="1">1 (anual)</option>
+              <option value="2">2 (semestral)</option>
+              <option value="4">4 (trimestral)</option>
+              <option value="12">12 (mensal)</option>
+            </select>
+          </label>
+        )}
+        {isB && (
+          <label style={lbl}>
             Yield (%)
             <input className="ed" inputMode="decimal" value={ytm} onChange={(e) => setYtm(e.target.value)} placeholder="4.51" />
           </label>
@@ -1547,7 +1613,8 @@ export function NewPositionForm({
       </div>
       {isB && (
         <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 8 }}>
-          Nominal de 12 000 = 120 lotes. A cotação de bonds actualiza-se à mão (P.Actual), não pelas APIs.
+          Nominal de 12 000 = 120 lotes. Os cupões pagam-se no dia e mês do vencimento (e a cada 12 ÷ pagamentos meses). Sem cupão
+          (T-Bill), os juros são a diferença para o nominal, recebida no vencimento. A cotação actualiza-se à mão (P.Actual).
         </div>
       )}
       {total != null && (

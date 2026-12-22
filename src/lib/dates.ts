@@ -6,5 +6,6 @@ export const isIsoDay = (v: unknown): v is string => /^\d{4}-\d{2}-\d{2}$/.test(
 export const daysUntil = (iso: string, today: string): number => Math.round((new Date(iso).getTime() - new Date(today).getTime()) / 86400000);
 export function whenLabel(iso: string, today: string): string {
   const d = daysUntil(iso, today);
-  return d <= 0 ? "hoje" : d === 1 ? "amanhã" : "em " + d + " dias";
+  if (d < 0) return d === -1 ? "ontem" : "há " + -d + " dias";
+  return d === 0 ? "hoje" : d === 1 ? "amanhã" : "em " + d + " dias";
 }
