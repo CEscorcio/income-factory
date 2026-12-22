@@ -67,7 +67,6 @@ export function Fundamentals({
 }
 
 function CardView({ c, onChart }: { c: FundCard; onChart?: () => void }) {
-  const total = (c.ratings || []).reduce((a, r) => a + r.n, 0);
   return (
     <div className={"fd-item" + (c.value == null ? " fd-empty" : "")}>
       <div className="fd-top">
@@ -90,21 +89,6 @@ function CardView({ c, onChart }: { c: FundCard; onChart?: () => void }) {
         {c.caption && <span className="fd-cap">{c.caption}</span>}
         {c.badge && <span className="fd-badge">{c.badge}</span>}
       </div>
-      {c.ratings && total > 0 && (
-        <div className="fd-ratings">
-          <div className="fd-rbar" role="img" aria-label={c.ratings.map((r) => r.n + " " + r.label).join(", ")}>
-            {c.ratings.map((r, i) => (r.n ? <span key={r.label} className={"fd-r" + i} style={{ flex: r.n }} /> : null))}
-          </div>
-          <div className="fd-rleg">
-            {c.ratings.map((r, i) => (
-              <span key={r.label}>
-                <i className={"fd-r" + i} />
-                {r.n + " " + r.label}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
       {c.subs.length > 0 && (
         <div className="fd-subs" style={{ gridTemplateColumns: `repeat(${c.subs.length},minmax(0,1fr))` }}>
           {c.subs.map((s) => (

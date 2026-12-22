@@ -56,8 +56,6 @@ export interface FundCard {
   charts?: FundChart[];
   /** Short explanation shown in an (i) tooltip. */
   info?: string;
-  /** Consenso: analyst ratings for the stacked bar. */
-  ratings?: { label: string; n: number }[];
 }
 
 const signedPct = (v: number, d = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + pct(Math.abs(v), d);
@@ -79,17 +77,20 @@ export function cagr(hist: Record<string, number> | undefined, n: number): numbe
   return Math.pow(v1 / v0, 1 / n) - 1;
 }
 
-/** Altman Z (manufacturing): above 2.99 safe, 1.81–2.99 grey zone, below 1.81 distress. */
-export function altmanZone(z: number): { zone: string; risk: string; tone: Tone } {
-  if (z > 2.99) return { zone: "Segura", risk: "Baixo risco", tone: "pos" };
-  if (z >= 1.81) return { zone: "Cinzenta", risk: "Risco moderado", tone: "warn" };
-  return { zone: "Perigo", risk: "Risco elevado", tone: "neg" };
-}
-/** Piotroski F-score: 8–9 strong, 5–7 average, 0–4 weak. */
-export function piotroskiClass(f: number): { cls: string; solid: string; tone: Tone } {
-  if (f >= 8) return { cls: "Forte", solid: "Excelente", tone: "pos" };
-  if (f >= 5) return { cls: "Média", solid: "Razoável", tone: "warn" };
-  return { cls: "Fraca", solid: "Frágil", tone: "neg" };
+/** Growth per year over n years from yearly growth rates (year → rate): the last n years
+ *  compounded. Needs n consecutive years ending at the latest one. */
+export function compoundRates(rates: Record<string, number> | undefined, n: number): number | null {
+  if (!rates) return null;
+  const years = Object.keys(rates).map(Number).filter((y) => num(rates[y]) != null).sort((a, b) => a - b);
+  const last = years[years.length - 1];
+  if (last == null) return null;
+  let prod = 1;
+  for (let y = last - n + 1; y <= last; y++) {
+    const g = rates[y];
+    if (num(g) == null || g <= -1) return null;
+    prod *= 1 + g;
+  }
+  return Math.pow(prod, 1 / n) - 1;
 }
 
 export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[] {
@@ -137,18 +138,6 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
   const dpsHist = Object.fromEntries(
     (th?.dividends?.history || []).filter((h) => !h.partial && num(h.dps) != null).map((h) => [String(h.year), h.dps as number]),
   );
-  const z = num(f.altmanZ);
-  const fs = num(f.piotroski);
-  const r = f.analystRatings || {};
-  const ratings = [
-    { label: "S.Buy", n: num(r.strongBuy) ?? 0 },
-    { label: "Buy", n: num(r.buy) ?? 0 },
-    { label: "Hold", n: num(r.hold) ?? 0 },
-    { label: "Sell", n: num(r.sell) ?? 0 },
-    { label: "S.Sell", n: num(r.strongSell) ?? 0 },
-  ];
-  const nAnalysts = ratings.reduce((a, x) => a + x.n, 0);
-  const target = num(f.analystTarget);
   const beta = num(f.beta);
   const hi = num(f.week52High);
   const lo = num(f.week52Low);
@@ -160,6 +149,26 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
     return undefined;
   };
   const latest = (k: string) => lastOf(metricHist(k));
+  // A value from the thesis's last-year fields, else the latest year of fundamentals.history.
+  const pick = (v: number | null | undefined, k: string): number | null => num(v) ?? latest(k);
+  // Growth subs from an amount history, else from the yearly growth rates.
+  const growthOrRates = (hist: Record<string, number> | undefined, rateKey: string): FundSub[] => {
+    if (hasData(hist)) return growthSubs(hist);
+    const rates = metricHist(rateKey);
+    return ([10, 5, 1] as const).map((n) => {
+      const g = compoundRates(rates, n);
+      return { label: n === 1 ? "1 Ano (YoY)" : n + " Anos", value: g == null ? null : signedPct(g), tone: g == null ? undefined : g >= 0 ? "pos" : "neg" };
+    });
+  };
+  const netMarginV = netMargin ?? latest("netMargin");
+  const opMargin = pick(f.operatingMargin, "operatingMargin");
+  const roe = pick(f.roe, "roe");
+  const roic = pick(f.roic, "roic");
+  const epsG5 = cagr(s.epsHistory, 5) ?? compoundRates(metricHist("epsGrowth"), 5);
+  const epsG1 = latest("epsGrowth");
+  const buyback = latest("buybackYield");
+  const dpsV = dps ?? lastOf(dpsHist);
+  const fcfYield = fcf != null && mcap ? fcf / mcap : latest("fcfYield");
 
   const cards: FundCard[] = [
     {
@@ -167,7 +176,7 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
       title: "Receita total",
       value: big(revenue),
       badge: "LTM",
-      subs: growthSubs(f.revenueHistory),
+      subs: growthOrRates(f.revenueHistory, "revenueGrowth"),
       charts: hasData(f.revenueHistory) ? [{ title: "Evolução da receita", unit: "big", series: [{ name: "Receita", data: f.revenueHistory as Record<string, number> }] }] : [],
     },
     {
@@ -176,30 +185,30 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
       value: big(netIncome),
       badge: "LTM",
       tone: netIncome != null && netIncome < 0 ? "neg" : undefined,
-      subs: growthSubs(f.netIncomeHistory),
+      subs: growthOrRates(f.netIncomeHistory, "netIncomeGrowth"),
       charts: hasData(f.netIncomeHistory) ? [{ title: "Evolução do lucro líquido", unit: "big", series: [{ name: "Lucro líquido", data: f.netIncomeHistory as Record<string, number> }] }] : [],
     },
     {
       key: "margins",
       title: "Margens",
-      value: P(netMargin),
-      caption: "Margem líquida",
+      value: P(netMarginV ?? opMargin),
+      caption: netMarginV == null && opMargin != null ? "Margem operacional" : "Margem líquida",
       badge: "LTM",
       subs: [
-        { label: "M. Bruta", value: P(f.grossMargin) },
-        { label: "M. Operacional", value: P(f.operatingMargin ?? latest("operatingMargin")) },
-        { label: "M. Líquida", value: P(netMargin) },
+        { label: "M. Bruta", value: P(pick(f.grossMargin, "grossMargin")) },
+        { label: "M. Operacional", value: P(opMargin) },
+        { label: "M. Líquida", value: P(netMarginV) },
       ],
     },
     {
       key: "efficiency",
       title: "Eficiência",
-      value: P(f.roe),
-      caption: "ROE",
+      value: P(roe ?? roic),
+      caption: roe == null && roic != null ? "ROIC" : "ROE",
       subs: [
-        { label: "ROA", value: P(f.roa) },
-        { label: "ROCE", value: P(f.roce) },
-        { label: "ROIC", value: P(f.roic ?? latest("roic")) },
+        { label: "ROA", value: P(pick(f.roa, "roa")) },
+        { label: "ROCE", value: P(pick(f.roce, "roce")) },
+        { label: roe == null && roic != null ? "ROE" : "ROIC", value: P(roe == null && roic != null ? null : roic) },
       ],
     },
     {
@@ -209,14 +218,14 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
       caption: "Dívida líquida / EBITDA",
       badge: "LTM",
       subs: [
-        { label: "Dívida / Equity", value: totalDebt != null && equity ? times(totalDebt / equity) : null },
+        { label: "Dívida / Equity", value: totalDebt != null && equity ? times(totalDebt / equity) : X(latest("debtEquity"), 2) },
         { label: "Dívida / FCF", value: totalDebt != null && fcf && fcf > 0 ? dec(totalDebt / fcf, 1) + " anos" : null },
       ],
     },
     {
       key: "solvency",
       title: "Solvabilidade",
-      value: X(f.interestCoverage),
+      value: X(pick(f.interestCoverage, "interestCoverage")),
       caption: "Cobertura de juros",
       badge: "LTM",
       subs: [{ label: "Equity ratio", value: P(f.equityRatio) }],
@@ -224,7 +233,7 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
     {
       key: "liquidity",
       title: "Liquidez",
-      value: X(f.currentRatio, 2),
+      value: X(pick(f.currentRatio, "currentRatio"), 2),
       caption: "Current ratio",
       badge: "LTM",
       tone: num(f.currentRatio) != null && (f.currentRatio as number) < 1 ? "warn" : undefined,
@@ -279,94 +288,73 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
     {
       key: "fcf",
       title: "Free cash flow",
-      value: big(fcf),
-      caption: "Fluxo de caixa livre",
+      value: fcf != null ? big(fcf) : P(fcfYield),
+      caption: fcf == null && fcfYield != null ? "FCF yield" : "Fluxo de caixa livre",
       badge: "LTM",
       tone: fcf != null && fcf < 0 ? "neg" : undefined,
-      subs: [
-        { label: "Estado FCF", value: fcf == null ? null : fcf > 0 ? "Gerador de caixa" : "Consome caixa", tone: fcf == null ? undefined : fcf > 0 ? "pos" : "neg" },
-        { label: "Métrica", value: "OCF − CAPEX" },
-      ],
+      subs: (() => {
+        const sign = fcf ?? fcfYield;
+        return [
+          { label: "Estado FCF", value: sign == null ? null : sign > 0 ? "Gerador de caixa" : "Consome caixa", tone: sign == null ? undefined : sign > 0 ? "pos" : "neg" },
+          { label: fcf == null && fcfYield != null ? "Métrica" : "FCF yield", value: fcf == null && fcfYield != null ? "FCF ÷ capitalização" : P(fcfYield, 1) },
+        ];
+      })(),
       charts: hasData(fcfHist) ? [{ title: "Evolução do free cash flow", unit: "big", series: [{ name: "Free cash flow", data: fcfHist }] }] : [],
     },
     {
       key: "eps",
       title: "EPS (lucro por acção)",
-      value: share(eps),
-      caption: "EPS acumulado",
+      value: eps != null ? share(eps) : epsG1 != null ? signedPct(epsG1) : null,
+      caption: eps != null ? "EPS acumulado" : epsG1 != null ? "Crescimento do EPS (último ano)" : "EPS acumulado",
+      tone: eps == null && epsG1 != null ? (epsG1 >= 0 ? "pos" : "neg") : undefined,
       badge: "TTM",
       subs: [
         { label: "Surpresa (últ. trim.)", value: num(f.epsSurprise) != null ? signedPct(f.epsSurprise as number, 2) : null, tone: num(f.epsSurprise) != null ? ((f.epsSurprise as number) >= 0 ? "pos" : "neg") : undefined },
-        { label: "Crescimento 5 anos", value: cagr(s.epsHistory, 5) != null ? signedPct(cagr(s.epsHistory, 5) as number) + "/ano" : null },
+        { label: "Crescimento 5 anos", value: epsG5 != null ? signedPct(epsG5) + "/ano" : null, tone: epsG5 != null ? (epsG5 >= 0 ? "pos" : "neg") : undefined },
       ],
       charts: hasData(s.epsHistory) ? [{ title: "Evolução do EPS", unit: "share", series: [{ name: "EPS", data: s.epsHistory as Record<string, number> }] }] : [],
     },
     {
       key: "shares",
       title: "Acções em circulação",
-      value: num(f.sharesOutstanding) != null ? bigMoney(f.sharesOutstanding as number, "") : null,
-      caption: "Total de acções",
-      subs: [
-        { label: "Variação histórica", value: shChg != null ? signedPct(shChg) : null, tone: shChg != null ? (shChg <= 0 ? "pos" : "neg") : undefined },
-        { label: "Política", value: shChg == null ? null : shChg < -0.005 ? "Recompra (buyback)" : shChg > 0.005 ? "Emissão (diluição)" : "Estável", tone: shChg == null ? undefined : shChg < -0.005 ? "pos" : shChg > 0.005 ? "neg" : undefined },
-      ],
+      value: num(f.sharesOutstanding) != null ? bigMoney(f.sharesOutstanding as number, "") : P(buyback),
+      caption: num(f.sharesOutstanding) == null && buyback != null ? "Buyback yield" : "Total de acções",
+      subs: (() => {
+        // Share change: the stated one, else minus the buyback yield (buybacks shrink the count).
+        const chg = shChg ?? (buyback != null ? -buyback : null);
+        return [
+          { label: "Variação histórica", value: shChg != null ? signedPct(shChg) : null, tone: shChg != null ? (shChg <= 0 ? "pos" : "neg") : undefined },
+          { label: "Política", value: chg == null ? null : chg < -0.005 ? "Recompra (buyback)" : chg > 0.005 ? "Emissão (diluição)" : "Estável", tone: chg == null ? undefined : chg < -0.005 ? "pos" : chg > 0.005 ? "neg" : undefined },
+        ];
+      })(),
     },
     {
       key: "dividends",
       title: "Dividendos",
-      value: share(dps),
+      value: share(dpsV),
       caption: "Por acção / ano",
       badge: "LTM",
-      subs: [
-        { label: "Dividend yield", value: dps != null && price ? P(dps / price, 2) : null },
-        { label: "Payout ratio", value: dps != null && eps && eps > 0 ? P(dps / eps) : null, tone: dps != null && eps && eps > 0 ? (dps / eps > 0.75 ? "warn" : undefined) : undefined },
-      ],
+      subs: (() => {
+        const dy = dpsV != null && price ? dpsV / price : latest("dividendYield");
+        const po = dps != null && eps && eps > 0 ? dps / eps : latest("payout");
+        return [
+          { label: "Dividend yield", value: P(dy, 2) },
+          { label: "Payout ratio", value: P(po), tone: po != null && po > 0.75 ? "warn" : undefined },
+        ];
+      })(),
       charts: hasData(dpsHist) ? [{ title: "Dividendo por acção", unit: "share", series: [{ name: "Dividendo por acção", data: dpsHist }] }] : [],
-    },
-    {
-      key: "altman",
-      title: "Altman Z-Score",
-      value: z != null ? dec(z, 2) : null,
-      caption: "Saúde financeira",
-      info: "Probabilidade de insolvência a 2 anos. Acima de 2,99 zona segura; 1,81 a 2,99 zona cinzenta; abaixo de 1,81 perigo. Pensado para empresas industriais: em bancos e seguradoras não se aplica.",
-      tone: z != null ? altmanZone(z).tone : undefined,
-      subs: [
-        { label: "Zona de risco", value: z != null ? altmanZone(z).zone : null, tone: z != null ? altmanZone(z).tone : undefined },
-        { label: "Insolvência", value: z != null ? altmanZone(z).risk : null, tone: z != null ? altmanZone(z).tone : undefined },
-      ],
-    },
-    {
-      key: "piotroski",
-      title: "Piotroski F-Score",
-      value: fs != null ? Math.round(fs) + " / 9" : null,
-      caption: "Saúde fundamental",
-      info: "Nove testes de rentabilidade, endividamento e eficiência, 1 ponto cada. 8–9 forte; 5–7 médio; 0–4 fraco.",
-      tone: fs != null ? piotroskiClass(fs).tone : undefined,
-      subs: [
-        { label: "Classificação", value: fs != null ? piotroskiClass(fs).cls : null, tone: fs != null ? piotroskiClass(fs).tone : undefined },
-        { label: "Solidez", value: fs != null ? piotroskiClass(fs).solid : null, tone: fs != null ? piotroskiClass(fs).tone : undefined },
-      ],
     },
     {
       key: "multiples",
       title: "Múltiplos de valor",
-      value: eps != null && price ? (eps > 0 ? times(price / eps, 2) : "n.d.") : null,
+      value: eps != null && price ? (eps > 0 ? times(price / eps, 2) : "n.d.") : X(latest("pe"), 2),
       caption: "P/E",
       badge: "TTM",
       subs: [
-        { label: "EV/EBITDA", value: X(f.evEbitda, 2) },
+        { label: "EV/EBITDA", value: X(pick(f.evEbitda, "evEbitda"), 2) },
         { label: "PEG", value: X(f.peg, 2) },
-        { label: "FCF yield", value: fcf != null && mcap ? P(fcf / mcap, 2) : null },
+        { label: "FCF yield", value: P(fcfYield, 2) },
       ],
-    },
-    {
-      key: "consensus",
-      title: "Consenso analistas",
-      value: share(target),
-      caption: target != null && price ? signedPct(target / price - 1) + " vs. preço" : "Preço-alvo",
-      tone: target != null && price ? (target >= price ? "pos" : "neg") : undefined,
-      subs: nAnalysts ? [{ label: "Analistas", value: String(nAnalysts) }] : [{ label: "Analistas", value: null }],
-      ratings: nAnalysts ? ratings : undefined,
     },
     {
       key: "holders",

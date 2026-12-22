@@ -1649,7 +1649,7 @@ export function App() {
                 setCfg={setCfgLoaded}
               />
             )}
-            {tab === "teses" && <TesesPage pos={safePos} teses={teses} qual={safeQual} setTeses={setTeses} />}
+            {tab === "teses" && <TesesPage pos={safePos} teses={teses} qual={safeQual} setTeses={setTeses} analysis={analysis} />}
             {tab === "analise" && (
               <AnalysisPage
                 pos={safePos}
