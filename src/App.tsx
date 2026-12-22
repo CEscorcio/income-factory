@@ -24,6 +24,7 @@ import { attachIncomeTickerLookup, buildPosMap, buildQualMap, cleanQuality, getQ
 import { PRICE_KEY_PREFIX, readPriceKey, writePriceKey } from './lib/priceApi';
 import { PRICE_PROVIDERS, priceFreshness, referencePrice } from './lib/prices';
 import { calcScore } from './lib/scoring';
+import { applyAutoQuality } from './lib/autoQuality';
 import { STORAGE_READ_ERRORS, dbg, dbs } from './lib/storage';
 import { applyAnnualCapitalGainsTax, buildCapitalGainsEvents, whtRateForCountry } from './lib/tax';
 import { csvEscapeCell, errMessage, removeStorageBatch, writeStorageBatch } from './lib/utils';
@@ -1381,7 +1382,8 @@ export function App() {
     );
   }, [pos, sold, qual, income, cfg, wealth]);
   const safePos = useMemo(() => (pos || []).map((p) => enrich({ ...p, id: p.id || p.t })), [pos]);
-  const safeQual = qual || [];
+  // Score inputs from the thesis data replace the hand-typed ones where available (lib/autoQuality).
+  const safeQual = useMemo(() => applyAutoQuality(qual || [], teses), [qual, teses]);
   const safeInc = income || {};
   const safeSold = sold || [];
   if (!rdy)
