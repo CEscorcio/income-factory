@@ -98,7 +98,7 @@ export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<P
           const yrsLabel =
             yrs != null ? (yrs < 1 ? (yrs * 12).toFixed(0) + "m" : yrs.toFixed(1) + "y") : null;
           return (
-            <tr key={p.t}>
+            <tr key={(p.id || p.t) + "|" + (p.exit || getSoldSummary(p).exitDate)}>
               <td className="font-semibold">{p.t.replace(/_[12]$/, "")}</td>
               <td
                 style={{ textAlign: "right", color: "var(--muted)", fontFamily: "var(--mono)", fontSize: 12 }}

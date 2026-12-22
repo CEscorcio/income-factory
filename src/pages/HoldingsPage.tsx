@@ -23,7 +23,7 @@ import { StaleDot } from '../components/StaleDot';
 import { DgCell } from '../components/metricColors';
 import { MicroLabel, Shdr, TickerLink } from '../components/ui';
 import { sy } from '../lib/charts';
-import { cx, fn, fp, getAv, getSoldIncomeTotal, getSoldSummary, sumYears } from '../lib/fifo';
+import { closedInApp, cx, fn, fp, getAv, getSoldIncomeTotal, getSoldSummary, realizedSellsPL, sumYears } from '../lib/fifo';
 import { buildPosMap, buildQualMap, getIncome, getQual, normTicker } from '../lib/portfolio';
 import { priceFreshness } from '../lib/prices';
 import { SoldPage } from './SoldPage';
@@ -871,7 +871,11 @@ export function Port({
     // H2 FIX: convert USD P&L to EUR before summing — previously summed raw mixed currencies
     const unrealized = (tots.USD.v - tots.USD.c) / fx + (tots.EUR.v - tots.EUR.c) + (tots.ETF.v - tots.ETF.c);
     // H3 FIX: use fifoEngine realPL per sell — raw buy/sell totals bypassed FIFO and overstated cost for partial exits
-    const realizedTrades = (sold || []).reduce((s, p) => s + toE(p, getSoldSummary(p).pl), 0);
+    // Closed positions from the file (sold) plus every sell recorded on active positions
+    // (partial exits and positions sold in full in the app), as on the Tax page.
+    const realizedTrades =
+      (sold || []).reduce((s, p) => s + toE(p, getSoldSummary(p).pl), 0) +
+      (pos || []).reduce((s, p) => s + toE(p, realizedSellsPL(p)), 0);
     // Dividend income: closed positions (divByYear) + open positions (income tracker) — all cash already received
     const incomeClosed = (sold || []).reduce((s, p) => s + toE(p, getSoldIncomeTotal(p)), 0);
     // Bonds redeemed in the app stay in pos (n = 0); their coupons live in interestByYear.
@@ -906,7 +910,7 @@ export function Port({
           {
             label: "Realized Gains",
             value: plSummary.realized,
-            sub: "Closed trades + all dividends received",
+            sub: "Vendas (FIFO) + dividendos e juros recebidos",
             icon: null,
           },
         ]
@@ -1276,7 +1280,7 @@ export function Port({
       }
       {
         /* ── Vendidas tab ── */
-        portTab === "vendidas" && <SoldPage sold={sold} setSold={setSold} cfg={cfg} />
+        portTab === "vendidas" && <SoldPage sold={[...(sold || []), ...closedInApp(pos)]} setSold={setSold} cfg={cfg} />
       }
       {portTab === "qualidade" && <QualityScoreTable qual={qual} pos={pos} />}
     </div>
