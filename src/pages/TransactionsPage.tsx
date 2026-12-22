@@ -18,8 +18,8 @@ import { BROKER_COL } from '../components/distribution';
 import { Shdr, TickerLink, pressable } from '../components/ui';
 import { currencySymbol, fifoEngine, fn, getAv } from '../lib/fifo';
 import { priceFreshness } from '../lib/prices';
-import { BOND_FACE_UNIT, assetClass, isBond, isEtf, isStock } from '../lib/assets';
-import { couponDates, isZeroCoupon } from '../lib/bonds';
+import { assetClass, isBond, isEtf, isStock } from '../lib/assets';
+import { couponsByYearUntilMaturity } from '../lib/bonds';
 import { parseMarketNumber } from '../lib/utils';
 import { validateTransactionHistory } from '../lib/validation';
 import { Income } from './IncomeTab';
@@ -805,21 +805,8 @@ export function TxAccordion({
       setTxError(error);
       return;
     }
-    const interest: Record<string, number> = { ...(p.interestByYear || {}) };
-    if (!isZeroCoupon(p)) {
-      const firstBuy = transactions.filter((t) => t.type === "buy").map((t) => t.date).sort()[0];
-      const freq = [1, 2, 4, 12].includes(p.couponFreq || 0) ? (p.couponFreq as number) : 1;
-      const perCoupon = (n * BOND_FACE_UNIT * (p.coupon || 0)) / freq;
-      const added: Record<string, number> = {};
-      couponDates(p, firstBuy || p.maturity, p.maturity)
-        .filter((d) => !firstBuy || d > firstBuy)
-        .forEach((d) => {
-          const y = d.slice(0, 4);
-          if (p.interestByYear?.[y] != null) return;
-          added[y] = Math.round(((added[y] || 0) + perCoupon) * 100) / 100;
-        });
-      Object.assign(interest, added);
-    }
+    const firstBuy = transactions.filter((t) => t.type === "buy").map((t) => t.date).sort()[0];
+    const interest = { ...(p.interestByYear || {}), ...couponsByYearUntilMaturity({ ...p, n }, firstBuy) };
     setTxError("");
     setPos((prev) =>
       prev.map((x) =>

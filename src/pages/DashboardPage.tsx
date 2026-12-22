@@ -26,7 +26,7 @@ import { InfoTooltip, Kpi, MicroLabel, Shdr, TickerLink } from '../components/ui
 import { CUR_YEAR, monthlyExpensesTotal } from '../lib/constants';
 import { MONTH_ABBR_PT, addDays, isoDay, whenLabel } from '../lib/dates';
 import { paymentMonthsFor } from '../lib/dividendEvents';
-import { cx, fn, fp, getAv, getSoldDivTotal, positionTotalReturn } from '../lib/fifo';
+import { currencySymbol, cx, fn, fp, getAv, getSoldDivTotal, positionTotalReturn } from '../lib/fifo';
 import { FEED_HORIZON_DAYS, useFinnhubFeed } from '../lib/finnhub';
 import { buildQualMap, getIncome, getIncomeYear, getQual, hasDividend, normTicker } from '../lib/portfolio';
 import { positionCurrency } from '../lib/prices';
@@ -147,7 +147,7 @@ export function UpcomingEventsCard({
     );
     maturedOpenBonds(pos, today)
       .filter((p) => (p.maturity as string) < today)
-      .forEach((p) => bonds.push({ date: p.maturity as string, t: p.t, kind: "matured", principal: bondFace(p), cur: p.cat === "USD" ? "$" : "€" }));
+      .forEach((p) => bonds.push({ date: p.maturity as string, t: p.t, kind: "matured", principal: bondFace(p), cur: currencySymbol(p.cat) }));
     const order = { matured: -1, earn: 0, ex: 1, pay: 2, coupon: 3, maturity: 4 };
     return [...bonds, ...div, ...earn].sort(
       (a, b) => a.date.localeCompare(b.date) || order[a.kind] - order[b.kind] || a.t.localeCompare(b.t),

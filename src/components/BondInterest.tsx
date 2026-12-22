@@ -1,7 +1,7 @@
 import type { Config, Position } from '../types';
 import { isBond } from '../lib/assets';
 import { bondFlows, interestReceivedTotal, interestToMaturity, isZeroCoupon } from '../lib/bonds';
-import { fn, getSoldSummary } from '../lib/fifo';
+import { currencySymbol, fn, getSoldSummary } from '../lib/fifo';
 import { Shdr, TickerLink } from './ui';
 
 // Bond interest kept apart from dividends: what each bond has paid and what is still to come
@@ -24,22 +24,21 @@ export function BondInterestCard({ pos, sold, cfg }: { pos: Position[]; sold: Po
   const totRec = rows.reduce((s, r) => s + eur(r.p, r.rec), 0);
   const totDue = rows.reduce((s, r) => s + eur(r.p, r.due), 0);
   const tot12 = open.reduce((s, p) => s + eur(p, bondFlows(p, today, next12).reduce((a, f) => a + f.interest, 0)), 0);
-  const sym = (p: Position) => (p.cat === "USD" ? "$" : "€");
   return (
     <div className="card mb-4">
       <Shdr title="Juros de Obrigações" hint="à parte dos dividendos" />
       <div className="bi-kpis">
         <div>
-          <div className="bi-l">Recebidos</div>
-          <div className="bi-v">{"€" + fn(totRec)}</div>
+          <div className="kpi-label">Recebidos</div>
+          <div className="kpi-val">{"€" + fn(totRec)}</div>
         </div>
         <div>
-          <div className="bi-l">Próximos 12 meses</div>
-          <div className="bi-v">{"€" + fn(tot12)}</div>
+          <div className="kpi-label">Próximos 12 meses</div>
+          <div className="kpi-val">{"€" + fn(tot12)}</div>
         </div>
         <div>
-          <div className="bi-l">Até ao vencimento</div>
-          <div className="bi-v">{"€" + fn(totDue)}</div>
+          <div className="kpi-label">Até ao vencimento</div>
+          <div className="kpi-val">{"€" + fn(totDue)}</div>
         </div>
       </div>
       <div className="card-table overflow-x-auto" style={{ marginTop: 10 }}>
@@ -72,8 +71,8 @@ export function BondInterestCard({ pos, sold, cfg }: { pos: Position[]; sold: Po
                         : "Sem cupão"}
                   </td>
                   <td>{p.maturity || "—"}</td>
-                  <td style={{ color: rec > 0 ? "var(--green)" : "var(--muted)" }}>{rec ? sym(p) + fn(rec) : "—"}</td>
-                  <td>{o ? sym(p) + fn(due) : "—"}</td>
+                  <td style={{ color: rec > 0 ? "var(--green)" : "var(--muted)" }}>{rec ? currencySymbol(p.cat) + fn(rec) : "—"}</td>
+                  <td>{o ? currencySymbol(p.cat) + fn(due) : "—"}</td>
                 </tr>
               ))}
           </tbody>

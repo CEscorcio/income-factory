@@ -251,14 +251,15 @@ export function getSoldDivByYear(p: Pick<Position, 'divByYear'>, y: number | str
 // record rather than silently reviving a stale p.div value). Previously
 // duplicated 3x across the app with two different, both-subtly-wrong,
 // behaviors for these edge cases — consolidated here.
+/** Sum of a year → amount record (divByYear, interestByYear). */
+export const sumYears = (rec: Record<string, number> | null | undefined): number =>
+  Object.values(rec || {}).reduce((s, v) => s + (v || 0), 0);
 export function getSoldDivTotal(p: Pick<Position, 'divByYear' | 'div'>): number {
-  return p.divByYear && Object.keys(p.divByYear).length > 0
-    ? Object.values(p.divByYear).reduce((s, v) => s + (v || 0), 0)
-    : p.div || 0;
+  return p.divByYear && Object.keys(p.divByYear).length > 0 ? sumYears(p.divByYear) : p.div || 0;
 }
 // Everything a closed position paid while held: dividends plus a bond's interest (coupons).
 export function getSoldIncomeTotal(p: Pick<Position, 'divByYear' | 'div' | 'interestByYear'>): number {
-  return getSoldDivTotal(p) + Object.values(p.interestByYear || {}).reduce((s, v) => s + (v || 0), 0);
+  return getSoldDivTotal(p) + sumYears(p.interestByYear);
 }
 export function getSoldSummary(p: Position | null | undefined) {
   if (p?.transactions?.length) {

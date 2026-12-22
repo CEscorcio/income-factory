@@ -1,4 +1,4 @@
-import { useState, useRef, memo, createContext, useContext, createElement } from 'react';
+import { useState, useRef, useEffect, memo, createContext, useContext, createElement } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties, KeyboardEvent, ReactNode, SyntheticEvent } from 'react';
 
@@ -128,6 +128,17 @@ export const InfoTooltip = memo(function InfoTooltip({ text, side = "right" }: {
     if (left < 8) left = 8;
     setPos({ left, top: r.top + r.height / 2 });
   };
+  // A fixed popup would stay behind when the page scrolls (or the window resizes): close it.
+  useEffect(() => {
+    if (!pos) return;
+    const close = () => setPos(null);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [pos]);
   return (
     <span
       ref={ref}
