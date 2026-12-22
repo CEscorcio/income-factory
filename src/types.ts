@@ -155,6 +155,9 @@ export interface Config {
   quotesSource?: string;
   dividendEvents?: Record<string, DividendEventsEntry>;
   brokers?: string[];
+  /** Analytics → Dividend Snowball Projection defaults: annual goal (gross €) and monthly contribution (€). */
+  snowGoal?: number;
+  snowMonthly?: number;
 }
 
 export type SetState<T> = (value: T | ((prev: T) => T)) => void;

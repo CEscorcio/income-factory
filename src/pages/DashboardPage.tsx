@@ -888,13 +888,8 @@ export function Dash({
                           {MicroLabel(m.label, { tag: "span", spacing: ".08em" })}
                         </div>
                         <div
-                          style={{
-                            fontSize: 24,
-                            fontWeight: 800,
-                            color: col(m.val),
-                            fontFamily: "var(--mono)",
-                            letterSpacing: "-1px",
-                          }}
+                          className="kpi-val"
+                          style={{ color: col(m.val), justifyContent: "center" }}
                         >
                           {fmt(m.val)}
                         </div>

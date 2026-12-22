@@ -500,7 +500,7 @@ export function BrokerPie({ pos, qualMap }: { pos: Position[]; qualMap: QualMap 
 }
 export const PORT_DIST_VIEWS = [
   { id: "asset", short: "Classe", title: "Asset Allocation" },
-  { id: "stocketf", short: "Acções/ETFs", title: "Acções vs ETFs" },
+  { id: "stocketf", short: "Tipo", title: "Acções vs ETFs" },
   { id: "currency", short: "Moeda", title: "Currency Allocation" },
   { id: "country", short: "País", title: "Exposição por País" },
   { id: "sector", short: "Sector", title: "Concentração por Sector" },
@@ -517,16 +517,16 @@ export function PortDistTabs({ pos, qualMap, cfg }: { pos: Position[]; qualMap: 
       title={v.title}
       onClick={() => setTab(v.id)}
       style={{
-        padding: "8px 4px",
+        flex: "1 1 auto",
+        padding: "7px 3px",
         borderRadius: 8,
         border: "1px solid",
-        fontSize: 12,
+        fontSize: 11.5,
         fontWeight: 600,
         cursor: "pointer",
         textAlign: "center",
-        whiteSpace: "normal",
+        whiteSpace: "nowrap",
         lineHeight: 1.2,
-        overflowWrap: "anywhere",
         background: tab === v.id ? "var(--surface)" : "transparent",
         borderColor: tab === v.id ? "var(--border)" : "transparent",
         color: tab === v.id ? "var(--text)" : "var(--muted)",
@@ -540,10 +540,12 @@ export function PortDistTabs({ pos, qualMap, cfg }: { pos: Position[]; qualMap: 
       <div
         role="tablist"
         style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3,minmax(0,1fr))",
+          // All views on one line; scrolls sideways if the card is too narrow.
+          display: "flex",
           gap: 4,
           padding: 4,
+          overflowX: "auto",
+          scrollbarWidth: "none",
           background: "var(--s2)",
           border: "1px solid var(--border)",
           borderRadius: 10,

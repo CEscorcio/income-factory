@@ -182,48 +182,40 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
     <div>
       <div className="nw-kpis mb-6">
         <div className="kpi kpi-bl">
-          <div className="text-[10px] font-bold uppercase tracking-[.06em] text-slate-500 mb-1">
+          <div className="kpi-label">
             Total Património
           </div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: "var(--text)" }}>{"€" + fn(grandTotal)}</div>
-          <div className="text-[11px] text-[var(--muted)] mt-1">
+          <div className="kpi-val">{"€" + fn(grandTotal)}</div>
+          <div className="kpi-sub">
             Portfolio + PPR + Aforro + Depósitos + Investimentos
           </div>
         </div>
         <div className="kpi kpi-gr">
-          <div className="text-[10px] font-bold uppercase tracking-[.06em] text-slate-500 mb-1">
+          <div className="kpi-label">
             Ganhos Totais
           </div>
-          <div
-            style={{ fontSize: 22, fontWeight: 700, color: grandGains >= 0 ? "var(--green)" : "var(--red)" }}
-          >
+          <div className={"kpi-val " + (grandGains >= 0 ? "pos" : "neg")}>
             {(grandGains >= 0 ? "+" : "") + fm(grandGains)}
           </div>
-          <div className="text-[11px] text-[var(--muted)] mt-1">
+          <div className="kpi-sub">
             Portfolio + Juros + PPR + Depósitos + Investimentos
           </div>
         </div>
         <div className={"kpi " + (grandTotal - grandGains > 0 && grandGains >= 0 ? "kpi-gr" : "kpi-bl")}>
-          <div className="text-[10px] font-bold uppercase tracking-[.06em] text-slate-500 mb-1">Retorno</div>
+          <div className="kpi-label">Retorno</div>
           {(() => {
             const invested = grandTotal - grandGains;
             const retPct = invested > 0 ? (grandGains / invested) * 100 : null;
             return (
-              <div
-                style={{
-                  fontSize: 22,
-                  fontWeight: 700,
-                  color: retPct == null ? "var(--muted)" : retPct >= 0 ? "var(--green)" : "var(--red)",
-                }}
-              >
+              <div className={"kpi-val " + (retPct == null ? "" : retPct >= 0 ? "pos" : "neg")}>
                 {retPct != null ? (retPct >= 0 ? "+" : "") + retPct.toFixed(2) + "%" : "—"}
               </div>
             );
           })()}
-          <div className="text-[11px] text-[var(--muted)] mt-1">Ganhos face ao capital investido</div>
+          <div className="kpi-sub">Ganhos face ao capital investido</div>
         </div>
         <div className="kpi kpi-bl">
-          <div className="text-[10px] font-bold uppercase tracking-[.06em] text-slate-500 mb-2">
+          <div className="kpi-label">
             Por Investidor
           </div>
           {(() => {
@@ -959,24 +951,14 @@ export function SummaryCard({
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div
-          style={{
-            fontSize: 13,
-            color: "var(--muted)",
-            letterSpacing: ".06em",
-            textTransform: "uppercase",
-            display: "flex",
-            alignItems: "center",
-            gap: 5,
-          }}
-        >
+        <div className="kpi-label">
           {label}
           {tooltip && <InfoTooltip text={tooltip} />}
         </div>
         <span style={{ fontSize: 16, color: "var(--muted)" }}>{icon}</span>
       </div>
-      <div style={{ fontSize: 26, fontWeight: 700, color: col, marginTop: 8 }}>{value}</div>
-      <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>{sub}</div>
+      <div className="kpi-val" style={{ color: col }}>{value}</div>
+      {sub && <div className="kpi-sub">{sub}</div>}
     </div>
   );
 }
