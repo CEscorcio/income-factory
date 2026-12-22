@@ -1,4 +1,4 @@
-import type { AnalysisMap, Position, QualityItem, SetState, Thesis, ThesisMeta, Theses } from '../types';
+import type { AnalysisMap, Config, Position, QualityItem, SetState, Thesis, ThesisMeta, Theses } from '../types';
 import { SavedSimulation } from '../components/SavedSimulation';
 import { useState, useEffect, useMemo } from 'react';
 import { StockDividendQuality, StockFactors, StockFundamentals, StockSignals } from './StockPage';
@@ -84,7 +84,9 @@ export function TesesPage({
   qual,
   setTeses,
   analysis,
+  cfg,
 }: {
+  cfg?: Config | null;
   pos: Position[];
   teses: Theses | null;
   qual: QualityItem[];
@@ -293,7 +295,7 @@ export function TesesPage({
             <>
               <SafetyChecks p={posT} q={factorsQ || {}} thesis={(teses || {})[ticker]} />
               {factorsQ && <ScoreBreakdown q={factorsQ} />}
-              <Fundamentals p={posT} thesis={(teses || {})[ticker]} ticker={ticker} setTeses={setTeses} />
+              <Fundamentals p={posT} thesis={(teses || {})[ticker]} ticker={ticker} setTeses={setTeses} cfg={cfg} />
             </>
           )}
           {ticker && (() => {
