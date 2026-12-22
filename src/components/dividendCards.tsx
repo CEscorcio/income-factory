@@ -900,10 +900,6 @@ export function DividendSummaryTable({
                       {r.open ? "Aberta" : "Fechada"}
                     </span>
                   </div>
-                  <div className="dst-name">
-                    {r.name && <span className="dst-name-txt">{r.name}</span>}
-                    {r.country && <span style={{ marginLeft: r.name ? 6 : 0 }}>{r.country}</span>}
-                  </div>
                 </td>
                 <td style={{ color: "var(--green)", fontWeight: 700 }}>
                   {r.net > 0 ? "+€" + fn(r.net) : "—"}
