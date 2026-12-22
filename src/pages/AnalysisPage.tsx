@@ -517,7 +517,6 @@ function SavedSimulations({
                 <tr>
                   <th style={{ textAlign: "left" }}>Acção</th>
                   <th style={{ textAlign: "left" }}>Data</th>
-                  <th style={{ textAlign: "left" }}>Tipo</th>
                   <th>Preço na altura</th>
                   <th>Previsão</th>
                   <th>Intervalo</th>
@@ -532,7 +531,6 @@ function SavedSimulations({
                   <tr key={t} style={t === current ? { background: "var(--s2)" } : undefined}>
                     <td style={{ textAlign: "left", fontWeight: 700 }}>{t}</td>
                     <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>{a.date || "—"}</td>
-                    <td style={{ textAlign: "left" }}>{(a.type && ANALYSIS_TYPES[a.type]?.n) || "—"}</td>
                     <td>{m(a.priceAtAnalysis, a.currency)}</td>
                     <td style={{ fontWeight: 700 }}>{m(a.forecast, a.currency)}</td>
                     <td>{isNum(a.low) && isNum(a.high) ? m(a.low, a.currency) + " – " + m(a.high, a.currency) : "—"}</td>
