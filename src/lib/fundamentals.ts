@@ -122,8 +122,8 @@ export function fundamentalCards(p: Position, th: Thesis | undefined): FundCard[
   const netDebt = totalDebt != null && cash != null ? totalDebt - cash : null;
   const ebitda = num(f.ebitda);
   const equity = num(s.equity);
-  const ocf = num(f.ocf);
-  const capex = num(f.capex);
+  const ocf = num(f.ocf) ?? lastOf(f.ocfHistory);
+  const capex = num(f.capex) ?? lastOf(f.capexHistory);
   const fcf = num(s.fcf) ?? (ocf != null && capex != null ? ocf - Math.abs(capex) : null);
   const mcap = num(s.marketCap);
   const eps = num(s.eps);
