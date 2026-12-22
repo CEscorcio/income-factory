@@ -300,6 +300,11 @@ a{color:var(--blue);text-decoration:none;}
   background:#1a2a1a;border:1px solid var(--green);color:var(--green);
 }
 .btn-quaternary:hover{background:#1f3a1f;}
+/* Quiet delete in table rows; red only on hover and on the confirming "Sim". */
+.btn-del{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;background:transparent;border:1px solid var(--border);color:var(--muted);transition:color .15s,border-color .15s;}
+.btn-del:hover,.btn-del:focus-visible{color:var(--red);border-color:var(--red);}
+.btn-del-yes{color:var(--red);border-color:var(--red);}
+.sim-ask{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);}
 
 /* ── Responsive handled by Tailwind responsive prefixes ── */
 

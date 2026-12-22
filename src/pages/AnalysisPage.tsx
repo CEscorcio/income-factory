@@ -463,13 +463,17 @@ function SavedSimulations({
   pos,
   current,
   onOpen,
+  onDelete,
 }: {
   analysis: AnalysisMap | null;
   pos: Position[];
   current: string;
   onOpen: (t: string) => void;
+  onDelete: (t: string) => void;
 }) {
   const [page, setPage] = useState(1);
+  // Ticker waiting for the in-row "Apagar?" confirmation.
+  const [asking, setAsking] = useState<string | null>(null);
   const rows = useMemo(
     () =>
       Object.entries(analysis || {})
@@ -537,7 +541,15 @@ function SavedSimulations({
                       {up == null ? "—" : (up >= 0 ? "+" : "") + fn(up * 100, 1) + "%"}
                     </td>
                     <td>{isNum(a.mos) ? fn(a.mos * 100, 0) + "%" : "—"}</td>
-                    <td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {asking === t ? (
+                        <span className="sim-ask">
+                          <span>Apagar?</span>
+                          <button className="btn-del btn-del-yes" onClick={() => { setAsking(null); onDelete(t); }}>Sim</button>
+                          <button className="btn-del" onClick={() => setAsking(null)}>Não</button>
+                        </span>
+                      ) : (
+                      <span className="sim-ask">
                       {open ? (
                         t === current ? (
                           <span style={{ fontSize: 12, color: "var(--muted)" }}>Aberta</span>
@@ -550,6 +562,11 @@ function SavedSimulations({
                         <span style={{ fontSize: 12, color: "var(--muted)" }} title="Já não está na carteira">
                           Fora da carteira
                         </span>
+                      )}
+                      <button className="btn-del" onClick={() => setAsking(t)} title={"Apagar a simulação de " + t} aria-label={"Apagar a simulação de " + t}>
+                        Apagar
+                      </button>
+                      </span>
                       )}
                     </td>
                   </tr>
@@ -677,6 +694,14 @@ export function AnalysisPage({
       onOpen={(t) => {
         setTicker(t);
         window.scrollTo({ top: 0, behavior: "smooth" });
+      }}
+      onDelete={(t) => {
+        setAnalysis((prev) => {
+          const next = { ...(prev || {}) };
+          delete next[t];
+          return next;
+        });
+        setMsg("Simulação de " + t + " apagada.");
       }}
     />
   );
