@@ -1642,7 +1642,7 @@ export function App() {
                 wealth={wealth}
               />
             )}
-            {tab === "teses" && <TesesPage pos={safePos} teses={teses} qual={safeQual} />}
+            {tab === "teses" && <TesesPage pos={safePos} teses={teses} qual={safeQual} setTeses={setTeses} />}
             {tab === "analise" && (
               <AnalysisPage
                 pos={safePos}

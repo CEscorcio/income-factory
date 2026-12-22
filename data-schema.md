@@ -255,7 +255,10 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
     "marketCap": 300000000000,
     "fcfHistory": { "2020": 8670000000, "2025": 9750000000 },   // year → value, at least 5 years apart
     "epsHistory": { "2020": 1.79, "2025": 2.95 }
-  }
+  },
+
+  // optional — free-text notes (what to monitor, reminders), edited in the Notas card on the Teses page
+  "notes": "Acompanhar: 1. …\n2. …"
 }
 ```
 
@@ -274,7 +277,7 @@ Currently written: JPM, PEP, PG, MAIN, O, KO, XOM, TROW, COR.LS, DG.PA, NOV.DE, 
 
 `partial: true` marks an incomplete year (first year held, or the current year before its last payment); growth is not computed for or against it.
 
-Section order on the Teses page: 1 Tese · 2 Moat · 3 Bull Case and 4 Bear Case (side by side; the bear case also lists what would break the thesis). Older files may still carry `meta.rating`, `meta.fairValue`, `meta.conviction`, `finalDecision`, `keyPhrase` and `followUpQuestion`; they import but are no longer shown. `financials` (with `financialsYears`) is shown as a **Financial Quality** table under the Qualidade do Dividendo card. The `scorecard` (with `scorecardTotal`) is shown inside the **Fundamentais & Scorecard** card near the top, each score coloured by its share of the maximum (≥80% green, ≥60% blue, ≥40% yellow, ≥20% orange, below red). The Factores, Sinais, Qualidade do Dividendo and Fundamentais blocks above them come from `quality`, not from the thesis.
+Section order on the Teses page: 1 Tese · 2 Moat · 3 Bull Case and 4 Bear Case (side by side; the bear case also lists what would break the thesis) · Notas (`notes`, editable in the app; also shown for ETFs). Older files may still carry `meta.rating`, `meta.fairValue`, `meta.conviction`, `finalDecision`, `keyPhrase` and `followUpQuestion`; they import but are no longer shown. `financials` (with `financialsYears`) is shown as a **Financial Quality** table under the Qualidade do Dividendo card. The `scorecard` (with `scorecardTotal`) is shown inside the **Fundamentais & Scorecard** card near the top, each score coloured by its share of the maximum (≥80% green, ≥60% blue, ≥40% yellow, ≥20% orange, below red). The Factores, Sinais, Qualidade do Dividendo and Fundamentais blocks above them come from `quality`, not from the thesis.
 
 Conventions used so far:
 - Text is in European Portuguese. Numbers in strings use a decimal comma (`$2,12`, `2,41%`). Numeric fields (`price`, `yield`, `history`) use JSON numbers with a decimal point.

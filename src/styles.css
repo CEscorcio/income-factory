@@ -607,3 +607,5 @@ tr.total-row>td{border-top:2px solid var(--border);}
   .sf-row>.sf-res{grid-column:2;grid-row:1;}
   .sf-th>:nth-child(2){display:none;}
 }
+.tese-notes{white-space:pre-wrap;font-size:14px;line-height:1.6;margin-top:8px;}
+.tese-notes-ed{width:100%;box-sizing:border-box;font-size:14px;line-height:1.5;padding:10px;resize:vertical;font-family:inherit;}
