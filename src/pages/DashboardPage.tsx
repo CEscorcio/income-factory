@@ -23,7 +23,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { StaleDot } from '../components/StaleDot';
 import { nextDividendOf } from '../components/dividendCards';
 import { InfoTooltip, Kpi, MicroLabel, Shdr, TickerLink } from '../components/ui';
-import { CUR_YEAR, monthlyExpensesTotal } from '../lib/constants';
+import { CUR_YEAR, PORT_LABEL, monthlyExpensesTotal } from '../lib/constants';
 import { MONTH_ABBR_PT, addDays, isoDay, whenLabel } from '../lib/dates';
 import { paymentMonthsFor } from '../lib/dividendEvents';
 import { currencySymbol, cx, fn, fp, getAv, getSoldDivTotal, positionTotalReturn } from '../lib/fifo';
@@ -388,8 +388,7 @@ export function Dash({
   wealth,
   analysis,
 }: Pick<AppData, 'pos' | 'qual' | 'income' | 'sold' | 'cfg' | 'setCfg' | 'wealth' | 'analysis'>) {
-  // The main portfolio is named after its owner (Config → portfolioOwner), like the other owners' investments.
-  const portLabel = "Investimentos " + ((cfg?.portfolioOwner || "").trim() || "Eu");
+  const portLabel = PORT_LABEL;
   /* ── Valuation snapshot history ──────────────────────────────────────────
        Blocker documented in the Performance Metrics tooltip: a true chain-linked
        TWR and historical-rate FX conversion both need a time series of portfolio

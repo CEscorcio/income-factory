@@ -271,37 +271,6 @@ export function Conf({
                   </div>
                   <div className="pref-cell">
                     <div>
-                      <div
-                        style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", whiteSpace: "nowrap" }}
-                      >
-                        Dono da carteira
-                      </div>
-                      <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>
-                        Nome usado em Net Worth para a carteira principal
-                      </div>
-                    </div>
-                    <input
-                      className="ed"
-                      style={{
-                        width: 110,
-                        textAlign: "right",
-                        color: "var(--text)",
-                        fontSize: 13,
-                        fontWeight: 700,
-                        fontFamily: "inherit",
-                      }}
-                      defaultValue={cfg?.portfolioOwner || "Eu"}
-                      maxLength={24}
-                      onBlur={(e) => {
-                        const v = e.target.value.trim();
-                        if (v) setCfg((c) => ({ ...c, portfolioOwner: v }));
-                        else e.target.value = cfg?.portfolioOwner || "Eu";
-                      }}
-                      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                    />
-                  </div>
-                  <div className="pref-cell">
-                    <div>
                       <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text)" }}>
                         Taxa de Imposto
                       </div>

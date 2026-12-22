@@ -15,7 +15,7 @@ import { StockPage } from './pages/StockPage';
 import { moveBondInterest } from './lib/assets';
 import { TickerCtx } from './components/ui';
 import { benchmarksStale, fetchBenchmarkCache } from './lib/benchmarks';
-import { CUR_YEAR, DATA_YEARS, DCFG, SOLD_DEFAULTS, monthlyExpensesTotal } from './lib/constants';
+import { CUR_YEAR, DATA_YEARS, DCFG, SOLD_DEFAULTS, PORT_LABEL, monthlyExpensesTotal } from './lib/constants';
 import { buildDataFile, combineDataFiles, emptyDataset, mergeLegacyIncome, normalizeConfig, openFilesPicker, readDataFile, saveJsonFile } from './lib/dataFile';
 import type { DataFileRead } from './lib/dataFile';
 import { currencySymbol, cx, enrich, getAv, getSoldDivTotal, getSoldSummary } from './lib/fifo';
@@ -1210,7 +1210,7 @@ export function App() {
     // ── Sheet 12: Net Worth Summary per Owner ─────────────────────────────
     const nwHeaders = row("Owner", "Asset Type", "Name", "Investido", "Valor Actual", "Ganho", "Retorno%");
     const nwRows: string[] = [];
-    const portOwner = (cfg?.portfolioOwner || "").trim() || "Eu";
+    const portOwner = PORT_LABEL;
     const owners = [...new Set([...Object.keys(wData.owners || {}), portOwner])];
     owners.forEach((owner) => {
       // Main portfolio (its owner is set in Config)

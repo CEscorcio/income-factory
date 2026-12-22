@@ -137,7 +137,8 @@ export interface Config {
   targetYield: number;
   divGrowth: number;
   portfolioGoal: number;
-  portfolioOwner: string;
+  /** No longer used (the main portfolio is always "Carteira Principal"); kept so old files still type-check. */
+  portfolioOwner?: string;
   fxEurUsd: number;
   fxEurUsdAsOf?: string;
   despesasItems: ExpenseItem[];

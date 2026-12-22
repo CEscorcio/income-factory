@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import { StaleDot } from '../components/StaleDot';
 import { InfoTooltip, Shdr } from '../components/ui';
 import { AFORRO_MATURITY_YEARS, aforroEndDate } from '../lib/aforro';
-import { DATA_YEARS } from '../lib/constants';
+import { DATA_YEARS, PORT_LABEL } from '../lib/constants';
 import { cx, fn, fp } from '../lib/fifo';
 import { priceFreshness } from '../lib/prices';
 import { isBond } from '../lib/assets';
@@ -98,8 +98,8 @@ export function PatrimonioPage({ wealth, pos, cfg }: Pick<AppData, 'wealth' | 'p
     return r.status ? { label: r.status, style: statusStyle(r.status) } : null;
   };
   /* ── Owner filter ───────────────────────────────────────────────────────── */
-  // Owner of the main portfolio (Config → Dono da carteira); interest without an owner goes to them too.
-  const PORT_OWNER = (cfg?.portfolioOwner || "").trim() || "Eu";
+  // The main portfolio is its own group, "Carteira Principal"; interest without an owner goes there too.
+  const PORT_OWNER = PORT_LABEL;
   const ownerList = ["Todos", ...new Set([...Object.keys(owners), PORT_OWNER])];
   const matchOwner = (o: string | undefined) => ownerFilter === "Todos" || o === ownerFilter;
   const jurosFiltered = juros.filter((r) => matchOwner(r.investidor || r.owner || PORT_OWNER));

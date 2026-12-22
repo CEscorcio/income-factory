@@ -34,7 +34,6 @@ export const DCFG: Config = {
   divGrowth: 0.03,
   portfolioGoal: 50000,
   // Owner of the main portfolio (stocks + ETFs) on Net Worth; set in Config.
-  portfolioOwner: "Eu",
   fxEurUsd: 1.08,
   despesasItems: [],
   benchmarkCache: {
@@ -92,3 +91,6 @@ export function monthlyExpensesTotal(cfg: Pick<Config, 'despesasItems'> | null |
     return sum + (Number.isFinite(amount) && amount > 0 ? amount : 0);
   }, 0);
 }
+
+/** Name of the main portfolio (stocks + ETFs) on Net Worth and the Dashboard. */
+export const PORT_LABEL = "Carteira Principal";
