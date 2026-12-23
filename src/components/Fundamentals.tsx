@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Config, Position, SetState, Thesis, Theses } from '../types';
 import { finnhubSymbol } from '../lib/finnhubFundamentals';
-import { buildFetched, effectiveThesis, fetchFinnhubAll, stripFetchedCopies } from '../lib/fetchedFundamentals';
+import { buildFetched, effectiveThesis, fetchDue, fetchFinnhubAll, stripFetchedCopies } from '../lib/fetchedFundamentals';
 import { readPriceKey } from '../lib/priceApi';
 import { isoDay } from '../lib/dates';
 import { errMessage } from '../lib/utils';
@@ -23,7 +23,10 @@ export function Fundamentals({
   setTeses,
   cfg,
   setCfg,
+  autoFetch,
 }: {
+  /** Stock page: fetch from Finnhub on opening when this ticker's data are due (fetchDue). */
+  autoFetch?: boolean;
   p: Position;
   thesis?: Thesis;
   ticker?: string;
@@ -38,6 +41,16 @@ export function Fundamentals({
   const fhSymbol = finnhubSymbol(p, cfg);
   const countFilled = (th: Thesis | undefined) =>
     fundamentalCards(p, th).filter((c) => c.value != null || c.charts?.length).length;
+  // Opening a stock's page refreshes only that stock, and only when its data are due:
+  // never fetched, metrics older than a month, or a new annual report expected.
+  const autoTried = useRef<string | null>(null);
+  useEffect(() => {
+    if (!autoFetch || !ticker || !setCfg || !fhSymbol || autoTried.current === ticker) return;
+    autoTried.current = ticker;
+    if (!readPriceKey("finnhub") || !fetchDue(got, isoDay(new Date()))) return;
+    fromFinnhub();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoFetch, ticker, fhSymbol]);
   async function fromFinnhub() {
     if (!setCfg || !ticker || fh.busy) return;
     const key = readPriceKey("finnhub");
@@ -61,7 +74,7 @@ export function Fundamentals({
     if (setTeses) setTeses((prev) => (prev?.[ticker] ? { ...prev, [ticker]: stripFetchedCopies(prev[ticker], next) as Thesis } : prev));
     const noReports = reported && !(Array.isArray(reported.data) && reported.data.some((r: any) => /^10-K/.test(String(r?.form || ""))));
     const parts = [
-      `Concluído: cartões com dados ${before} → ${after} de ${cards.length}. Os dados do Finnhub ficam guardados à parte da tese (os teus valores têm sempre prioridade) e actualizam-se sozinhos; vão no ficheiro na próxima exportação.`,
+      `Concluído: cartões com dados ${before} → ${after} de ${cards.length}. Os dados do Finnhub ficam guardados à parte da tese (os teus valores têm sempre prioridade) e actualizam-se sozinhos quando abres esta página; vão no ficheiro na próxima exportação.`,
       noReports ? "Sem contas anuais 10-K na SEC para esta empresa." : "",
       errors.length ? `${errors.length} de 3 pedidos falharam: ${errors[0]}` : "",
     ];
@@ -99,7 +112,7 @@ export function Fundamentals({
             : "Sem dados ainda: a preencher na tese, secções fundamentals e safety."}
         </div>
         {got?.checked?.metric && (
-          <div className="sf-sub">{"Finnhub actualizado em " + got.checked.metric + " · actualiza-se sozinho todos os meses"}</div>
+          <div className="sf-sub">{"Finnhub actualizado em " + got.checked.metric + " · actualiza-se ao abrir esta página, no máximo uma vez por mês"}</div>
         )}
         {fh.msg && (
           <div role="status" aria-live="polite" className={"fd-status" + (fh.busy ? " busy" : fh.bad ? " bad" : fh.done ? " ok" : "")}>
