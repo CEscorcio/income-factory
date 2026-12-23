@@ -1,11 +1,13 @@
 import type {
   AnalysisMap,
   Config,
+  FileLink,
   IncomeMap,
   Position,
   QualityItem,
   RefPrice,
   SetState,
+  Thesis,
   Theses,
   Wealth,
 } from './types';
@@ -25,6 +27,9 @@ import { PRICE_KEY_PREFIX, readPriceKey, writePriceKey } from './lib/priceApi';
 import { PRICE_PROVIDERS, priceFreshness, referencePrice } from './lib/prices';
 import { calcScore } from './lib/scoring';
 import { applyAutoQuality } from './lib/autoQuality';
+import { filePermission, loadFileHandle, pickDataFile, storeFileHandle, writeDataFile } from './lib/fileSync';
+import type { WritableHandle } from './lib/fileSync';
+import { buildFetched, effectiveTheses, fetchDue, fetchFinnhubAll, fetchableTickers, stripFetchedCopies } from './lib/fetchedFundamentals';
 import { STORAGE_READ_ERRORS, dbg, dbs } from './lib/storage';
 import { normalizeTheses } from './lib/thesisData';
 import { applyAnnualCapitalGainsTax, buildCapitalGainsEvents, whtRateForCountry } from './lib/tax';
@@ -397,6 +402,40 @@ export function App() {
       })
       .catch((e) => console.error("automatic benchmark refresh failed", e));
   }, [rdy, cfg, notify]);
+  // Fundamentals refresh themselves from Finnhub (free plan, US listings) once per session,
+  // only for tickers that are due: metrics older than a month, or a new annual report expected.
+  // Requests go one at a time, ~1 s apart (Finnhub allows 60 a minute); a rate-limit or key
+  // error stops the run. Results go to cfg.fetchedFundamentals, never into the thesis.
+  const fundTried = useRef(false);
+  const fetchedRef = useRef<Config["fetchedFundamentals"]>(undefined);
+  fetchedRef.current = cfg?.fetchedFundamentals;
+  useEffect(() => {
+    if (!rdy || !cfg || !pos || fundTried.current) return;
+    const key = readPriceKey("finnhub");
+    if (!key) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const due = fetchableTickers(pos, cfg).filter((x) => fetchDue(cfg.fetchedFundamentals?.[x.t], today));
+    if (!due.length) return;
+    fundTried.current = true;
+    (async () => {
+      let done = 0;
+      for (const { t, symbol } of due) {
+        let res;
+        try {
+          res = await fetchFinnhubAll(symbol, key, 1100);
+        } catch (e) {
+          console.error("automatic fundamentals refresh stopped", e);
+          break;
+        }
+        const next = buildFetched(res.metric, res.reported, res.earnings, fetchedRef.current?.[t], today);
+        setCfgLoaded((c) => ({ ...c, fetchedFundamentals: { ...(c.fetchedFundamentals || {}), [t]: next } }));
+        setTeses((prev) => (prev?.[t] ? { ...prev, [t]: stripFetchedCopies(prev[t], next) as Thesis } : prev));
+        done++;
+        await new Promise((r) => setTimeout(r, 1100));
+      }
+      if (done) notify("Fundamentais actualizados pelo Finnhub: " + done + (done === 1 ? " acção." : " acções."));
+    })();
+  }, [rdy, cfg, pos, notify]);
   // Notify user when browser storage rejects any app write.
   useEffect(() => {
     const handler = (e: Event) => {
@@ -451,27 +490,81 @@ export function App() {
     const raw = localStorage.getItem("if_vh");
     return validateValuationHistory(raw === null ? [] : JSON.parse(raw));
   };
+  // The data file as it stands now (Export and the file link write the same thing).
+  const currentDataFile = useCallback(() => {
+    const priceKeys = cfg?.exportPriceKeys
+      ? Object.fromEntries(Object.keys(PRICE_PROVIDERS).map((id) => [id, readPriceKey(id)]))
+      : null;
+    return {
+      priceKeys,
+      data: buildDataFile({
+        pos: pos || [],
+        sold,
+        qual: qual || [],
+        cfg,
+        wealth,
+        teses,
+        analysis,
+        valuations: readValuations(),
+        priceKeys,
+      }),
+    };
+  }, [pos, sold, qual, cfg, wealth, teses, analysis]);
+  // ── Link to a file on disk (Chrome/Edge on a computer): every change is written there ──
+  const fileHandle = useRef<WritableHandle | null>(null);
+  const [fileLink, setFileLink] = useState<FileLink | null>(null);
+  useEffect(() => {
+    if (!rdy) return;
+    loadFileHandle().then(async (h) => {
+      if (!h) return;
+      fileHandle.current = h;
+      const p = await filePermission(h, false).catch(() => "prompt" as const);
+      setFileLink({ name: h.name, state: p === "granted" ? "on" : "paused" });
+    });
+  }, [rdy]);
+  const fileState = fileLink?.state;
+  useEffect(() => {
+    const h = fileHandle.current;
+    if (!rdy || fileState !== "on" || !h) return;
+    const t = setTimeout(() => {
+      writeDataFile(h, currentDataFile().data)
+        .then(() => setFileLink((f) => f && { ...f, savedAt: new Date().toTimeString().slice(0, 5), error: undefined }))
+        .catch((e) => {
+          console.error("file autosave failed", e);
+          const lost = e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError");
+          setFileLink((f) => f && { ...f, state: lost ? "paused" : "error", error: errMessage(e) });
+        });
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [rdy, fileState, currentDataFile]);
+  const linkFile = useCallback(async () => {
+    try {
+      const h = await pickDataFile("income-factory.json");
+      fileHandle.current = h;
+      await storeFileHandle(h).catch((e) => console.error("could not keep the file link", e));
+      setFileLink({ name: h.name, state: "on" });
+      notify("A gravar em " + h.name + ": cada alteração passa a ir directamente para o ficheiro.");
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) notify("Não foi possível ligar ao ficheiro: " + errMessage(e));
+    }
+  }, [notify]);
+  const resumeFile = useCallback(async () => {
+    const h = fileHandle.current;
+    if (!h) return;
+    const p = await filePermission(h, true).catch(() => "denied" as const);
+    setFileLink({ name: h.name, state: p === "granted" ? "on" : "paused" });
+  }, []);
+  const unlinkFile = useCallback(async () => {
+    fileHandle.current = null;
+    setFileLink(null);
+    await storeFileHandle(null).catch(() => undefined);
+  }, []);
   const exportData = useCallback(() => {
     const done = (message: string) => notify(message);
     try {
       const filename = "income-factory_" + new Date().toISOString().slice(0, 10) + ".json";
-      const priceKeys = cfg?.exportPriceKeys
-        ? Object.fromEntries(Object.keys(PRICE_PROVIDERS).map((id) => [id, readPriceKey(id)]))
-        : null;
-      saveJsonFile(
-        buildDataFile({
-          pos: pos || [],
-          sold,
-          qual: qual || [],
-          cfg,
-          wealth,
-          teses,
-          analysis,
-          valuations: readValuations(),
-          priceKeys,
-        }),
-        filename,
-      ).then((result) => {
+      const { data, priceKeys } = currentDataFile();
+      saveJsonFile(data, filename).then((result) => {
         if (result === "cancelled") done("Exportação cancelada.");
         else
           done(
@@ -488,7 +581,7 @@ export function App() {
       console.error("data export failed", error);
       done("Não foi possível exportar os dados: " + errMessage(error));
     }
-  }, [pos, sold, qual, cfg, wealth, teses, analysis]);
+  }, [currentDataFile, notify]);
   const importData = useCallback(() => {
     openFilesPicker(".json,application/json", async (files) => {
       try {
@@ -1384,7 +1477,9 @@ export function App() {
   }, [pos, sold, qual, income, cfg, wealth]);
   const safePos = useMemo(() => (pos || []).map((p) => enrich({ ...p, id: p.id || p.t })), [pos]);
   // Score inputs from the thesis data replace the hand-typed ones where available (lib/autoQuality).
-  const safeQual = useMemo(() => applyAutoQuality(qual || [], teses), [qual, teses]);
+  // The score reads the thesis numbers laid over the fetched fundamentals (cfg.fetchedFundamentals).
+  const fetchedMap = cfg?.fetchedFundamentals;
+  const safeQual = useMemo(() => applyAutoQuality(qual || [], effectiveTheses(teses, fetchedMap)), [qual, teses, fetchedMap]);
   const safeInc = income || {};
   const safeSold = sold || [];
   if (!rdy)
@@ -1569,6 +1664,7 @@ export function App() {
                 cfg={cfgLoaded}
                 teses={teses}
                 setTeses={setTeses}
+                setCfg={setCfgLoaded}
                 onBack={closeTicker}
               />
             </PageErrorBoundary>
@@ -1626,6 +1722,10 @@ export function App() {
                 exportCSV={exportCSV}
                 importData={importData}
                 exportData={exportData}
+                fileLink={fileLink}
+                onLinkFile={linkFile}
+                onResumeFile={resumeFile}
+                onUnlinkFile={unlinkFile}
               />
             )}
             {tab === "dividendos" && (
@@ -1649,7 +1749,7 @@ export function App() {
                 setCfg={setCfgLoaded}
               />
             )}
-            {tab === "teses" && <TesesPage pos={safePos} teses={teses} qual={safeQual} setTeses={setTeses} analysis={analysis} cfg={cfg} />}
+            {tab === "teses" && <TesesPage pos={safePos} teses={teses} qual={safeQual} setTeses={setTeses} analysis={analysis} cfg={cfg} setCfg={setCfgLoaded} />}
             {tab === "analise" && (
               <AnalysisPage
                 pos={safePos}

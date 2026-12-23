@@ -68,7 +68,7 @@ export const DATA_MIGRATIONS: Record<number, (file: any) => any> = {
   }),
 };
 // Config keys holding data fetched from price/FX APIs; the file keeps them in `cache`.
-export const CACHE_KEYS = ["fxHistory", "dividendEvents", "benchmarkCache", "benchmarkCheckedAt", "refPrices", "quotesImportedAt", "quotesSource"] as const;
+export const CACHE_KEYS = ["fxHistory", "dividendEvents", "benchmarkCache", "benchmarkCheckedAt", "fetchedFundamentals", "refPrices", "quotesImportedAt", "quotesSource"] as const;
 
 // ── Values the app can compute are not written to the file ─────────────────
 // Each one is left out only when the computed value is exactly the stored one, and the

@@ -148,6 +148,20 @@ export function validateImportedConfig(value: any): Partial<Config> {
     if (value[key] !== undefined && (!Number.isFinite(value[key]) || value[key] < 0))
       throw new Error(`${key} deve ser um número ≥ 0.`);
   });
+  // Fetched fundamentals are a cache: malformed entries are dropped, never a reason to refuse the file.
+  if (value.fetchedFundamentals !== undefined) {
+    const ok = (v: any) => v && typeof v === "object" && !Array.isArray(v);
+    const src = ok(value.fetchedFundamentals) ? value.fetchedFundamentals : {};
+    const clean: Record<string, unknown> = {};
+    for (const [t, e] of Object.entries(src) as [string, any][]) {
+      if (!ok(e) || !ok(e.checked)) continue;
+      if (e.fundamentals !== undefined && !ok(e.fundamentals)) continue;
+      if (e.safety !== undefined && !ok(e.safety)) continue;
+      clean[t] = e;
+    }
+    if (Object.keys(clean).length) value.fetchedFundamentals = clean;
+    else delete value.fetchedFundamentals;
+  }
   return value;
 }
 export function validateImportedWealth(value: any): Wealth {

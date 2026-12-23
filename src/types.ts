@@ -93,6 +93,13 @@ export interface BenchmarkSeries {
   byYear: Record<string, number>;
   source?: string;
 }
+/** Fundamentals fetched from an API for one ticker (cfg.fetchedFundamentals; file: cache). */
+export interface FetchedFundamentals {
+  fundamentals?: ThesisFundamentals;
+  safety?: ThesisSafety;
+  /** ISO day each Finnhub endpoint was last read successfully (even when it had nothing). */
+  checked: { metric?: string; reported?: string; earnings?: string };
+}
 export interface BenchmarkCache {
   sp500?: BenchmarkSeries;
   msciWorld?: BenchmarkSeries;
@@ -144,6 +151,8 @@ export interface Config {
   despesasItems: ExpenseItem[];
   benchmarkCache: BenchmarkCache;
   benchmarkCheckedAt?: string;
+  /** Fundamentals fetched from Finnhub per ticker, under the thesis numbers (lib/fetchedFundamentals). */
+  fetchedFundamentals?: Record<string, FetchedFundamentals>;
   whtByCountry: Record<string, WhtCountry>;
   posCountry?: Record<string, string>;
   etfTer?: Record<string, number>;
@@ -431,6 +440,13 @@ export interface StatusMsg {
 }
 
 // App state handed down to the pages; each page picks the parts it uses.
+/** Link to the data file on disk (lib/fileSync): on = writing, paused = needs a click to allow again. */
+export interface FileLink {
+  name: string;
+  state: "on" | "paused" | "error";
+  savedAt?: string;
+  error?: string;
+}
 export interface AppData {
   pos: Position[];
   setPos: SetState<Position[]>;
