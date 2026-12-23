@@ -755,7 +755,7 @@ export function StockPage({
       </div>
       {isStock(p) && <SafetyChecks p={p} q={q} thesis={effectiveThesis((teses || {})[p.t], cfg?.fetchedFundamentals?.[p.t])} />}
       {isStock(p) && q.t && <ScoreBreakdown q={q as QualityItem} />}
-      {isStock(p) && <Fundamentals p={p} thesis={(teses || {})[p.t]} ticker={p.t} setTeses={setTeses} cfg={cfg} setCfg={setCfg} />}
+      {isStock(p) && <Fundamentals p={p} thesis={(teses || {})[p.t]} ticker={p.t} setTeses={setTeses} cfg={cfg} setCfg={setCfg} autoFetch />}
     </div>
   );
 }

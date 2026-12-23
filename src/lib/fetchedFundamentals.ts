@@ -3,16 +3,14 @@
 // last read. What the cards, the safety checks and the quality score see is the thesis
 // (typed or captured by the user) laid over the fetched numbers: a value in the thesis always
 // wins, field by field and year by year. Fetched numbers are replaced on each refresh.
-import type { Config, FetchedFundamentals, Position, Thesis, Theses, ThesisFundamentals, ThesisSafety } from '../types';
+import type { FetchedFundamentals, Thesis, Theses, ThesisFundamentals, ThesisSafety } from '../types';
 import {
   fetchFinnhubEarnings,
   fetchFinnhubFundamentals,
   fetchFinnhubReported,
-  finnhubSymbol,
   mergeFinnhubMetrics,
   mergeFinnhubReported,
 } from './finnhubFundamentals';
-import { isStock } from './assets';
 
 export type { FetchedFundamentals };
 
@@ -95,20 +93,6 @@ export function fetchDue(got: FetchedFundamentals | undefined, today: string): f
   if (latest != null && latest < expectedReportYear(today) && daysSince(got.checked.reported, today) >= REPORT_RETRY_DAYS)
     return "report";
   return false;
-}
-
-/** Positions whose fundamentals Finnhub can fetch: open stocks listed in the US. */
-export function fetchableTickers(pos: Position[] | null | undefined, cfg: Config | null | undefined): { t: string; symbol: string }[] {
-  const seen = new Set<string>();
-  const out: { t: string; symbol: string }[] = [];
-  for (const p of pos || []) {
-    if (!p.t || !(p.n > 0) || !isStock(p) || seen.has(p.t)) continue;
-    const symbol = finnhubSymbol(p, cfg);
-    if (!symbol) continue;
-    seen.add(p.t);
-    out.push({ t: p.t, symbol });
-  }
-  return out;
 }
 
 /** Builds a fresh FetchedFundamentals from the three responses (null = that request failed:

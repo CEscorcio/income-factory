@@ -7,7 +7,6 @@ import type {
   QualityItem,
   RefPrice,
   SetState,
-  Thesis,
   Theses,
   Wealth,
 } from './types';
@@ -29,7 +28,7 @@ import { calcScore } from './lib/scoring';
 import { applyAutoQuality } from './lib/autoQuality';
 import { filePermission, loadFileHandle, pickDataFile, storeFileHandle, writeDataFile } from './lib/fileSync';
 import type { WritableHandle } from './lib/fileSync';
-import { buildFetched, effectiveTheses, fetchDue, fetchFinnhubAll, fetchableTickers, stripFetchedCopies } from './lib/fetchedFundamentals';
+import { effectiveTheses } from './lib/fetchedFundamentals';
 import { STORAGE_READ_ERRORS, dbg, dbs } from './lib/storage';
 import { normalizeTheses } from './lib/thesisData';
 import { applyAnnualCapitalGainsTax, buildCapitalGainsEvents, whtRateForCountry } from './lib/tax';
@@ -402,40 +401,6 @@ export function App() {
       })
       .catch((e) => console.error("automatic benchmark refresh failed", e));
   }, [rdy, cfg, notify]);
-  // Fundamentals refresh themselves from Finnhub (free plan, US listings) once per session,
-  // only for tickers that are due: metrics older than a month, or a new annual report expected.
-  // Requests go one at a time, ~1 s apart (Finnhub allows 60 a minute); a rate-limit or key
-  // error stops the run. Results go to cfg.fetchedFundamentals, never into the thesis.
-  const fundTried = useRef(false);
-  const fetchedRef = useRef<Config["fetchedFundamentals"]>(undefined);
-  fetchedRef.current = cfg?.fetchedFundamentals;
-  useEffect(() => {
-    if (!rdy || !cfg || !pos || fundTried.current) return;
-    const key = readPriceKey("finnhub");
-    if (!key) return;
-    const today = new Date().toISOString().slice(0, 10);
-    const due = fetchableTickers(pos, cfg).filter((x) => fetchDue(cfg.fetchedFundamentals?.[x.t], today));
-    if (!due.length) return;
-    fundTried.current = true;
-    (async () => {
-      let done = 0;
-      for (const { t, symbol } of due) {
-        let res;
-        try {
-          res = await fetchFinnhubAll(symbol, key, 1100);
-        } catch (e) {
-          console.error("automatic fundamentals refresh stopped", e);
-          break;
-        }
-        const next = buildFetched(res.metric, res.reported, res.earnings, fetchedRef.current?.[t], today);
-        setCfgLoaded((c) => ({ ...c, fetchedFundamentals: { ...(c.fetchedFundamentals || {}), [t]: next } }));
-        setTeses((prev) => (prev?.[t] ? { ...prev, [t]: stripFetchedCopies(prev[t], next) as Thesis } : prev));
-        done++;
-        await new Promise((r) => setTimeout(r, 1100));
-      }
-      if (done) notify("Fundamentais actualizados pelo Finnhub: " + done + (done === 1 ? " acção." : " acções."));
-    })();
-  }, [rdy, cfg, pos, notify]);
   // Notify user when browser storage rejects any app write.
   useEffect(() => {
     const handler = (e: Event) => {
