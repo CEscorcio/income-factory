@@ -962,12 +962,12 @@ export function Dash({
                       {MicroLabel("PADI", { tag: "span" })}
                     </div>
                     <div className="kpi-val pos">{"€" + fn(cur) + "/ano"}</div>
-                    <div className="kpi-sub">{"Meta (despesas anuais): €" + fn(GOAL, 0) + "/ano"}</div>
+                    <div className="kpi-sub">{"≈ €" + fn(monthlyEUR, 2) + "/mês"}</div>
                     <div className="padi-bar" role="progressbar" aria-valuenow={Math.round(pctMonthly)} aria-valuemin={0} aria-valuemax={100}>
                       <i style={{ width: pctMonthly.toFixed(1) + "%" }} />
                     </div>
                     <div className="padi-bar-l">
-                      <span>{"€" + fn(monthlyEUR, 2) + " de €" + fn(totalExpMensal, 2) + " por mês"}</span>
+                      <span>{"Meta (despesas): €" + fn(GOAL, 0) + "/ano ≈ €" + fn(totalExpMensal, 2) + "/mês"}</span>
                       <b>{pctMonthly.toFixed(1).replace(".", ",") + "%"}</b>
                     </div>
                   </div>
