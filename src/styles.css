@@ -727,3 +727,17 @@ tr.total-row>td{border-top:2px solid var(--border);}
 /* Info tooltip icon (InfoTooltip). */
 .info-ico{display:block;flex:none;color:var(--muted);transition:color .15s;}
 span:hover>.info-ico{color:var(--text);}
+/* Dividendos por Posição: yield interval slider (two range inputs on one track). */
+.yr{display:flex;align-items:center;gap:8px;}
+.yr-l{font-size:12px;color:var(--muted);}
+.yr-v{font-size:12px;font-family:var(--mono);color:var(--text);white-space:nowrap;min-width:92px;}
+.yr-track{position:relative;width:160px;height:20px;}
+.yr-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:linear-gradient(to right,var(--s2) var(--lo),var(--blue) var(--lo),var(--blue) var(--hi),var(--s2) var(--hi));}
+.yr-track input{position:absolute;inset:0;width:100%;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;}
+.yr-track input::-webkit-slider-runnable-track{background:none;height:20px;}
+.yr-track input::-moz-range-track{background:none;}
+.yr-track input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:14px;height:14px;margin-top:3px;border-radius:50%;background:var(--blue);border:2px solid var(--bg);cursor:pointer;}
+.yr-track input::-moz-range-thumb{pointer-events:auto;width:12px;height:12px;border-radius:50%;background:var(--blue);border:2px solid var(--bg);cursor:pointer;}
+.yr-track input:focus-visible::-webkit-slider-thumb{outline:2px solid var(--text);outline-offset:1px;}
+.yr-x{background:transparent;border:0;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;padding:0 2px;}
+.yr-x:hover{color:var(--text);}

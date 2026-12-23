@@ -554,6 +554,53 @@ export function DecelerationCard({ pos, qualMap }: { pos: Position[]; qualMap: Q
     </div>
   );
 }
+/** Two-thumb slider for a yield interval (in %), with a clear button while it filters. */
+function YieldRange({
+  max,
+  value,
+  active,
+  onChange,
+}: {
+  max: number;
+  value: [number, number];
+  active: boolean;
+  onChange: (v: [number, number] | null) => void;
+}) {
+  const [lo, hi] = value;
+  const f = (v: number) => v.toFixed(1).replace(".", ",") + "%";
+  const pc = (v: number) => (v / max) * 100;
+  return (
+    <div className="yr">
+      <span className="yr-l">Yield</span>
+      <div className="yr-track" style={{ ["--lo" as string]: pc(lo) + "%", ["--hi" as string]: pc(hi) + "%" }}>
+        <input
+          type="range"
+          min={0}
+          max={max}
+          step={0.5}
+          value={lo}
+          aria-label="Yield mínimo"
+          onChange={(e) => onChange([Math.min(parseFloat(e.target.value), hi), hi])}
+        />
+        <input
+          type="range"
+          min={0}
+          max={max}
+          step={0.5}
+          value={hi}
+          aria-label="Yield máximo"
+          onChange={(e) => onChange([lo, Math.max(parseFloat(e.target.value), lo)])}
+        />
+      </div>
+      <span className="yr-v">{f(lo) + " – " + f(hi)}</span>
+      {active && (
+        <button type="button" className="yr-x" onClick={() => onChange(null)} aria-label="Limpar filtro de yield">
+          ×
+        </button>
+      )}
+    </div>
+  );
+}
 // ── Dividends page: Dividendos por Posição ─────────────────────────────────
 // One row per ticker (open positions and tickers sold in full). Money columns are net of
 // tax: each dividend loses max(WHT of the country, cfg.taxRate), as in the Avg Yield card.
@@ -780,6 +827,8 @@ export function DividendSummaryTable({
 }) {
   const [filter, setFilter] = useState("open");
   const [query, setQuery] = useState("");
+  // Yield interval in % (null = no limit); the scale ends at the highest yield in the table.
+  const [yRange, setYRange] = useState<[number, number] | null>(null);
   const [sort, setSort] = useState<{ k: string; dir: 'asc' | 'desc' }>({ k: "net", dir: "desc" });
   const openTicker = useContext(TickerCtx);
   const qualMap = useMemo(() => buildQualMap(qual), [qual]);
@@ -788,11 +837,16 @@ export function DividendSummaryTable({
     [pos, sold, income, qualMap, cfg, teses],
   );
   const ql = query.trim().toLowerCase();
+  const yMax = Math.max(1, Math.ceil(Math.max(0, ...rows.map((r) => (r.dy ?? 0) * 100))));
+  const yr: [number, number] = yRange ? [Math.min(yRange[0], yMax), Math.min(yRange[1], yMax)] : [0, yMax];
+  const yActive = yr[0] > 0 || yr[1] < yMax;
   const val = (r: DividendSummaryRow, k: string): string | number | null =>
     k === "nextDate" ? r.next?.pay || null : k === "ticker" ? r.t : ((r as unknown as Record<string, number | null>)[k] ?? null);
   const shown = rows
     .filter((r) => filter === "all" || (filter === "open" ? r.open : !r.open))
     .filter((r) => !ql || r.t.toLowerCase().includes(ql) || r.name.toLowerCase().includes(ql))
+    // With a yield interval set, rows without a yield (closed positions) are left out.
+    .filter((r) => !yActive || (r.dy != null && r.dy * 100 >= yr[0] - 1e-9 && r.dy * 100 <= yr[1] + 1e-9))
     .sort((a, b) => {
       const va = val(a, sort.k),
         vb = val(b, sort.k);
@@ -848,6 +902,7 @@ export function DividendSummaryTable({
             </button>
           ))}
         </div>
+        <YieldRange max={yMax} value={yr} active={yActive} onChange={setYRange} />
         <input
           className="dst-search"
           type="search"

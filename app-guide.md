@@ -167,7 +167,6 @@ One chart per currency (USD; EUR + ETF), from 2023 to the current year, includin
 ### 2.6c Avg Yield card (Dividends page)
 Positions with a `dy`, shares and price.
 - **Avg Yield** = `Σ dy × price × shares ÷ Σ price × shares`; **Yield on Cost** = the same dividends ÷ `Σ average cost × shares`.
-- **Yield After Tax**: each position's dividend is reduced by `max(WHT, cfg.taxRate)`. WHT is the treaty rate for the position's country in `cfg.whtByCountry` (as in Fiscalidade). Portugal credits the foreign withholding against its rate, so the total is the PT rate unless the withholding is higher. The same net dividends ÷ value and ÷ cost give the after-tax yield and YoC.
 
 ### 2.6d Próximos eventos (Dashboard)
 - **Window**: the next 45 days. Amounts are per share × shares held, in the position's currency, before tax.
@@ -176,7 +175,7 @@ Positions with a `dy`, shares and price.
 - Finnhub's free plan covers US listings only, so ETFs and European shares have no earnings dates. Requests run one at a time (Finnhub pace), only when the cache is older than 24 h or on **↻ Resultados** (Config → Dados). The cache is in localStorage (`if_fh`), not in the data file.
 
 ### 2.6e Dividendos por Posição (Dividends page)
-One row per ticker: open positions that pay dividends, and tickers sold in full that paid some. Filters Todas / Abertas / Fechadas (opens on Abertas); rows carry no status badge, closed tickers are shown muted; search by ticker or name, every column sortable, a row opens the stock page; the row shows only the ticker and the Aberta/Fechada badge. "Net" means each dividend minus `max(WHT of the country, cfg.taxRate)`, as in the Avg Yield card.
+One row per ticker: open positions that pay dividends, and tickers sold in full that paid some. Filters Todas / Abertas / Fechadas (opens on Abertas); rows carry no status badge, closed tickers are shown muted; search by ticker or name, a **Yield** interval slider (two thumbs, 0 to the highest yield in the table, steps of 0,5%; while it filters, rows without a yield are hidden and × clears it), every column sortable, a row opens the stock page; the row shows only the ticker and the Aberta/Fechada badge. "Net" means each dividend minus `max(WHT of the country, cfg.taxRate)`, as in the Avg Yield card.
 - **Líquido**: all dividends received (`divByYear`), net, in €; USD converted at each year's average ECB rate (as on the Tax page).
 - **Yield sobre o custo**: `dy × price ÷ average cost`. **Yield**: `dy`. Both gross.
 - **Recup.**: net dividends received ÷ total spent on buys (all FIFO lots, fees included), in the position's currency.
