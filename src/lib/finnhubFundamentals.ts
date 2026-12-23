@@ -89,7 +89,7 @@ export function mergeFinnhubMetrics(th: Thesis | undefined, json: any, today: st
 // Each year's report lists XBRL facts by statement (ic, bs, cf). The first concept found
 // in each list wins. Companies filing 20-F (foreign issuers such as BTI) return nothing.
 const C = {
-  revenue: ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet", "RevenuesNetOfInterestExpense"],
+  revenue: ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet", "RevenuesNetOfInterestExpense", "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueGoodsNet", "SalesRevenueServicesNet", "RealEstateRevenueNet"],
   netIncome: ["NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic"],
   opIncome: ["OperatingIncomeLoss"],
   da: ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet"],
@@ -107,7 +107,7 @@ const C = {
   dividends: ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"],
 };
 type Facts = Record<string, number>;
-const REPORT_YEARS = 12;
+const REPORT_YEARS = 16; // every 10-K year the free endpoint returns (from about 2010)
 
 /** Year → facts (concept without its "us-gaap_" prefix → number), 10-K reports only. */
 export function reportedYears(json: any): Record<string, Facts> {

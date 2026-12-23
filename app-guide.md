@@ -146,7 +146,7 @@ Fifteen cards after the checks, for stocks, from the thesis `fundamentals` plus 
 
 **Simulação guardada** (Teses, after Notas): the forecast saved in Calculadoras for that stock, with the range, price when saved, current price, upside, margin of safety and each method's low/central/high (methods left out of the forecast in grey).
 
-**Status of the Finnhub fill**: the button is always clickable. Without a key, or for a stock not listed in the US, a red line says why. While it runs, a line shows the step (1/3 metrics, 2/3 annual reports, 3/3 quarterly results) with a spinner; at the end it says how many fields were filled and how many cards have data before → after, plus any request that failed. The line closes with ×.
+**Status of the Finnhub fill**: the button shows only while some cards have no data, or, for a US stock, while there are under 11 years of revenue (no 10-year growth yet); otherwise it is hidden. Without a key, or for a stock not listed in the US, a red line says why. While it runs, a line shows the step (1/3 metrics, 2/3 annual reports, 3/3 quarterly results) with a spinner; at the end it says how many fields were filled and how many cards have data before → after, plus any request that failed. What it fills is saved in that stock's thesis (`theses.<t>`, kept in the browser and written to the data file on the next export), so it is fetched once. Annual reports go back as far as Finnhub has 10-K filings (about 2010); younger companies have fewer years, so a 10-year growth may stay empty. Big amounts use B (10^9) and M (10^6). The line closes with ×.
 
 ### 2.6a3 Bond interest
 Bonds (`kind: "bond"`) pay interest, not dividends, and are kept out of every dividend total. Face value = quantity × 100.
