@@ -967,7 +967,7 @@ export function Dash({
                       <i style={{ width: pctMonthly.toFixed(1) + "%" }} />
                     </div>
                     <div className="padi-bar-l">
-                      <span>{"Meta (despesas): €" + fn(GOAL, 0) + "/ano ≈ €" + fn(totalExpMensal, 2) + "/mês"}</span>
+                      <span>Despesas cobertas</span>
                       <b>{pctMonthly.toFixed(1).replace(".", ",") + "%"}</b>
                     </div>
                   </div>
