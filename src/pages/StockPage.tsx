@@ -207,9 +207,10 @@ export function StockFactors({ q }: { q: Partial<QualityItem> }) {
     </div>
   );
 }
-// Bloco "Sinais": sinal de crescimento do dividendo (1Y vs 5Y) + barras. Usado na página Teses.
+// Bloco "Sinais": sinal de crescimento do dividendo (1Y vs 5Y) + barras 5Y, 3Y (quando existe) e 1Y. Usado na página Teses.
 export function StockSignals({ q }: { q: Partial<QualityItem> }) {
   const g1 = q.g1,
+    g3 = q.g3,
     g5 = q.g5;
   let signal = null;
   if (g1 != null && g1 <= 0) signal = { icon: "⚠️", label: "Corte / Congelamento", color: "var(--red)" };
@@ -221,8 +222,9 @@ export function StockSignals({ q }: { q: Partial<QualityItem> }) {
     g1 != null &&
     g5 != null &&
     (() => {
-      const maxG = Math.max(g1, g5, 0.01);
+      const maxG = Math.max(g1, g5, g3 ?? 0, 0.01);
       const barW1 = Math.min((Math.abs(g1) / maxG) * 100, 100);
+      const barW3 = g3 != null ? Math.min((Math.abs(g3) / maxG) * 100, 100) : 0;
       const barW5 = Math.min((Math.abs(g5) / maxG) * 100, 100);
       // One line per period: label · bar · value.
       const row = (
@@ -283,6 +285,8 @@ export function StockSignals({ q }: { q: Partial<QualityItem> }) {
             false,
             false,
           )}
+          {g3 != null &&
+            row("3Y", barW3, fp(g3), "var(--muted)", { background: "var(--blue)", opacity: 0.7 }, false, false)}
           {row("1Y", barW1, fp(g1), decelTone(g1, g5), { background: decelTone(g1, g5) }, true, true)}
         </div>
       );

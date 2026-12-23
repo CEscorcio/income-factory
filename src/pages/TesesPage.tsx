@@ -296,7 +296,7 @@ export function TesesPage({
                       <div className="tese-sub">
                         Sinais
                         <span style={{ fontWeight: 400, letterSpacing: 0, textTransform: "none", fontFamily: "var(--mono)", fontSize: 11, marginLeft: 8 }}>
-                          DGR 1Y vs 5Y
+                          DGR 1Y · 3Y · 5Y
                         </span>
                       </div>
                       <StockSignals q={factorsQ} />
