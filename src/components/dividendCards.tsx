@@ -67,6 +67,7 @@ export function IncRow({
   // Est. this year = yield × shares × price; Est. next year = that × (1 + divGrowth)
   const est = positionEstAnnual(p, qualMap);
   const estNext = est != null ? est * GROWTH : null;
+  const estNext2 = estNext != null ? estNext * GROWTH : null; // two years ahead
   const vals = DISP_YEARS.map((y) => getIncomeYear(income, p.t, y));
   const total = getIncome(income, p.t);
   const hasAny = total > 0 || est;
@@ -90,6 +91,7 @@ export function IncRow({
           </span>
         )}
       </td>
+      <td className="mono-sm-italic">{estNext2 ? sm + fn(estNext2) : "—"}</td>
       <td className="mono-sm-italic">{estNext ? sm + fn(estNext) : "—"}</td>
       <td className="mono-sm-italic">{est ? sm + fn(est) : "—"}</td>
       {DISP_YEARS.map((y, i) => (
@@ -166,11 +168,12 @@ export function GroupSection({
   const grandTotal = grp.reduce((s, p) => s + getIncome(income, p.t), 0);
   const estTotal = grp.reduce((s, p) => s + (positionEstAnnual(p, qualMap) || 0), 0);
   const estNextTotal = estTotal * GROWTH;
+  const estNext2Total = estNextTotal * GROWTH;
   return (
     <tbody>
       <tr style={{ background: headerBg }}>
         <td
-          colSpan={DISP_YEARS.length + 4}
+          colSpan={DISP_YEARS.length + 5}
           style={{
             padding: "8px 12px",
             fontSize: 12,
@@ -190,6 +193,7 @@ export function GroupSection({
             {sm === "$" ? "$ TOTAL" : "€ TOTAL"}
           </span>
         </td>
+        <td className="mono-sm-italic">{estNext2Total > 0 ? sm + fn(estNext2Total) : "—"}</td>
         <td className="mono-sm-italic">{estNextTotal > 0 ? sm + fn(estNextTotal) : "—"}</td>
         <td className="mono-sm-italic">{estTotal > 0 ? sm + fn(estTotal) : "—"}</td>
         {DISP_YEARS.map((y) => (

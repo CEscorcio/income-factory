@@ -406,6 +406,7 @@ export function DividendosPage({
               if (field === "ticker") return p.t;
               if (field === "est") return positionEstAnnual(p, qualMap) || 0;
               if (field === "estNext") return (positionEstAnnual(p, qualMap) || 0) * GROWTH;
+              if (field === "estNext2") return (positionEstAnnual(p, qualMap) || 0) * GROWTH * GROWTH;
               if (field === "total") return getIncome(income, p.t);
               return getIncomeYear(income, p.t, field); // field is a year number
             };
@@ -439,7 +440,7 @@ export function DividendosPage({
                     title={all ? "Rendimento por Posição — activas e vendidas" : "Rendimento por Posição"}
                   />
                   <span style={{ fontSize: 11, color: "var(--muted)", fontStyle: "italic" }}>
-                    {"Est. ano actual = yield × acções × preço · Est. próximo ano = Est. ano actual × " +
+                    {"Est. ano actual = yield × acções × preço · cada ano seguinte = o anterior × " +
                       GROWTH.toFixed(3)}
                   </span>
                 </div>
@@ -448,6 +449,12 @@ export function DividendosPage({
                     <thead>
                       <tr>
                         {thSort("ticker", "Ticker", { textAlign: "left" })}
+                        {thSort("estNext2", "Est. " + (CUR_YEAR + 2), {
+                          color: "var(--muted)",
+                          fontStyle: "italic",
+                          fontSize: 12,
+                          whiteSpace: "nowrap",
+                        })}
                         {thSort("estNext", "Est. " + (CUR_YEAR + 1), {
                           color: "var(--muted)",
                           fontStyle: "italic",
