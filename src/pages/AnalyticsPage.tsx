@@ -1022,7 +1022,7 @@ export function AnalyticsPage({
                 </div>
               </div>
               <div
-                className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
                 style={{
                   padding: 16,
                   background: "var(--s2)",
@@ -1059,42 +1059,16 @@ export function AnalyticsPage({
                   step={0.5}
                   color="var(--red)"
                 />
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  marginBottom: 14,
-                  padding: "10px 14px",
-                  background: "var(--s2)",
-                  borderRadius: 6,
-                  border: "1px solid var(--blue)",
-                }}
-              >
-                <span style={{ fontSize: 12, color: "var(--blue)", fontWeight: 700, flexShrink: 0 }}>
-                  Objectivo Portfolio:
-                </span>
-                <input
-                  type="range"
+                <Slider
+                  label="Objectivo"
+                  value={portGoal}
+                  set={setPortGoal}
                   min={10000}
                   max={500000}
                   step={5000}
-                  value={portGoal}
-                  style={{ flex: 1, accentColor: "var(--blue)" }}
-                  onInput={(e) => setPortGoal(parseInt(e.currentTarget.value))}
+                  color="var(--blue)"
+                  fmt={(v) => "€" + fn(v, 0)}
                 />
-                <span
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 700,
-                    color: "var(--blue)",
-                    minWidth: 80,
-                    textAlign: "right",
-                  }}
-                >
-                  {"€" + portGoal.toLocaleString()}
-                </span>
               </div>
               <div className="sim-split mb-4">
                 <div className="sim-cards">

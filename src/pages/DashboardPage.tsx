@@ -932,14 +932,28 @@ export function Dash({
               };
               const padiUSD = pos.filter((p) => p.cat === "USD").reduce((s, p) => s + posIncome(p).annual, 0);
               const padiEUR = pos.filter((p) => p.cat !== "USD").reduce((s, p) => s + posIncome(p).annual, 0);
-              const cur = padiUSD / FX_EUR_USD + padiEUR;
+              // Bond interest is money coming in too: coupons, or a T-bill's discount at maturity,
+              // falling in the 12 months of the window (same flows as the Juros de Obrigações card).
+              // Bonds mature, so in the projection each year only counts the interest due that year.
+              const padiNow = new Date();
+              const bondInterestYear = (y: number) => {
+                const from = isoDay(addDays(padiNow, y * 365 + (y ? 1 : 0)));
+                const to = isoDay(addDays(padiNow, (y + 1) * 365));
+                return pos.reduce((s, p) => {
+                  const v = bondFlows(p, from, to).reduce((a, f) => a + f.interest, 0);
+                  return s + (p.cat === "USD" ? v / FX_EUR_USD : v);
+                }, 0);
+              };
+              const padiDiv = padiUSD / FX_EUR_USD + padiEUR;
+              const padiBond = bondInterestYear(0);
+              const cur = padiDiv + padiBond;
               const monthlyEUR = cur / 12;
               const pctMonthly = totalExpMensal > 0 ? Math.min(monthlyEUR / totalExpMensal, 1) * 100 : 0;
               const incomeAt = (y: number) => {
-                let v = cur;
+                let v = padiDiv;
                 // A year of contributions (12 months) earns the target yield, as in the Analytics snowball.
                 for (let i = 0; i < y; i++) v = v * (1 + DIV_GROWTH) + 12 * MONTHLY_CAP * YIELD;
-                return v;
+                return v + bondInterestYear(y);
               };
               return (
                 <div className="padi">
@@ -955,14 +969,16 @@ export function Dash({
                           (YIELD * 100).toFixed(1).replace(".", ",") +
                           "% yield · DGR = dividend growth rate · " +
                           (YIELD * 100).toFixed(1).replace(".", ",") +
-                          "% = yield alvo sobre novos reforços"
+                          "% = yield alvo sobre novos reforços · inclui os juros de obrigações dos 12 meses de cada ano (cupões, ou o desconto de um bilhete do Tesouro no vencimento), sem crescimento"
                         }
                         side="right"
                       />
                       {MicroLabel("PADI", { tag: "span" })}
                     </div>
                     <div className="kpi-val pos">{"€" + fn(cur) + "/ano"}</div>
-                    <div className="kpi-sub">{"≈ €" + fn(monthlyEUR, 2) + "/mês"}</div>
+                    <div className="kpi-sub">
+                      {"≈ €" + fn(monthlyEUR, 2) + "/mês" + (padiBond > 0 ? " · inclui €" + fn(padiBond, 2) + " de obrigações" : "")}
+                    </div>
                     <div className="padi-bar" role="progressbar" aria-valuenow={Math.round(pctMonthly)} aria-valuemin={0} aria-valuemax={100}>
                       <i style={{ width: pctMonthly.toFixed(1) + "%" }} />
                     </div>

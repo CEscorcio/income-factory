@@ -256,10 +256,10 @@ export function Slider({
         max={max}
         step={step}
         value={value}
-        style={{ width: 110, accentColor: color }}
+        style={{ flex: "1 1 110px", minWidth: 60, maxWidth: 220, accentColor: color }}
         onInput={(e) => set(parseFloat(e.currentTarget.value))}
       />
-      <span style={{ fontSize: 13, color, fontWeight: 700, width: 48 }}>{display}</span>
+      <span style={{ fontSize: 13, color, fontWeight: 700, minWidth: 48, flexShrink: 0, whiteSpace: "nowrap" }}>{display}</span>
     </div>
   );
 }
