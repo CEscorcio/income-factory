@@ -46,8 +46,9 @@ export function money(v: number, cur: string | undefined, d = 2): string {
 /** Large amounts: "€3,9 mil milhões", "€960 milhões". */
 export function bigMoney(v: number, cur: string | undefined): string {
   const a = Math.abs(v);
-  if (a >= 1e9) return money(v / 1e9, cur, a < 1e10 ? 2 : 1) + " mil milhões";
-  if (a >= 1e6) return money(v / 1e6, cur, 0) + " milhões";
+  // Short scale, as the data sites show it: B = 10^9, M = 10^6.
+  if (a >= 1e9) return money(v / 1e9, cur, a < 1e10 ? 2 : 1) + "B";
+  if (a >= 1e6) return money(v / 1e6, cur, 0) + "M";
   return money(v, cur, 0);
 }
 

@@ -146,7 +146,7 @@ Fifteen cards after the checks, for stocks, from the thesis `fundamentals` plus 
 
 **Simulação guardada** (Teses, after Notas): the forecast saved in Calculadoras for that stock, with the range, price when saved, current price, upside, margin of safety and each method's low/central/high (methods left out of the forecast in grey).
 
-**Status of the Finnhub fill**: the button is always clickable. Without a key, or for a stock not listed in the US, a red line says why. While it runs, a line shows the step (1/3 metrics, 2/3 annual reports, 3/3 quarterly results) with a spinner; at the end it says how many fields were filled and how many cards have data before → after, plus any request that failed. The line closes with ×.
+**Status of the Finnhub fill**: the button shows only while some cards have no data, or, for a US stock, while there are under 11 years of revenue (no 10-year growth yet); otherwise it is hidden. Without a key, or for a stock not listed in the US, a red line says why. While it runs, a line shows the step (1/3 metrics, 2/3 annual reports, 3/3 quarterly results) with a spinner; at the end it says how many fields were filled and how many cards have data before → after, plus any request that failed. What it fills is saved in that stock's thesis (`theses.<t>`, kept in the browser and written to the data file on the next export), so it is fetched once. Annual reports go back as far as Finnhub has 10-K filings (about 2010); younger companies have fewer years, so a 10-year growth may stay empty. Big amounts use B (10^9) and M (10^6). The line closes with ×.
 
 ### 2.6a3 Bond interest
 Bonds (`kind: "bond"`) pay interest, not dividends, and are kept out of every dividend total. Face value = quantity × 100.
@@ -154,7 +154,7 @@ Bonds (`kind: "bond"`) pay interest, not dividends, and are kept out of every di
 - **Coupon bonds**: each coupon = face × `coupon` ÷ `couponFreq`, on the coupon dates up to maturity; at maturity face − cost is a capital gain or loss.
 - **Próximos eventos** (Dashboard): coupons (*Cupão*) and maturities (*Vencimento*, with the redemption and the interest) inside the 45-day window, and a red *Venceu* line for an open bond past maturity. The *Juros* chip filters them.
 - **Registar reembolso** (Transacções → Activas, open bond past maturity): adds a sell of the whole position at 100 on the maturity date (broker of the last transaction) and, for coupon bonds, the coupons paid since the first buy into `interestByYear` (years not recorded yet).
-- **Juros de Obrigações** (Dividends page): only bonds still held. Received so far (`interestByYear`), next 12 months and to maturity, in € at today's rate, with a row per bond; closed bonds are in Vendidas. Shown after Dividendos por Posição. Bond interest never counts as dividends: it is left out of dividend totals and forecasts (received coupons only enter the portfolio return, XIRR, as cash received).
+- **Juros de Obrigações** (Dividends page): only bonds still held. Received so far (`interestByYear`), next 12 months and to maturity, in € at today's rate, with a row per bond; closed bonds are in Vendidas. Shown after Dividendos por Posição. Bond interest never counts as dividends: it is left out of dividend totals and forecasts. It does enter the Dashboard PADI (interest due in the next 12 months) and the portfolio return, XIRR (received coupons, as cash received).
 - Closed positions count interest with dividends in *Div./Juros*, the realized income and the total return (`getSoldIncomeTotal`), and in the Dashboard's performance cash flows.
 - Not yet in the Tax page.
 
@@ -215,7 +215,7 @@ Fair value of one stock with four methods. Money is per share in the position's 
 - These are calculations from the inputs given, not recommendations.
 
 ### 2.6g PADI projection (Dashboard)
-Projected annual dividend income for Y+1, 3, 5, 10 and 15: `income(y+1) = income(y) × (1 + DGR) + 12 × monthly contribution × yield`, starting from today's PADI. Dividend growth, monthly contribution and target yield are `cfg.divGrowth`, `cfg.monthlyCapital` and `cfg.targetYield`, set in Config.
+Projected annual dividend income for Y+1, 3, 5, 10 and 15: `income(y+1) = income(y) × (1 + DGR) + 12 × monthly contribution × yield`, starting from today's PADI. Dividend growth, monthly contribution and target yield are `cfg.divGrowth`, `cfg.monthlyCapital` and `cfg.targetYield`, set in Config. **Bond interest** is added on top, since it is money coming in: today's PADI includes the interest due in the next 12 months (coupons, or a zero-coupon bond's discount at maturity, as in Juros de Obrigações), shown as "inclui €X de obrigações"; each projected year adds only the interest due in that year's 12 months, with no growth, because bonds mature. **Cash interest** (`wealth.juros`) is added too: balance × rate for each account with both set, held by `config.portfolioOwner` (all accounts if none is set), gross, the same every year; shown as "€X de juros de contas".
 
 ### 2.7 DRIP (Dividends page)
 For each active position: `estimated annual dividend = dy × shares × price`; `DRIP units = dividend ÷ price`. The progress bar shows the fractional part (progress toward the next whole share).

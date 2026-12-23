@@ -18,7 +18,7 @@ export function SafetyChecks({ p, q, thesis }: { p: Position; q: Partial<Quality
   const failed = R.checks.filter((c) => c.result === "fail").length;
   const priceLabel = R.price.result === "pass" ? "Interessante" : R.price.result === "fail" ? "Não passa" : undefined;
   return (
-    <div className="card sf-card">
+    <div className="card sf-card mb-4">
       <div className="sf-head">
         <div className="sf-title">Verificações antes de comprar</div>
         <div className="sf-sub">

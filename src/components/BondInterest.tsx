@@ -75,7 +75,7 @@ export function BondInterestCard({ pos, cfg }: { pos: Position[]; sold?: Positio
       </div>
       <div className="bi-note">
         Sem cupão (T-Bills): os juros são o desconto, nominal − custo, recebido no vencimento. Com cupão: os cupões; a diferença
-        entre o nominal e o custo no reembolso é ganho ou perda de capital. Totais em € ao câmbio actual. Só obrigações em carteira; as já vencidas ou vendidas estão em Vendidas. Estes juros não contam nos dividendos nem nas previsões de dividendos.
+        entre o nominal e o custo no reembolso é ganho ou perda de capital. Totais em € ao câmbio actual. Só obrigações em carteira; as já vencidas ou vendidas estão em Vendidas. Estes juros não contam nos dividendos nem nas previsões de dividendos, mas entram no PADI do Dashboard (os dos próximos 12 meses).
       </div>
     </div>
   );

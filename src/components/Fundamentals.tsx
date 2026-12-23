@@ -74,8 +74,8 @@ export function Fundamentals({
     const noReports = reported && !(Array.isArray(reported.data) && reported.data.some((r: any) => /^10-K/.test(String(r?.form || ""))));
     const parts = [
       count
-        ? `Concluído: ${count} campos preenchidos (só os que faltavam) · cartões com dados ${before} → ${after} de ${cards.length}.`
-        : "Concluído: nada novo, a tese já tem o que o Finnhub dá.",
+        ? `Concluído: ${count} campos preenchidos (só os que faltavam) · cartões com dados ${before} → ${after} de ${cards.length}. Guardado na tese desta acção; vai no ficheiro na próxima exportação.`
+        : "Concluído: nada novo, a tese já tem o que o Finnhub dá (incluindo todos os anos de contas que tem para esta empresa).",
       noReports ? "Sem contas anuais 10-K na SEC para esta empresa." : "",
       errors.length ? `${errors.length} de 3 pedidos falharam: ${errors[0]}` : "",
     ];
@@ -86,11 +86,15 @@ export function Fundamentals({
   const counted = cards;
   const filled = counted.filter((c) => c.value != null || c.charts?.length).length;
   const meta = thesis?.fundamentals;
+  // The button only shows while cards are missing data (or while it runs / reports).
+  // It also shows for a US stock with under 11 years of revenue (no 10-year growth yet): Finnhub may have older 10-Ks.
+  const revYears = Object.keys(thesis?.fundamentals?.revenueHistory || {}).length;
+  const canFill = !!(setTeses && ticker) && (filled < counted.length || (!!fhSymbol && revYears < 11) || fh.busy);
   return (
     <div className="card fd-card mb-4">
-      <div className="fd-head" style={{ position: "relative", paddingRight: setTeses && ticker ? 170 : 0 }}>
+      <div className="fd-head" style={{ position: "relative", paddingRight: canFill ? 170 : 0 }}>
         <div className="sf-title">Fundamentais</div>
-        {setTeses && ticker && (
+        {canFill && (
           <div className="fd-paste">
             <button
               className="fb"
@@ -189,10 +193,10 @@ function ChartModal({ charts, cur: amountCur, onClose }: { charts: FundChart[]; 
     chart.unit === "big" ? bigMoney(v, cur) : chart.unit === "pct" ? pct(v, 2) : chart.unit === "x" ? dec(v, 2) + "x" : money(v, cur);
   const years = [...new Set(chart.series.flatMap((s) => Object.keys(s.data)))].sort();
   const vals = chart.series.flatMap((s) => Object.values(s.data));
-  // Axis in a fixed scale named in the title ("mil milhões"), with round tick values.
+  // Axis in a fixed scale named in the title (B or M), with round tick values.
   const absMax = Math.max(...vals.map(Math.abs), 0);
   const scale = chart.unit === "big" ? (absMax >= 1e9 ? 1e9 : absMax >= 1e6 ? 1e6 : 1) : chart.unit === "pct" ? 0.01 : 1;
-  const scaleName = scale === 1e9 ? "mil milhões" : scale === 1e6 ? "milhões" : "";
+  const scaleName = scale === 1e9 ? "B" : scale === 1e6 ? "M" : "";
   const raw = (Math.max(0, ...vals) - Math.min(0, ...vals)) / scale / 4 || 1;
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const step = ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw) || 10) * mag * scale;
