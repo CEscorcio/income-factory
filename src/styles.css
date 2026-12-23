@@ -724,3 +724,6 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .fd-spin{width:12px;height:12px;flex:none;border-radius:50%;border:2px solid var(--border);border-top-color:var(--accent);animation:fd-spin .8s linear infinite;}
 @keyframes fd-spin{to{transform:rotate(360deg);}}
 @media(prefers-reduced-motion:reduce){.fd-spin{animation:none;}}
+/* Info tooltip icon (InfoTooltip). */
+.info-ico{display:block;flex:none;color:var(--muted);transition:color .15s;}
+span:hover>.info-ico{color:var(--text);}
