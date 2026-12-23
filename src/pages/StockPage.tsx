@@ -207,10 +207,12 @@ export function StockFactors({ q }: { q: Partial<QualityItem> }) {
     </div>
   );
 }
-// Bloco "Sinais": sinal de crescimento do dividendo (1Y vs 5Y) + barras. Usado na página Teses.
+// Bloco "Sinais": sinal de crescimento do dividendo (1Y vs 5Y) + barras 10Y e 3Y (quando existem), 5Y e 1Y. Usado na página Teses.
 export function StockSignals({ q }: { q: Partial<QualityItem> }) {
   const g1 = q.g1,
-    g5 = q.g5;
+    g3 = q.g3,
+    g5 = q.g5,
+    g10 = q.g10;
   let signal = null;
   if (g1 != null && g1 <= 0) signal = { icon: "⚠️", label: "Corte / Congelamento", color: "var(--red)" };
   else if (g1 != null && g5 != null && g1 > 0 && g5 > 0 && g1 < g5 * 0.5)
@@ -221,8 +223,10 @@ export function StockSignals({ q }: { q: Partial<QualityItem> }) {
     g1 != null &&
     g5 != null &&
     (() => {
-      const maxG = Math.max(g1, g5, 0.01);
+      const maxG = Math.max(g1, g5, g3 ?? 0, g10 ?? 0, 0.01);
+      const barW10 = g10 != null ? Math.min((Math.abs(g10) / maxG) * 100, 100) : 0;
       const barW1 = Math.min((Math.abs(g1) / maxG) * 100, 100);
+      const barW3 = g3 != null ? Math.min((Math.abs(g3) / maxG) * 100, 100) : 0;
       const barW5 = Math.min((Math.abs(g5) / maxG) * 100, 100);
       // One line per period: label · bar · value.
       const row = (
@@ -244,7 +248,7 @@ export function StockSignals({ q }: { q: Partial<QualityItem> }) {
             marginBottom: last ? 0 : 10,
           }}
         >
-          <span style={{ width: 22, flexShrink: 0 }}>{label}</span>
+          <span style={{ width: 28, flexShrink: 0 }}>{label}</span>
           <div
             style={{
               flex: 1,
@@ -274,6 +278,8 @@ export function StockSignals({ q }: { q: Partial<QualityItem> }) {
       );
       return (
         <div style={{ padding: "4px 0 8px" }}>
+          {g10 != null &&
+            row("10Y", barW10, fp(g10), "var(--muted)", { background: "var(--blue)", opacity: 0.3 }, false, false)}
           {row(
             "5Y",
             barW5,
@@ -283,6 +289,8 @@ export function StockSignals({ q }: { q: Partial<QualityItem> }) {
             false,
             false,
           )}
+          {g3 != null &&
+            row("3Y", barW3, fp(g3), "var(--muted)", { background: "var(--blue)", opacity: 0.7 }, false, false)}
           {row("1Y", barW1, fp(g1), decelTone(g1, g5), { background: decelTone(g1, g5) }, true, true)}
         </div>
       );
