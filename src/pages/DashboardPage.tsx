@@ -977,10 +977,12 @@ export function Dash({
                       return (
                         <div key={y} className="tile">
                           <div className="micro-label">{y + (y === 1 ? " ano" : " anos")}</div>
-                          <div className="tile-v" style={fv >= GOAL ? { color: "var(--green)" } : undefined}>
-                            {"€" + fn(fv, 0)}
+                          <div className="padi-tile-row">
+                            <div className="tile-v" style={fv >= GOAL ? { color: "var(--green)" } : undefined}>
+                              {"€" + fn(fv, 0)}
+                            </div>
+                            <div className="kpi-sub">{"~€" + fn(fv / 12, 0) + "/mês"}</div>
                           </div>
-                          <div className="kpi-sub" style={{ marginTop: 0 }}>{"~€" + fn(fv / 12, 0) + "/mês"}</div>
                         </div>
                       );
                     })}
