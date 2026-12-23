@@ -1,3 +1,4 @@
+import { effectiveThesis } from '../lib/fetchedFundamentals';
 import type { AnalysisMap, Config, Position, QualityItem, SetState, Thesis, ThesisMeta, Theses } from '../types';
 import { SavedSimulation } from '../components/SavedSimulation';
 import { useState, useEffect, useMemo } from 'react';
@@ -85,8 +86,10 @@ export function TesesPage({
   setTeses,
   analysis,
   cfg,
+  setCfg,
 }: {
   cfg?: Config | null;
+  setCfg?: SetState<Config>;
   pos: Position[];
   teses: Theses | null;
   qual: QualityItem[];
@@ -271,9 +274,9 @@ export function TesesPage({
           {/* Decision data: the same cards as the stock page (checks, score, fundamentals). */}
           {posT && isStock(posT) && (
             <>
-              <SafetyChecks p={posT} q={factorsQ || {}} thesis={(teses || {})[ticker]} />
+              <SafetyChecks p={posT} q={factorsQ || {}} thesis={effectiveThesis((teses || {})[ticker], cfg?.fetchedFundamentals?.[ticker])} />
               {factorsQ && <ScoreBreakdown q={factorsQ} />}
-              <Fundamentals p={posT} thesis={(teses || {})[ticker]} ticker={ticker} setTeses={setTeses} cfg={cfg} />
+              <Fundamentals p={posT} thesis={(teses || {})[ticker]} ticker={ticker} setTeses={setTeses} cfg={cfg} setCfg={setCfg} />
             </>
           )}
           {ticker && (() => {

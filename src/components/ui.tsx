@@ -148,23 +148,12 @@ export const InfoTooltip = memo(function InfoTooltip({ text, side = "right" }: {
         else open();
       }}
     >
-      <span
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: 14,
-          height: 14,
-          borderRadius: "50%",
-          border: "1px solid var(--muted)",
-          fontSize: 11,
-          color: "var(--muted)",
-          fontWeight: 700,
-          lineHeight: 1,
-        }}
-      >
-        i
-      </span>
+      {/* Vector icon: a text "i" in a CSS ring rendered blurry and off-centre at 14px. */}
+      <svg className="info-ico" width={15} height={15} viewBox="0 0 16 16" aria-label="Informação" role="img">
+        <circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="8" cy="4.9" r="1.05" fill="currentColor" />
+        <path d="M8 7.2v4.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
       {pos &&
         createPortal(
           <div

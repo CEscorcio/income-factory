@@ -164,6 +164,7 @@ Keys written by the price and exchange-rate updates:
 | `fxHistory` | `{ unit, source, asOf, rates: { "YYYY-MM-DD": USD per 1 EUR } }`. Filled by the **BCE** button with ECB reference rates from the first transaction to today. The Tax page converts each sale at its date and each lot's cost at its purchase date; dividends at the year's average rate. |
 | `benchmarkCache` | `{ sp500:{byYear,source}, msciWorld:{byYear,source}, asOf }`. Yearly total returns (`"2026 YTD"` for the current year). **Actualizar (SPY, URTH)** computes them from Alpha Vantage monthly adjusted closes. |
 | `benchmarkCheckedAt` | Date (`YYYY-MM-DD`) of the last automatic benchmark refresh attempt. The app refreshes `benchmarkCache` by itself when its data no longer reaches the current month, at most once a day and only with an Alpha Vantage key. |
+| `fetchedFundamentals` | `{ "<ticker>": { fundamentals?, safety?, checked:{ metric?, reported?, earnings? } } }`: fundamentals fetched from Finnhub (free plan, US listings), in the same shapes as `theses.<t>.fundamentals` and `.safety` (amounts in USD), with the day each endpoint was last read. Kept apart from the thesis: the app reads the thesis laid over these numbers, so a value in the thesis always wins (field by field, year by year). Refreshed by the app (see `app-guide.md`, Fundamentais); a malformed entry is dropped on import. *(In the `cache` section of the file.)* |
 | `dividendEvents` | `{ "<ticker>": { fetchedAt, events:[ { ex, pay, amount } ] } }`: real dividend dates and amount per share (US listings, Alpha Vantage). Used by the dividend calendar; refreshed with **Actualizar datas** in the Calendário de Dividendos card (Dividends page). |
 
 API keys are **not** part of `config`. They live in the browser and go into the file only in the optional `secrets` section below.
@@ -172,7 +173,7 @@ API keys are **not** part of `config`. They live in the browser and go into the 
 
 ## 3b. `cache` (optional)
 
-Data the app fetched from price and FX APIs, kept so it does not have to fetch it again: `fxHistory`, `dividendEvents`, `benchmarkCache`, `benchmarkCheckedAt`, `refPrices`, `quotesImportedAt`, `quotesSource` (same shapes as described in section 3). The app holds them with the config; the file keeps them apart. A version 3 file with them inside `config` still imports.
+Data the app fetched from price and FX APIs, kept so it does not have to fetch it again: `fxHistory`, `dividendEvents`, `benchmarkCache`, `benchmarkCheckedAt`, `fetchedFundamentals`, `refPrices`, `quotesImportedAt`, `quotesSource` (same shapes as described in section 3). The app holds them with the config; the file keeps them apart. A version 3 file with them inside `config` still imports.
 
 ## 4. `wealth`
 

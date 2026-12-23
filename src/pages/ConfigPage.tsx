@@ -1,5 +1,6 @@
 import { ScoreLegend } from '../components/ScoreLegend';
-import type { AppData, BenchmarkSeries, Config, StatusMsg } from '../types';
+import type { AppData, BenchmarkSeries, Config, FileLink, StatusMsg } from '../types';
+import { fileSyncSupported } from '../lib/fileSync';
 import { isoDay } from '../lib/dates';
 import { errMessage } from '../lib/utils';
 import { useState } from 'react';
@@ -27,11 +28,19 @@ export function Conf({
   exportCSV,
   importData,
   exportData,
+  fileLink,
+  onLinkFile,
+  onResumeFile,
+  onUnlinkFile,
 }: Pick<AppData, 'wealth' | 'cfg' | 'setCfg' | 'pos' | 'setPos' | 'sold' | 'setSold' | 'income' | 'qual' | 'setQual'> & {
   onReset: () => void;
   exportCSV: () => void;
   importData: () => void;
   exportData: () => void;
+  fileLink?: FileLink | null;
+  onLinkFile?: () => void;
+  onResumeFile?: () => void;
+  onUnlinkFile?: () => void;
 }) {
   const [confTab, setConfTab] = useState("config");
   const [fxStatus, setFxStatus] = useState<StatusMsg | null>(null);
@@ -125,6 +134,37 @@ export function Conf({
                     </button>
                   </div>
                 </div>
+                {fileSyncSupported() && onLinkFile && (
+                  <div className="input-row">
+                    {MicroLabel("Gravar sempre no ficheiro", { mb: 8 })}
+                    <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 }}>
+                      {!fileLink
+                        ? "Escolhe o ficheiro (ou cria um novo) e cada alteração passa a ser gravada lá, sem exportar. Só neste browser, no computador; no telemóvel continua a exportar."
+                        : fileLink.state === "on"
+                          ? "A gravar em " + fileLink.name + (fileLink.savedAt ? " · última gravação às " + fileLink.savedAt : "") + "."
+                          : fileLink.state === "paused"
+                            ? "Ligado a " + fileLink.name + ", em pausa: o browser pede outra vez autorização para escrever no ficheiro."
+                            : "Falhou a gravação em " + fileLink.name + ": " + (fileLink.error || "erro desconhecido") + "."}
+                    </div>
+                    <div className="flex gap-1.5">
+                      {!fileLink && (
+                        <button className="btn-secondary ml-0 flex-1" onClick={onLinkFile}>
+                          Escolher ficheiro…
+                        </button>
+                      )}
+                      {fileLink && fileLink.state !== "on" && (
+                        <button className="btn-primary ml-0 flex-1" onClick={onResumeFile}>
+                          Retomar gravação
+                        </button>
+                      )}
+                      {fileLink && (
+                        <button className="btn-secondary ml-0 flex-1" onClick={onUnlinkFile}>
+                          Desligar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div className="input-row">
                   {MicroLabel("Cotações, datas de dividendos e resultados", { mb: 8 })}
                   <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 }}>

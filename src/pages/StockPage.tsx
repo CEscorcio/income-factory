@@ -1,3 +1,4 @@
+import { effectiveThesis } from '../lib/fetchedFundamentals';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { scoreTier } from '../lib/scoring';
 import type { Config, IncomeMap, Position, QualityItem, SetState, Theses, WhtCountry } from '../types';
@@ -336,8 +337,10 @@ export function StockPage({
   cfg,
   teses,
   setTeses,
+  setCfg,
   onBack,
 }: {
+  setCfg?: SetState<Config>;
   ticker: string | null;
   pos: Position[];
   sold: Position[];
@@ -750,9 +753,9 @@ export function StockPage({
           )}
         </div>
       </div>
-      {isStock(p) && <SafetyChecks p={p} q={q} thesis={(teses || {})[p.t]} />}
+      {isStock(p) && <SafetyChecks p={p} q={q} thesis={effectiveThesis((teses || {})[p.t], cfg?.fetchedFundamentals?.[p.t])} />}
       {isStock(p) && q.t && <ScoreBreakdown q={q as QualityItem} />}
-      {isStock(p) && <Fundamentals p={p} thesis={(teses || {})[p.t]} ticker={p.t} setTeses={setTeses} cfg={cfg} />}
+      {isStock(p) && <Fundamentals p={p} thesis={(teses || {})[p.t]} ticker={p.t} setTeses={setTeses} cfg={cfg} setCfg={setCfg} />}
     </div>
   );
 }

@@ -10,8 +10,7 @@ import { buildSoldByYear, computeDonutSlices } from '../lib/charts';
 import { CUR_YEAR, YEARS } from '../lib/constants';
 import { currencySymbol, fn, fp, getAv, getSoldDivTotal } from '../lib/fifo';
 import { BondInterestCard } from '../components/BondInterest';
-import { CHART_PALETTE, buildDividendCalendarData, buildQualMap, getIncome, getIncomeYear, getQual, hasDividend, mkTotals, normTicker } from '../lib/portfolio';
-import { whtRateForCountry } from '../lib/tax';
+import { CHART_PALETTE, buildDividendCalendarData, buildQualMap, getIncome, getIncomeYear, getQual, hasDividend, mkTotals } from '../lib/portfolio';
 import { IncomeRecovery } from './HoldingsPage';
 
 export function DividendosPage({
@@ -152,21 +151,6 @@ export function DividendosPage({
           const totCost2 = divStocks2.reduce((s, p) => s + getAv(p) * p.n, 0);
           const avgYld2 = totVal2 > 0 ? totDiv2 / totVal2 : 0;
           const avgYoc2 = totCost2 > 0 ? totDiv2 / totCost2 : 0;
-          /* After tax (PT): foreign withholding is credited against the PT rate (cfg.taxRate),
-           so each position loses max(WHT, PT rate) of its dividend. Same WHT source as Fiscalidade. */
-          const ptRate = cfg?.taxRate ?? 0.28;
-          const posCountry = cfg?.posCountry || {};
-          const effRate = (p: Position) =>
-            Math.max(
-              ptRate,
-              whtRateForCountry(cfg, p.country || posCountry[p.t] || posCountry[normTicker(p.t)] || "🌐"),
-            );
-          const totDivNet2 = divStocks2.reduce(
-            (s, p) => s + (getQual(qualMap, p.t)?.dy || 0) * p.cv * p.n * (1 - effRate(p)),
-            0,
-          );
-          const avgYldNet2 = totVal2 > 0 ? totDivNet2 / totVal2 : 0;
-          const avgYocNet2 = totCost2 > 0 ? totDivNet2 / totCost2 : 0;
           /* CAGR calculations using yearly income totals */
           const sBy2 = buildSoldByYear(sold || []);
           const tU2 = mkTotals(stocksUSD_div, income);
@@ -206,19 +190,7 @@ export function DividendosPage({
                 label="Yield médio"
                 value={fp(avgYld2)}
                 accent="bl"
-                sub={[
-                  <div key="yoc">{"Yield on Cost: " + fp(avgYoc2)}</div>,
-                  <div
-                    key="net"
-                    title={
-                      "Depois da retenção na fonte e do IRS em Portugal (" +
-                      (ptRate * 100).toFixed(0) +
-                      "%, com crédito da retenção)"
-                    }
-                  >
-                    {"Yield After Tax: " + fp(avgYldNet2) + " · YoC: " + fp(avgYocNet2)}
-                  </div>,
-                ]}
+                sub={[<div key="yoc">{"Yield on Cost: " + fp(avgYoc2)}</div>]}
               />
               {(
                 [
@@ -434,6 +406,7 @@ export function DividendosPage({
               if (field === "ticker") return p.t;
               if (field === "est") return positionEstAnnual(p, qualMap) || 0;
               if (field === "estNext") return (positionEstAnnual(p, qualMap) || 0) * GROWTH;
+              if (field === "estNext2") return (positionEstAnnual(p, qualMap) || 0) * GROWTH * GROWTH;
               if (field === "total") return getIncome(income, p.t);
               return getIncomeYear(income, p.t, field); // field is a year number
             };
@@ -467,7 +440,7 @@ export function DividendosPage({
                     title={all ? "Rendimento por Posição — activas e vendidas" : "Rendimento por Posição"}
                   />
                   <span style={{ fontSize: 11, color: "var(--muted)", fontStyle: "italic" }}>
-                    {"Est. ano actual = yield × acções × preço · Est. próximo ano = Est. ano actual × " +
+                    {"Est. ano actual = yield × acções × preço · cada ano seguinte = o anterior × " +
                       GROWTH.toFixed(3)}
                   </span>
                 </div>
@@ -476,6 +449,12 @@ export function DividendosPage({
                     <thead>
                       <tr>
                         {thSort("ticker", "Ticker", { textAlign: "left" })}
+                        {thSort("estNext2", "Est. " + (CUR_YEAR + 2), {
+                          color: "var(--muted)",
+                          fontStyle: "italic",
+                          fontSize: 12,
+                          whiteSpace: "nowrap",
+                        })}
                         {thSort("estNext", "Est. " + (CUR_YEAR + 1), {
                           color: "var(--muted)",
                           fontStyle: "italic",

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Config, Position, SetState, Thesis, Theses } from '../types';
-import { fetchFinnhubEarnings, fetchFinnhubFundamentals, fetchFinnhubReported, finnhubSymbol, mergeFinnhubMetrics, mergeFinnhubReported } from '../lib/finnhubFundamentals';
+import { finnhubSymbol } from '../lib/finnhubFundamentals';
+import { buildFetched, effectiveThesis, fetchFinnhubAll, stripFetchedCopies } from '../lib/fetchedFundamentals';
 import { readPriceKey } from '../lib/priceApi';
 import { isoDay } from '../lib/dates';
 import { errMessage } from '../lib/utils';
@@ -13,73 +14,58 @@ import { InfoTooltip } from './ui';
 const SERIES = ["var(--green)", "#8b5cf6"];
 const toneClass = (t: Tone) => (t ? " fd-" + t : "");
 
-/** Stock page: fundamentals cards (template; numbers come from theses[t].fundamentals and .safety). */
+/** Stock page and Teses: fundamentals cards. Numbers come from the thesis (theses[t].fundamentals
+ *  and .safety) laid over the fetched ones (cfg.fetchedFundamentals[t]); the thesis always wins. */
 export function Fundamentals({
   p,
-  thesis,
+  thesis: own,
   ticker,
   setTeses,
   cfg,
+  setCfg,
 }: {
   p: Position;
   thesis?: Thesis;
   ticker?: string;
   setTeses?: SetState<Theses | null>;
   cfg?: Config | null;
+  setCfg?: SetState<Config>;
 }) {
+  const got = ticker ? cfg?.fetchedFundamentals?.[ticker] : undefined;
+  const thesis = effectiveThesis(own, got);
   const cards = fundamentalCards(p, thesis);
   const [fh, setFh] = useState<{ busy?: boolean; msg?: string; bad?: boolean; done?: boolean }>({});
   const fhSymbol = finnhubSymbol(p, cfg);
   const countFilled = (th: Thesis | undefined) =>
     fundamentalCards(p, th).filter((c) => c.value != null || c.charts?.length).length;
   async function fromFinnhub() {
-    if (!setTeses || !ticker || fh.busy) return;
+    if (!setCfg || !ticker || fh.busy) return;
     const key = readPriceKey("finnhub");
     if (!key) return setFh({ msg: "Falta a chave do Finnhub: junta-a em Config → Cotações.", bad: true });
     if (!fhSymbol)
       return setFh({ msg: "O plano grátis do Finnhub só tem acções cotadas nos EUA; " + ticker + " não está listada lá.", bad: true });
-    // Three free endpoints, one after the other; one failing does not stop the others.
     const today = isoDay(new Date());
-    const errors: string[] = [];
-    const get = async (step: string, fn: () => Promise<any>) => {
-      setFh({ busy: true, msg: step });
-      try {
-        return await fn();
-      } catch (e) {
-        errors.push(errMessage(e));
-        return null;
-      }
-    };
-    const metric = await get("1/3 · A pedir métricas ao Finnhub…", () => fetchFinnhubFundamentals(fhSymbol, key));
-    const reported = await get("2/3 · A pedir as contas anuais (SEC)…", () => fetchFinnhubReported(fhSymbol, key));
-    const earnings = await get("3/3 · A pedir os resultados trimestrais…", () => fetchFinnhubEarnings(fhSymbol, key));
-    let next = thesis;
-    let count = 0;
-    if (metric) {
-      const r = mergeFinnhubMetrics(next, metric, today);
-      next = r.thesis;
-      count += r.filled.length;
+    let res;
+    try {
+      res = await fetchFinnhubAll(fhSymbol, key, 250, (i) =>
+        setFh({ busy: true, msg: ["1/3 · A pedir métricas ao Finnhub…", "2/3 · A pedir as contas anuais (SEC)…", "3/3 · A pedir os resultados trimestrais…"][i] }),
+      );
+    } catch (e) {
+      return setFh({ msg: errMessage(e), bad: true, done: true });
     }
-    if (reported || earnings) {
-      const r = mergeFinnhubReported(next, reported, earnings, today);
-      next = r.thesis;
-      count += r.filled.length;
-    }
+    const { metric, reported, earnings, errors } = res;
+    const next = buildFetched(metric, reported, earnings, got, today);
     const before = countFilled(thesis);
-    const after = count ? countFilled(next) : before;
-    if (count && next) {
-      const done = next;
-      setTeses((prev) => ({ ...(prev || {}), [ticker]: done }));
-    }
+    const after = countFilled(effectiveThesis(own, next));
+    setCfg((c) => ({ ...c, fetchedFundamentals: { ...(c.fetchedFundamentals || {}), [ticker]: next } }));
+    if (setTeses) setTeses((prev) => (prev?.[ticker] ? { ...prev, [ticker]: stripFetchedCopies(prev[ticker], next) as Thesis } : prev));
     const noReports = reported && !(Array.isArray(reported.data) && reported.data.some((r: any) => /^10-K/.test(String(r?.form || ""))));
     const parts = [
-      count
-        ? `Concluído: ${count} campos preenchidos (só os que faltavam) · cartões com dados ${before} → ${after} de ${cards.length}. Guardado na tese desta acção; vai no ficheiro na próxima exportação.`
-        : "Concluído: nada novo, a tese já tem o que o Finnhub dá (incluindo todos os anos de contas que tem para esta empresa).",
+      `Concluído: cartões com dados ${before} → ${after} de ${cards.length}. Os dados do Finnhub ficam guardados à parte da tese (os teus valores têm sempre prioridade) e actualizam-se sozinhos; vão no ficheiro na próxima exportação.`,
       noReports ? "Sem contas anuais 10-K na SEC para esta empresa." : "",
       errors.length ? `${errors.length} de 3 pedidos falharam: ${errors[0]}` : "",
     ];
-    setFh({ msg: parts.filter(Boolean).join(" "), bad: !count && errors.length > 0, done: true });
+    setFh({ msg: parts.filter(Boolean).join(" "), bad: errors.length === 3, done: true });
   }
   const [charts, setCharts] = useState<FundChart[] | null>(null);
   const cur = thesis?.fundamentals?.currency || thesis?.safety?.currency;
@@ -89,7 +75,7 @@ export function Fundamentals({
   // The button only shows while cards are missing data (or while it runs / reports).
   // It also shows for a US stock with under 11 years of revenue (no 10-year growth yet): Finnhub may have older 10-Ks.
   const revYears = Object.keys(thesis?.fundamentals?.revenueHistory || {}).length;
-  const canFill = !!(setTeses && ticker) && (filled < counted.length || (!!fhSymbol && revYears < 11) || fh.busy);
+  const canFill = !!(setCfg && ticker) && (filled < counted.length || (!!fhSymbol && revYears < 11) || fh.busy);
   return (
     <div className="card fd-card mb-4">
       <div className="fd-head" style={{ position: "relative", paddingRight: canFill ? 170 : 0 }}>
@@ -101,9 +87,9 @@ export function Fundamentals({
               onClick={fromFinnhub}
               disabled={fh.busy}
               aria-busy={fh.busy || undefined}
-              title={fhSymbol ? "Preencher só as métricas em falta com os dados grátis do Finnhub" : "O plano grátis do Finnhub só tem acções cotadas nos EUA"}
+              title={fhSymbol ? "Ir buscar agora os dados grátis do Finnhub (também se actualizam sozinhos)" : "O plano grátis do Finnhub só tem acções cotadas nos EUA"}
             >
-              {fh.busy ? "A completar…" : "Completar (Finnhub)"}
+              {fh.busy ? "A actualizar…" : "Actualizar (Finnhub)"}
             </button>
           </div>
         )}
@@ -112,6 +98,9 @@ export function Fundamentals({
             ? `${filled} de ${counted.length} cartões com dados` + (meta?.asOf ? ` · ${meta.asOf}` : "") + (meta?.source ? ` · ${meta.source}` : "")
             : "Sem dados ainda: a preencher na tese, secções fundamentals e safety."}
         </div>
+        {got?.checked?.metric && (
+          <div className="sf-sub">{"Finnhub actualizado em " + got.checked.metric + " · actualiza-se sozinho todos os meses"}</div>
+        )}
         {fh.msg && (
           <div role="status" aria-live="polite" className={"fd-status" + (fh.busy ? " busy" : fh.bad ? " bad" : fh.done ? " ok" : "")}>
             {fh.busy && <span className="fd-spin" aria-hidden="true" />}
