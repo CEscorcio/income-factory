@@ -946,14 +946,24 @@ export function Dash({
               };
               const padiDiv = padiUSD / FX_EUR_USD + padiEUR;
               const padiBond = bondInterestYear(0);
-              const cur = padiDiv + padiBond;
+              // Interest on cash accounts (wealth.juros): balance × annual rate, € gross, for accounts with
+              // both set and held by the portfolio owner (all of them when no owner is set). No growth.
+              const owner = typeof cfg?.portfolioOwner === "string" ? cfg.portfolioOwner.trim() : "";
+              const padiCash = (wealth?.juros || []).reduce((s, r) => {
+                const who = String(r.investidor || r.owner || "");
+                if (owner && who && who !== owner) return s;
+                const v = typeof r.valor === "number" ? r.valor : 0;
+                const rate = typeof r.rate === "number" ? r.rate : 0;
+                return v > 0 && rate > 0 ? s + v * rate : s;
+              }, 0);
+              const cur = padiDiv + padiBond + padiCash;
               const monthlyEUR = cur / 12;
               const pctMonthly = totalExpMensal > 0 ? Math.min(monthlyEUR / totalExpMensal, 1) * 100 : 0;
               const incomeAt = (y: number) => {
                 let v = padiDiv;
                 // A year of contributions (12 months) earns the target yield, as in the Analytics snowball.
                 for (let i = 0; i < y; i++) v = v * (1 + DIV_GROWTH) + 12 * MONTHLY_CAP * YIELD;
-                return v + bondInterestYear(y);
+                return v + bondInterestYear(y) + padiCash;
               };
               return (
                 <div className="padi">
@@ -969,7 +979,7 @@ export function Dash({
                           (YIELD * 100).toFixed(1).replace(".", ",") +
                           "% yield · DGR = dividend growth rate · " +
                           (YIELD * 100).toFixed(1).replace(".", ",") +
-                          "% = yield alvo sobre novos reforços · inclui os juros de obrigações dos 12 meses de cada ano (cupões, ou o desconto de um bilhete do Tesouro no vencimento), sem crescimento"
+                          "% = yield alvo sobre novos reforços · inclui os juros de obrigações dos 12 meses de cada ano (cupões, ou o desconto de um bilhete do Tesouro no vencimento), sem crescimento · e os juros das contas (saldo × taxa, cartão Juros em Net Worth), iguais todos os anos"
                         }
                         side="right"
                       />
@@ -977,7 +987,13 @@ export function Dash({
                     </div>
                     <div className="kpi-val pos">{"€" + fn(cur) + "/ano"}</div>
                     <div className="kpi-sub">
-                      {"≈ €" + fn(monthlyEUR, 2) + "/mês" + (padiBond > 0 ? " · inclui €" + fn(padiBond, 2) + " de obrigações" : "")}
+                      {"≈ €" + fn(monthlyEUR, 2) + "/mês" +
+                        (padiBond > 0 || padiCash > 0
+                          ? " · inclui " +
+                            [padiBond > 0 ? "€" + fn(padiBond, 2) + " de obrigações" : "", padiCash > 0 ? "€" + fn(padiCash, 2) + " de juros de contas" : ""]
+                              .filter(Boolean)
+                              .join(" e ")
+                          : "")}
                     </div>
                     <div className="padi-bar" role="progressbar" aria-valuenow={Math.round(pctMonthly)} aria-valuemin={0} aria-valuemax={100}>
                       <i style={{ width: pctMonthly.toFixed(1) + "%" }} />
