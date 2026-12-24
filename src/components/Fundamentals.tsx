@@ -174,7 +174,19 @@ function CardView({ c, onChart }: { c: FundCard; onChart?: () => void }) {
 }
 
 /** Bars per year (one or two series) on a single axis, with hover tooltip and a table view. */
-function ChartModal({ charts, cur: amountCur, onClose }: { charts: FundChart[]; cur?: string; onClose: () => void }) {
+export function ChartModal({
+  charts,
+  cur: amountCur,
+  onClose,
+  colors,
+}: {
+  charts: FundChart[];
+  cur?: string;
+  onClose: () => void;
+  /** Series colours (default: the fundamentals pair). */
+  colors?: string[];
+}) {
+  const C = colors?.length ? colors : SERIES;
   const [tab, setTab] = useState(0);
   const chart = charts[Math.min(tab, charts.length - 1)];
   const ratio = chart.unit === "pct" || chart.unit === "x";
@@ -248,7 +260,7 @@ function ChartModal({ charts, cur: amountCur, onClose }: { charts: FundChart[]; 
           <div className="fd-legend">
             {chart.series.map((s, i) => (
               <span key={s.name}>
-                <i style={{ background: SERIES[i] }} />
+                <i style={{ background: C[i % C.length] }} />
                 {s.name}
               </span>
             ))}
@@ -298,7 +310,7 @@ function ChartModal({ charts, cur: amountCur, onClose }: { charts: FundChart[]; 
                       if (v == null) return null;
                       const top = Math.min(y(v), y(0));
                       const h = Math.max(1, Math.abs(y(v) - y(0)));
-                      return <rect key={s.name} x={x0 + k * (bw + 2)} y={top} width={bw} height={h} rx={Math.min(4, bw / 2)} fill={SERIES[k]} />;
+                      return <rect key={s.name} x={x0 + k * (bw + 2)} y={top} width={bw} height={h} rx={Math.min(4, bw / 2)} fill={C[k % C.length]} />;
                     })}
                     {i % labelEvery === 0 && (
                       <text x={PL + i * slot + slot / 2} y={H - 10} textAnchor="middle" fontSize={10} fill="var(--muted)">
@@ -315,7 +327,7 @@ function ChartModal({ charts, cur: amountCur, onClose }: { charts: FundChart[]; 
                 <b>{years[hover]}</b>
                 {chart.series.map((s, i) => (
                   <div key={s.name}>
-                    <i style={{ background: SERIES[i] }} />
+                    <i style={{ background: C[i % C.length] }} />
                     {s.name + ": " + (s.data[years[hover]] != null ? fmt(s.data[years[hover]]) : "—")}
                   </div>
                 ))}
