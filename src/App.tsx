@@ -44,7 +44,6 @@ import { Port } from './pages/HoldingsPage';
 import { PatrimonioPage } from './pages/NetWorthPage';
 import { TaxCalcPage } from './pages/TaxPage';
 import { TesesPage } from './pages/TesesPage';
-import { TransactionsPage } from './pages/TransactionsPage';
 import { APP_RELEASE } from './release';
 import { isBond } from './lib/assets';
 
@@ -1532,7 +1531,6 @@ export function App() {
     ["dashboard", "Dashboard"],
     ["portfolio", "Holdings"],
     ["dividendos", "Dividends"],
-    ["transactions", "Transactions"],
     ["analytics", "Analytics"],
     ["teses", "Teses"],
     ["analise", "Calculadoras"],
@@ -1657,18 +1655,6 @@ export function App() {
                 cfg={cfgLoaded}
                 sold={safeSold}
                 setSold={setSold}
-              />
-            )}
-            {tab === "transactions" && (
-              <TransactionsPage
-                cfg={cfgLoaded}
-                pos={safePos}
-                setPos={setPosLoaded}
-                sold={safeSold}
-                setSold={setSold}
-                income={safeInc}
-                qual={safeQual}
-                setQual={setQualLoaded}
               />
             )}
             {tab === "config" && (

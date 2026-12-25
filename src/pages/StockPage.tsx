@@ -1,4 +1,7 @@
 import { effectiveThesis } from '../lib/fetchedFundamentals';
+import { FinancialsGrid } from '../components/FinancialsGrid';
+import { readFhCache } from '../lib/finnhub';
+import { MONTH_ABBR_PT, whenLabel } from '../lib/dates';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { scoreTier } from '../lib/scoring';
 import type { Config, IncomeMap, Position, QualityItem, SetState, Theses, WhtCountry } from '../types';
@@ -389,6 +392,12 @@ export function StockPage({
     );
   }
   const isSold = !activeP || p.n === 0;
+  // Next earnings date from the Finnhub cache the Dashboard keeps (if_fh); no request here.
+  const nextEarnings = (() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const it = (readFhCache().earnings[p.t]?.items || []).find((e) => e.date >= today);
+    return it ? { date: it.date, today } : null;
+  })();
   const isEtf = p.cat === "ETF";
   const sym = currencySymbol(p.cat);
   const qm = buildQualMap(qual || []);
@@ -520,6 +529,15 @@ export function StockPage({
             <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>
               {(p.name && p.name !== p.t ? p.name + " · " : "") + (p.sec || q.sec || "—") + " · " + p.cat}
             </div>
+            {nextEarnings && (
+              <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>
+                {"Resultados · "}
+                <span style={{ color: "var(--text)", fontWeight: 600 }}>
+                  {Number(nextEarnings.date.slice(8)) + " " + MONTH_ABBR_PT[Number(nextEarnings.date.slice(5, 7)) - 1]}
+                </span>
+                {" · " + whenLabel(nextEarnings.date, nextEarnings.today)}
+              </div>
+            )}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             {!isEtf && q.sc != null && (
@@ -761,6 +779,7 @@ export function StockPage({
           )}
         </div>
       </div>
+      {isStock(p) && <FinancialsGrid thesis={effectiveThesis((teses || {})[p.t], cfg?.fetchedFundamentals?.[p.t])} />}
       {isStock(p) && <SafetyChecks p={p} q={q} thesis={effectiveThesis((teses || {})[p.t], cfg?.fetchedFundamentals?.[p.t])} />}
       {isStock(p) && q.t && <ScoreBreakdown q={q as QualityItem} />}
       {isStock(p) && <Fundamentals p={p} thesis={(teses || {})[p.t]} ticker={p.t} setTeses={setTeses} cfg={cfg} setCfg={setCfg} autoFetch />}

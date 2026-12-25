@@ -545,9 +545,9 @@ export function TransactionsPage({
   return (
     <div>
       <div className="flex flex-wrap gap-2 mb-4 border-b border-[var(--border)] pb-3">
-        {tabBtn("alltx", "All Transactions")}
-        {tabBtn("holdings", "Activas - Transacções")}
-        {tabBtn("soldtx", "Vendidas — Transacções")}
+        {tabBtn("alltx", "Todas as operações")}
+        {tabBtn("holdings", "Editar abertas")}
+        {tabBtn("soldtx", "Editar fechadas")}
       </div>
       {txTab === "alltx" && <AllTransactions pos={pos} sold={sold} cfg={cfg} />}
       {txTab === "holdings" && (
