@@ -28,6 +28,7 @@ import { closedInApp, cx, fn, fp, getAv, getSoldIncomeTotal, getSoldSummary, rea
 import { buildPosMap, buildQualMap, getIncome, getQual, normTicker } from '../lib/portfolio';
 import { priceFreshness } from '../lib/prices';
 import { SoldPage } from './SoldPage';
+import { TransactionsPage } from './TransactionsPage';
 import { isBond, isStock } from '../lib/assets';
 
 export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) {
@@ -692,8 +693,10 @@ export function IncomeRecovery({ pos, income, qual, cfg }: Pick<AppData, 'pos' |
 }
 export function Port({
   pos,
+  setPos,
   income,
   qual,
+  setQual,
   cfg,
   sold,
   setSold,
@@ -982,14 +985,16 @@ export function Port({
             })(),
           ])}
       </div>
-      <div className="flex gap-2 mb-4 border-b border-[var(--border)] pb-3">
+      <div className="flex flex-wrap gap-2 mb-4 border-b border-[var(--border)] pb-3">
         {[
-          ["posicoes", "Activas"],
-          ["vendidas", "Vendidas"],
-          ["qualidade", "Quality Score"],
-        ].map(([id, label]) => (
-          <button key={id} className={"fb" + (portTab === id ? " on" : "")} onClick={() => setPortTab(id)}>
+          ["posicoes", "Abertas", pos.filter((p) => p.n > 0).length],
+          ["vendidas", "Fechadas", (sold || []).length + closedInApp(pos).length],
+          ["operacoes", "Operações", [...pos, ...(sold || [])].reduce((n, p) => n + (p.transactions?.length || 0), 0)],
+          ["qualidade", "Quality Score", null],
+        ].map(([id, label, n]) => (
+          <button key={id as string} className={"fb" + (portTab === id ? " on" : "")} onClick={() => setPortTab(id as string)}>
             {label}
+            {n != null && <span style={{ marginLeft: 6, opacity: 0.7 }}>{n}</span>}
           </button>
         ))}
       </div>
@@ -1227,6 +1232,9 @@ export function Port({
         /* ── Vendidas tab ── */
         portTab === "vendidas" && <SoldPage sold={[...(sold || []), ...closedInApp(pos)]} setSold={setSold} cfg={cfg} />
       }
+      {portTab === "operacoes" && (
+        <TransactionsPage cfg={cfg} pos={pos} setPos={setPos} sold={sold} setSold={setSold} income={income} qual={qual} setQual={setQual} />
+      )}
       {portTab === "qualidade" && <QualityScoreTable qual={qual} pos={pos} />}
     </div>
   );
