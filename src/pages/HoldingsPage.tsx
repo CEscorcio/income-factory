@@ -18,6 +18,7 @@ type PosRow = Position & {
   _yoc: number | null;
   _yld: number;
   _totalret: number;
+  _irr: number | null;
 };
 import { useState, useMemo } from 'react';
 import { StaleDot } from '../components/StaleDot';
@@ -30,6 +31,8 @@ import { priceFreshness } from '../lib/prices';
 import { SoldPage } from './SoldPage';
 import { TransactionsPage } from './TransactionsPage';
 import { isBond, isStock } from '../lib/assets';
+import { IRR_HELP, portfolioIrr, positionIrr } from '../lib/returns';
+import { makeFxLookup } from '../lib/fx';
 
 export function QualityScoreTable({ qual, pos }: Pick<AppData, 'qual' | 'pos'>) {
   const qualSorted = useMemo(() => [...qual].sort((a, b) => (b.sc || 0) - (a.sc || 0)), [qual]);
@@ -743,6 +746,7 @@ export function Port({
     else if (flt === "BOND") arr = pos.filter((p) => isBond(p));
     else arr = pos.filter((p) => p.cat === flt && !isBond(p));
     // attach computed fields for sorting
+    const fxl = makeFxLookup(cfg);
     const withCalc = arr.map((p): PosRow => {
       const q = getQual(qualMap, p.t);
       const c = cx(p, q?.dy);
@@ -763,6 +767,7 @@ export function Port({
         _yoc: autoYoc,
         _yld: q?.dy || c.yld,
         _totalret: c.pl + hi,
+        _irr: positionIrr(p, cfg, p.n > 0, fxl),
       };
     });
     const keyMap: Record<string, string> = {
@@ -782,6 +787,7 @@ export function Port({
       yield: "_yld",
       yoc_sort: "_yoc",
       total_return: "_totalret",
+      irr: "_irr",
     };
     const k = keyMap[sf] || "_peso";
     return withCalc.sort((a, b) => {
@@ -791,7 +797,7 @@ export function Port({
         return sd === "asc" ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
       return sd === "asc" ? va - vb : vb - va;
     });
-  }, [pos, flt, sf, sd, tots, qualMap, histIncome]);
+  }, [pos, flt, sf, sd, tots, qualMap, histIncome, cfg]);
   /* -- Totals / averages row for the table below (follows the active filter) --
        Money columns are summed; with 'Todas'/'EUR'/'ETF' the USD positions are converted to EUR
        (cfg.fxEurUsd), with the 'USD' filter everything stays in $. Score, Yield and YoC are
@@ -878,11 +884,12 @@ export function Port({
     }
   };
   const SA = (f: string) => (sf === f ? (sd === "desc" ? " ↓" : " ↑") : "");
-  const TH = ({ f, label, align }: { f: string; label: string; align?: 'left' | 'right' | 'center' }) => (
+  const TH = ({ f, label, align, title }: { f: string; label: string; align?: 'left' | 'right' | 'center'; title?: string }) => (
     <th
       className="srt cursor-pointer hover:text-slate-200"
       style={align ? { textAlign: align } : {}}
       onClick={() => ts(f)}
+      title={title}
     >
       {label + SA(f)}
     </th>
@@ -1116,6 +1123,7 @@ export function Port({
                     <TH f="pl" label="P&L" />
                     <TH f="plp" label="P&L%" />
                     <TH f="total_return" label="P&L+Div" />
+                    <TH f="irr" label="IRR" title={IRR_HELP} />
                     <TH f="yield" label="Yield" />
                     <TH f="yoc" label="YoC" />
                     <TH f="peso" label="Exposição" />
@@ -1162,6 +1170,9 @@ export function Port({
                             return (total >= 0 ? "+" : "-") + s + fn(Math.abs(total));
                           })()}
                         </td>
+                        <td style={{ color: p._irr == null ? "var(--muted)" : p._irr >= 0 ? "var(--green)" : "var(--red)" }}>
+                          {p._irr != null ? fp(p._irr) : "—"}
+                        </td>
                         <td className="text-muted">{_yld > 0 ? fp(_yld) : "—"}</td>
                         <td className="text-muted">{_yoc != null && _yoc > 0 ? fp(_yoc) : "—"}</td>
                         <td className="text-[var(--muted)]">{fp(c.val / tots.all)}</td>
@@ -1207,6 +1218,17 @@ export function Port({
                           holdTotals.sym +
                           fn(Math.abs(holdTotals.totRet))}
                       </td>
+                      {(() => {
+                        const g = portfolioIrr(filtered, [], cfg).irr;
+                        return (
+                          <td
+                            style={{ color: g == null ? "var(--muted)" : g >= 0 ? "var(--green)" : "var(--red)" }}
+                            title="IRR das posições mostradas, juntas"
+                          >
+                            {g != null ? fp(g) : "—"}
+                          </td>
+                        );
+                      })()}
                       <td
                         className="text-muted"
                         title="Média ponderada pelo valor: rendimento anual ÷ valor (em EUR)"

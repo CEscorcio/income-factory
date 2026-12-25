@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Shdr } from '../components/ui';
 import { isBond } from '../lib/assets';
 import { calcHoldingYears } from '../lib/constants';
+import { IRR_HELP, positionIrr } from '../lib/returns';
+import { makeFxLookup } from '../lib/fx';
 import { currencySymbol, fn, fp, getAv, getSoldDivTotal, getSoldIncomeTotal, getSoldSummary } from '../lib/fifo';
 
 export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<Position[]>; cfg: Config }) {
@@ -83,7 +85,9 @@ export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<P
           "Total",
           "P&L%",
           "Total%",
+          "IRR",
         ];
+        const fxl = makeFxLookup(cfg);
         const renderRow = (p: Position) => {
           const sym = currencySymbol(p.cat);
           const summary = getSoldSummary(p);
@@ -95,6 +99,7 @@ export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<P
           const total = pl + div;
           const totalp = cost > 0 ? total / cost : null;
           const yrs = holdingYears(summary.entryDate, summary.exitDate);
+          const irr = positionIrr(p, cfg, false, fxl);
           const yrsLabel =
             yrs != null ? (yrs < 1 ? (yrs * 12).toFixed(0) + "m" : yrs.toFixed(1) + "y") : null;
           return (
@@ -132,6 +137,12 @@ export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<P
               >
                 {totalp != null ? fp(totalp) : "—"}
               </td>
+              <td
+                className={irr != null ? (irr >= 0 ? "text-[var(--green)]" : "text-[var(--red)]") : "text-muted"}
+                title={irr == null ? "Menos de 1 ano entre a compra e a venda, ou sem transacções" : undefined}
+              >
+                {irr != null ? fp(irr) : "—"}
+              </td>
             </tr>
           );
         };
@@ -162,7 +173,7 @@ export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<P
                       <thead>
                         <tr>
                           {headers.map((x) => (
-                            <th key={x}>{x}</th>
+                            <th key={x} title={x === "IRR" ? IRR_HELP : undefined}>{x}</th>
                           ))}
                         </tr>
                       </thead>
@@ -187,7 +198,7 @@ export function SoldPage({ sold, cfg }: { sold: Position[]; setSold?: SetState<P
                           >
                             {(yTotTotal >= 0 ? "+" : "-") + "€" + fn(Math.abs(yTotTotal))}
                           </td>
-                          <td colSpan={2} />
+                          <td colSpan={3} />
                         </tr>
                       </tbody>
                     </table>

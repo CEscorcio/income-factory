@@ -10,10 +10,9 @@ It tracks positions and transactions, dividends, taxes (Portuguese rules), quali
 
 | Area | What it does |
 |---|---|
-| Dashboard | Value, P&L, income, XIRR/CAGR returns, goals, upcoming dividends and earnings |
-| Holdings | Active positions, Quality Score, income, editable holdings |
-| Dividends | Yield, per-position dividends (net received, cost recovered, next payment), calendar, DRIP, Chowder Rule, slowdown signals |
-| Transactions | Buy/sell log per position; source of truth for shares and average cost (FIFO) |
+| Dashboard | Value, P&L, income, IRR and CAGR returns, goals, upcoming dividends and earnings |
+| Holdings | Open and closed positions (with IRR per position), transactions, Quality Score, editable holdings |
+| Dividends | Yield, where the dividend growth came from (companies, FX, buys and sells), per-position dividends (net received, cost recovered, next payment), calendar, DRIP, Chowder Rule, slowdown signals |
 | Analytics | Allocation pies, benchmarks, dividend snowball projection |
 | Teses | Written investment thesis per position |
 | Calculadoras | Fair value with DCF, Gordon in two stages, forward P/E and Graham by stock type: a margin-of-safety gauge, a Resumo tab with method cards and ranges chart, and one tab per method with the year-by-year calculation and a chart; the saved forecast appears as Previsão on the Dashboard |
