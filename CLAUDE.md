@@ -53,9 +53,11 @@ No test suite. `npm run build` must pass (it runs the type check). Then verify i
 ## Planned work
 
 - `cpanel-plan.md`: agreed plan (not started) to move the app to the user's cPanel with a PHP API and a SQLite database. Read it before starting any server, database or sync work.
+- `sharpyield-plan.md`: agreed list (not started) of features inspired by Sharpyield, one PR per item, started with `/replica-sharp`. The user's Sharpyield account is reachable through its MCP connector; never copy its figures into the repository.
 
 ## Agents and commands
 
 - `.claude/agents/portfolio-manager.md`: refreshes prices and maintains positions in an `income-factory.json` the user provides.
 - `.claude/agents/thesis-writer.md`: writes or updates an investment thesis in the `theses` section, following the template.
 - `.claude/commands/release.md`: `/release` bumps the release in `src/release.ts` and `public/sw.js`.
+- `.claude/commands/replica-sharp.md`: `/replica-sharp` builds the next item of `sharpyield-plan.md`.
