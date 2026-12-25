@@ -8,7 +8,7 @@ React + TypeScript app (built with Vite, source in `src/`), installable as a PWA
 |---|---|
 | **Dashboard** | Portfolio summary: value, P&L, income, XIRR/CAGR returns (1Y, 3Y, 5Y), goals and **Próximos eventos**. Shown first. |
 | **Holdings** | Active positions grouped by Stocks / ETFs / Bonds (bonds: `kind: "bond"`, see data-schema.md). Sub-tabs with counts: **Abertas** (active positions), **Fechadas** (closed positions), **Transacções** (the transactions, below) and **Quality Score**. |
-| **Dividends** | Yield per ticker, **Dividendos por Posição**, income per position, closed-position dividends, dividend calendar, **DRIP**, **Chowder Rule** and **Desaceleração** (slowdown) tables. |
+| **Dividends** | Yield per ticker, **Crescimento dos dividendos** (empresas · câmbio · carteira), **Dividendos por Posição**, income per position, closed-position dividends, dividend calendar, **DRIP**, **Chowder Rule** and **Desaceleração** (slowdown) tables. |
 | **Holdings → Transacções** | Was its own top tab. Inner tabs: **Todas as transacções**, **Editar abertas**, **Editar fechadas**. Full buy/sell log, with a Broker column and filters by type, year, status, broker and asset type (Acções / ETFs / Bonds). This is the source of truth for shares and average cost. **+ Nova posição** (Transacções → Editar abertas) adds a stock, ETF or bond with its first buy; for a bond, quantity is lots of 100 face and price is % of face. |
 | **Analytics** | Allocation pies (asset, stock/ETF/bond, currency, country, sector, broker, all on one row of tabs), benchmarks, the **Dividend Snowball Projection** and **Imposto Pago por Ano** (moved from the Tax page). |
 | **Teses** | The decision hub: written investment thesis per active position, plus Factores / Sinais / Qualidade do Dividendo / Fundamentais blocks. For stocks it also shows the same decision cards as the stock page: Verificações antes de comprar (2.6a2), the **Quality Score** criterion by criterion (value, points, Auto or Manual) and the Fundamentais cards (2.6a2b) with **Actualizar (Finnhub)**. The thesis text is shown as bullet points (one per sentence); list points that start with "Label:" show the label in bold. A **Notas** card at the end holds free-text notes per ticker (`theses.<t>.notes`), edited with Editar / Guardar. |
@@ -116,6 +116,12 @@ Notes:
 - **Realized Gains**: FIFO P&L of every recorded sell (closed positions from the file, partial exits of active positions and positions sold in full in the app, `realizedSellsPL`), plus all dividends and bond interest received. The same sells are the capital gains on the Tax page.
 - A position sold in full in the app stays in the active list with 0 shares (where its transactions are edited) and is also listed under **Vendidas** (`closedInApp`).
 
+### 2.6a1 IRR (Dashboard, Holdings)
+Money-weighted yearly return (`lib/returns.ts`): the rate `r` with `Σ flow ÷ (1 + r)^years = 0`, solved by bisection.
+- **Flows**, all in €: each buy `−(qty × price + fee)` and each sell `+(qty × price − fee)` at the ECB rate of its day (`cfg.fxHistory`); each year's dividends (`divByYear`) and bond coupons (`interestByYear`) at that year's average rate, dated halfway through the part of the year the position was held (only yearly totals are stored); an open position's value today (`qty × current price`, today's rate) as the last flow.
+- **Dashboard → Desempenho → IRR**: every position, active and closed, together, since the first transaction. **Holdings → Abertas** and **Fechadas**: one column per position; the totals row of Abertas is the IRR of the positions shown, together.
+- Shown only with at least one year between the first buy and today (or the last sale); positions without transactions are left out. Unlike the CAGR, it depends on when money went in.
+
 ### 2.6a Total return (stock page)
 Every ticker in the app is a link to that stock's own page (`#acao/<ticker>`): position and cost, P&L, income, quality, fundamentals, tax and the transactions. **← Voltar**, Esc or the browser's back button return to the list where it was. The transactions are grouped by year (one clickable row per year with the number of transactions, amounts bought and sold and that year's realized P&L; the latest year starts open). FIFO gives one realized P&L per sell date, shown on that day's first sell.
 
@@ -168,6 +174,15 @@ One chart per currency (USD; EUR + ETF), from 2023 to the current year, includin
 - **Current year**: solid part = received so far; hatched part = rest of the year's estimate (`dy × shares × price` per position).
 - **Rendimento por Posição table**: *Est. current year* = `dy × shares × price` per position; *Est. next year* = that × (1 + `cfg.divGrowth`); *Est. in two years* (e.g. 2028 in 2026) = next year × (1 + `cfg.divGrowth`) again, to prepare the following year. The totals match the bars.
 - **Next year (prev.)**: hatched bar = current-year estimate × (1 + `cfg.divGrowth`), the same formula as "Est. next year" in the income table. The % above it is that growth rate.
+
+### 2.6b1 Crescimento dos dividendos (Dividends page)
+Splits the change of the dividends received (in €) from one complete year to the next into three parts (`lib/dividendGrowth.ts`):
+- **Empresas**: `s₀ × (d₁ − d₀)` at this year's rate, where `d` = dividends received ÷ shares that earned them, in the company's currency. Only for positions held every day of both years that paid the year before; a position still held all year that paid nothing counts as a cut to zero.
+- **Câmbio** (USD positions): `s₀ × d₀ × (1/rate₁ − 1/rate₀)`, with the year-average ECB EUR/USD rates. Hidden when under €0,50.
+- **Carteira**: `(s₁ − s₀) × d₁` for those positions, plus every change of the other positions (new, sold, years with a gap).
+- **Shares that earned the year**: for US positions with dividend dates (`cfg.dividendEvents`), the shares held before each ex-date weighted by that payment; otherwise the average shares over the year (by days).
+- **Aumentaram / Cortaram**: positions held all of both years whose `d` changed by more than 1 %, biggest effect first.
+- The parts add up to the change. Because only yearly totals are stored, a payment that moves from December to January can look like a cut one year and a raise the next. The current year is left out until it ends.
 
 ### 2.6c Avg Yield card (Dividends page)
 Positions with a `dy`, shares and price.

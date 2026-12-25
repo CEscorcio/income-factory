@@ -33,6 +33,7 @@ import { positionCurrency } from '../lib/prices';
 import { bondFace, bondFlows, maturedOpenBonds } from '../lib/bonds';
 import { investmentsOf, investmentsSummary, wealthInvestments } from '../lib/wealth';
 import { analysisUpside } from './AnalysisPage';
+import { portfolioIrr } from '../lib/returns';
 
 // Dividend events in the next `days`: the dates declared in cfg.dividendEvents (Alpha
 // Vantage); otherwise the next payment estimated from the usual gap between the last
@@ -694,6 +695,8 @@ export function Dash({
     const cagr5y = trailingCagr(5);
     return { cagr1y, cagr3y, cagr5y, firstDate, totalYears };
   }, [pos, sold, income, cfg]);
+  // Money-weighted return since the first buy (historical ECB rates, fees, dividends).
+  const irrAll = useMemo(() => portfolioIrr(pos, sold, cfg), [pos, sold, cfg]);
   /* ── Benchmark returns (S&P 500 / MSCI World) since portfolio inception ──
        Originally attempted a live browser fetch from Stooq — confirmed blocked
        by CORS in practice, so this was dropped in favour of a manually-
@@ -808,8 +811,19 @@ export function Dash({
                       {"Desde " + (pm?.firstDate?.toISOString().slice(0, 10) || "—")}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {[
+                      {
+                        key: "IRR",
+                        label: "IRR",
+                        full: "IRR desde o início",
+                        val: irrAll.irr,
+                        desc:
+                          "Retorno anual do teu dinheiro desde " +
+                          (irrAll.since || "—") +
+                          ": conta a data e o valor de cada compra, venda e dividendo, com as comissões. USD convertido a EUR ao câmbio do BCE de cada dia (dividendos à média do ano, lançados a meio do período em que tiveste a posição). Ao contrário do CAGR, depende de quando meteste dinheiro. Só aparece com pelo menos 1 ano de histórico." +
+                          (irrAll.skipped ? " Ficam de fora " + irrAll.skipped + " posições sem transacções." : ""),
+                      },
                       {
                         key: "CAGR1Y",
                         label: "CAGR 1Y",

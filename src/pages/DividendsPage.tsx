@@ -6,6 +6,7 @@ import { DividendosEstPorPosicaoPie } from '../components/distribution';
 import { ChowderRuleCard, DecelerationCard, DividendSummaryTable, GroupSection, positionEstAnnual } from '../components/dividendCards';
 import { scoreTone } from '../components/teses';
 import { Kpi, Shdr, TickerLink } from '../components/ui';
+import { DividendGrowthCard } from '../components/DividendGrowthCard';
 import { buildSoldByYear, computeDonutSlices } from '../lib/charts';
 import { CUR_YEAR, YEARS } from '../lib/constants';
 import { currencySymbol, fn, fp, getAv, getSoldDivTotal } from '../lib/fifo';
@@ -280,6 +281,7 @@ export function DividendosPage({
           );
         })()
       }
+      <DividendGrowthCard pos={pos} sold={sold} cfg={cfg} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <div className="card">
           <Shdr title="Yield por Ticker" />

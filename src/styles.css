@@ -677,6 +677,24 @@ tr.total-row>td{border-top:2px solid var(--border);}
 .fin-chart{width:100%;height:96px;display:block;margin-top:auto;}
 .fin-axis{display:flex;justify-content:space-between;font-size:var(--fs-micro);color:var(--muted);margin-top:6px;}
 @media(max-width:520px){.fin-grid{gap:18px 16px;}.fin-val>span:first-child{font-size:18px;}.fin-chart{height:64px;}.fin-legend{display:none;}}
+.dg-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;}
+.dg-head{font-size:13px;margin-bottom:14px;line-height:1.5;}
+.dg-row{display:grid;grid-template-columns:150px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 0;}
+.dg-label{font-size:13px;font-weight:600;}
+.dg-sub{font-size:11px;color:var(--muted);font-weight:400;}
+.dg-track{height:8px;background:var(--s2);border-radius:6px;overflow:hidden;}
+.dg-fill{height:100%;border-radius:6px;}
+.dg-val{font-family:var(--mono);font-size:12px;font-weight:700;text-align:right;white-space:nowrap;}
+.dg-lists{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;}
+.dg-list-title{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;}
+.dg-co{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;font-size:12px;padding:3px 0;font-family:var(--mono);}
+.dg-table{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono);}
+.dg-table th{color:var(--muted);font-size:11px;font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--border);white-space:nowrap;}
+.dg-table td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;}
+.dg-table th:first-child,.dg-table td:first-child{text-align:left;}
+.dg-table tr.on td{background:var(--s2);}
+.dg-note{font-size:11px;color:var(--muted);margin-top:12px;line-height:1.5;}
+@media(max-width:760px){.dg-grid{grid-template-columns:minmax(0,1fr);}.dg-row{grid-template-columns:110px minmax(0,1fr) auto;gap:8px;}}
 .fd-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:900;padding:16px;}
 .fd-modal-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;width:min(820px,100%);max-height:90vh;overflow:auto;}
 .fd-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;}
