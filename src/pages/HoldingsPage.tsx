@@ -989,7 +989,7 @@ export function Port({
         {[
           ["posicoes", "Abertas", pos.filter((p) => p.n > 0).length],
           ["vendidas", "Fechadas", (sold || []).length + closedInApp(pos).length],
-          ["operacoes", "Operações", [...pos, ...(sold || [])].reduce((n, p) => n + (p.transactions?.length || 0), 0)],
+          ["operacoes", "Transacções", [...pos, ...(sold || [])].reduce((n, p) => n + (p.transactions?.length || 0), 0)],
           ["qualidade", "Quality Score", null],
         ].map(([id, label, n]) => (
           <button key={id as string} className={"fb" + (portTab === id ? " on" : "")} onClick={() => setPortTab(id as string)}>
